@@ -1,16 +1,16 @@
-Build time 24.9s; removed old scenery objects 0; combined road-detail objects 0
-Protected snapshot unchanged: E4B7A04C23593537
+Build time 23.9s; removed old scenery objects 0; combined road-detail objects 0
+Protected snapshot unchanged: B84281168A25A371
 Roads 32, nodes 21, checkpoints 13
   Apartment: 85
   Apartment with shops: 128
-  Bougainvillea: 216
-  Bus shelter: 23
+  Bougainvillea: 209
+  Bus shelter: 16
   Corniche promenade metres: 1780
-  Date palm: 2409
+  Date palm: 2348
   Far skyline towers: 614
-  Flower beds: 732
-  Ghaf tree: 356
-  Hedge metres: 9451
+  Flower beds: 707
+  Ghaf tree: 345
+  Hedge metres: 9339
   Island skyline towers: 526
   Landmark: grand mosque: 1
   Landmark: heritage fort: 1
@@ -25,13 +25,13 @@ Roads 32, nodes 21, checkpoints 13
   Parked car: 1288
   Petrol station: 1
   Pocket park: 63
-  Shade tree (neem): 353
+  Shade tree (neem): 325
   Shopping parade: 6
   UAE flag: 9
   Villa (Emirati): 108
   Villa (modern): 50
 Distinct building designs: 404
-Cells 244, meshes 1091, box colliders 1101, trunk colliders 1494
-  LOD0: 4,929,522 verts, 3,560,423 tris (whole map)
-  LOD1: 914,526 verts, 560,152 tris (whole map)
+Cells 244, meshes 1091, box colliders 1094, trunk colliders 1394
+  LOD0: 4,849,843 verts, 3,479,388 tris (whole map)
+  LOD1: 901,155 verts, 549,828 tris (whole map)
   LOD2: 32,458 verts, 16,900 tris (whole map)

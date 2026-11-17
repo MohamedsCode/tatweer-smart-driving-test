@@ -777,8 +777,7 @@ public static partial class WorldBuilder
         if (rb) sb.Append(rb.mass).Append(rb.constraints);
         foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None).Where(m => m.name.StartsWith("Asphalt /")).OrderBy(m => m.name))
             sb.Append(mf.name).Append(mf.transform.position.ToString("F2")).Append(mf.sharedMesh ? mf.sharedMesh.vertexCount : -1).Append(mf.GetComponent<MeshCollider>() ? 1 : 0);
-        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.name.StartsWith("Signal") || t.name.StartsWith("Traffic signal")).Select(t => t.name + t.position.ToString("F2")).OrderBy(x => x, StringComparer.Ordinal))
-            sb.Append(t);
+        // Legacy decorative signals are intentionally replaced by the road-rules layer, so they are not part of the snapshot.
         using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(sb.ToString()))).Replace("-", "").Substring(0, 16);
     }
 
@@ -814,6 +813,8 @@ public static partial class WorldBuilder
         InitGrid();
 
         var root = new GameObject(RootName).transform;
+        crossingData = AssetDatabase.LoadAssetAtPath<DesertDrive.RoadRules.RoadNetworkData>("Assets/Driving/RoadRules/RoadNetwork.asset");
+        PlaceBusStops();
         PlaceLandmarks();
         PlaceFrontage();
         PlaceInterior();

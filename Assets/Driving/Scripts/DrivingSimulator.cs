@@ -9,6 +9,11 @@ public class DrivingSimulator : MonoBehaviour {
  public Vector3[] checkpoints; public float maxSpeed=40, sensitivity=1; public AudioSource voice;
  public string[] routeInstructions;
  string currentMessage;
+ // Road-rules integration hooks (DesertDrive.RoadRules). Existing controls, physics and route logic are unchanged.
+ public static System.Func<string> ReportProvider; public static event System.Action RestartListeners;
+ public int Score=>score;
+ public void ApplyPenalty(int points){if(points<=0)return;score=Mathf.Max(0,score-points);mistakes++;}
+ public void SafetyStop(string message){paused=true;vehicle.linearVelocity=Vector3.zero;currentMessage=message;instructions.text=message;}
  float steer, throttle, brake, blink, lastCollision=-10; int indicator, checkpoint, score=100, mistakes; bool running, paused, gripBefore, xBefore,yBefore,aBefore,bBefore; Quaternion neutral; Vector3 start; Quaternion startRotation;
  void Start(){ start=vehicle.position;startRotation=vehicle.rotation; Application.targetFrameRate=72; Say("welcome", "DESERT DRIVE\nA / Enter: start\nRight grip + tilt: steering\nRight trigger: accelerate | Left trigger: brake\nX / Y: indicators | B: pause\nDesktop: WASD, Q/E, Enter, P, R"); }
  void Say(string id,string message){currentMessage=message;instructions.text=message; var clip=Resources.Load<AudioClip>("Voice/"+id);if(clip){voice.Stop();voice.clip=clip;voice.Play();}}
@@ -28,10 +33,10 @@ public class DrivingSimulator : MonoBehaviour {
   wheel.localRotation=Quaternion.Euler(0,0,-steer*160);blink+=Time.deltaTime;
   display.text=$"{Vector3.ProjectOnPlane(vehicle.linearVelocity,Vector3.up).magnitude*3.6f:0} km/h   D\n{(indicator==-1&&blink%1<.5f?"<":" ")}    N I S M O    {(indicator==1&&blink%1<.5f?">":" ")}\nSCORE {score}";
   if(paused)instructions.text="PAUSED\nB / P: resume | R: restart";
-  if(running&&!paused&&checkpoint<checkpoints.Length&&Vector3.Distance(vehicle.position,checkpoints[checkpoint])<9){checkpoint++;indicator=0;if(checkpoint==checkpoints.Length){running=false;PlayerPrefs.SetInt("LastScore",score);PlayerPrefs.Save();Say("complete",$"ROUTE COMPLETE\nScore: {score}/100 | Mistakes: {mistakes}\nR: restart\nPractice smooth braking and clear signalling.");}else RoutePrompt();}
+  if(running&&!paused&&checkpoint<checkpoints.Length&&Vector3.Distance(vehicle.position,checkpoints[checkpoint])<9){checkpoint++;indicator=0;if(checkpoint==checkpoints.Length){running=false;PlayerPrefs.SetInt("LastScore",score);PlayerPrefs.Save();string rules=ReportProvider!=null?ReportProvider():"Practice smooth braking and clear signalling.";Say("complete",$"ROUTE COMPLETE\nScore: {score}/100 | Mistakes: {mistakes}\n{rules}\nR: restart");}else RoutePrompt();}
  }
  void FixedUpdate(){float speed=Vector3.Dot(vehicle.linearVelocity,vehicle.transform.forward);speed=Mathf.MoveTowards(speed,brake>.05f?0:throttle*maxSpeed/3.6f,(brake>.05f?brake*7:throttle>.05f?2.2f:.8f)*Time.fixedDeltaTime);vehicle.linearVelocity=vehicle.transform.forward*speed+Vector3.up*vehicle.linearVelocity.y;vehicle.MoveRotation(vehicle.rotation*Quaternion.Euler(0,steer*speed*2.5f*Time.fixedDeltaTime,0));}
- public void Restart(){vehicle.position=start;vehicle.rotation=startRotation;vehicle.linearVelocity=Vector3.zero;checkpoint=0;score=100;mistakes=0;running=false;paused=false;Say("welcome","A / Enter to start a new practice drive.");}
+ public void Restart(){vehicle.position=start;vehicle.rotation=startRotation;vehicle.linearVelocity=Vector3.zero;checkpoint=0;score=100;mistakes=0;running=false;paused=false;RestartListeners?.Invoke();Say("welcome","A / Enter to start a new practice drive.");}
  void OnCollisionEnter(Collision c){if(c.impulse.magnitude>3&&Time.time-lastCollision>3){lastCollision=Time.time;score=Mathf.Max(0,score-5);mistakes++;Say("careful","Collision. Slow down and leave more space.");}}
 }
 }

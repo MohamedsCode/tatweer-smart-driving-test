@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ccd249c6f0e28bf4ab8f0d00ac01511a, type: 3}
+  m_Name: RoadRulesConfig
+  m_EditorClassIdentifier: Assembly-CSharp::DesertDrive.RoadRules.RoadRulesConfig
+  vehicleMaxSpeedKmh: 70
+  vehicleHalfLength: 2.55
+  vehicleHalfWidth: 1
+  minGreen: 6
+  maxGreenWithDemand: 14
+  amberAt40: 3
+  amberAt50: 3.5
+  amberAt60: 4
+  allRed: 2
+  pedestrianWalk: 7
+  pedestrianWalkingSpeed: 1.2
+  midblockMinVehicleGreen: 12
+  approachDetectRange: 110
+  comfortableDecel: 3.4
+  reactionTime: 0.75
+  stopSpeedToleranceKmh: 1
+  stopZoneLength: 14
+  rollingStopBelowKmh: 12
+  speedNoiseToleranceKmh: 0.5
+  speedDebounce: 0.75
+  speedLevel2After: 4
+  speedClearAfter: 1
+  speedVoiceCooldown: 12
+  laneEventDelay: 1.2
+  wrongWayDelay: 1.5
+  straddleDelay: 4
+  straddleBand: 0.55
+  indicatorMemory: 4
+  laneHysteresis: 0.4
+  laneWarningCooldown: 10
+  pedestrianActivationRange: 120
+  maxActivePedestrians: 8
+  zebraSafeGap: 45
+  pedestrianWalkSpeed: 1.3
+  redLight: 20
+  amberCouldStop: 3
+  stopRolling: 8
+  stopIgnored: 15
+  speedingMinor: 3
+  speedingModerate: 6
+  speedingSerious: 10
+  laneStraddle: 2
+  laneNoIndicator: 3
+  laneSolidCrossing: 5
+  offCarriageway: 4
+  wrongWay: 20
+  failToYield: 15
+  pedestrianContact: 30

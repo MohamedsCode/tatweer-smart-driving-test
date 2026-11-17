@@ -19,6 +19,33 @@ public static partial class WorldBuilder
             case "car-idmap": return CarIdMap();
             case "car-install": return CarInstall();
             case "car-capture": return CarCapture();
+            case "rules-build": return RulesBuild();
+            case "rules-validate": return RulesValidate();
+            case "rules-capture": return RulesCapture();
+            case "rules-test-start":
+            {
+                var old = GameObject.Find("Road rules self-test"); if (old) Object.DestroyImmediate(old);
+                if (File.Exists("Artifacts/RoadRules/selftest.txt")) File.Delete("Artifacts/RoadRules/selftest.txt");
+                PlayerSettings.runInBackground = true;
+                new GameObject("Road rules self-test").AddComponent<DesertDrive.RoadRules.RoadRulesSelfTest>();
+                PlayModePump.Active = true;
+                return "Self-test object added; enter play mode to run (frames are pumped by PlayModePump).";
+            }
+            case "rules-test-stop":
+            {
+                EditorApplication.isPlaying = false;
+                PlayerSettings.runInBackground = false;
+                return "Play mode stopped; runInBackground restored.";
+            }
+            case "rules-test-cleanup":
+            {
+                PlayModePump.Active = false;
+                PlayerSettings.runInBackground = false;
+                var t = GameObject.Find("Road rules self-test"); if (t) Object.DestroyImmediate(t);
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene());
+                UnityEditor.SceneManagement.EditorSceneManager.SaveScene(UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene());
+                return "Self-test object removed, scene saved.";
+            }
             default: throw new System.ArgumentException("Unknown op " + op);
         }
     }

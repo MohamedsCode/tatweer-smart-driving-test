@@ -17,6 +17,15 @@ namespace DesertDrive
         public float speedoMax = 200, tachoMax = 8000, sweep = 240;
         public AudioSource relay;
 
+        [Header("Speed limit (set by SpeedWarningController)")]
+        public int speedLimit;
+        public int overspeedLevel;            // 0 legal, 1 amber warning, 2 persistent (red)
+        public TextMesh limitText;
+        public GameObject limitRoundel;
+        public Renderer overspeedLamp;
+        public Material lampAmber, lampRed, lampOff;
+        int shownLimit = -1, shownLevel = -1;
+
         FieldInfo indicatorField, blinkField;
         float shownSpeed, shownRpm;
         bool lastLit;
@@ -63,7 +72,22 @@ namespace DesertDrive
 
             if (speedNeedle) speedNeedle.localRotation = Quaternion.Euler(0, 0, sweep / 2 - Mathf.Clamp01(shownSpeed / speedoMax) * sweep);
             if (rpmNeedle) rpmNeedle.localRotation = Quaternion.Euler(0, 0, sweep / 2 - Mathf.Clamp01(shownRpm / tachoMax) * sweep);
-            if (speedText) speedText.text = Mathf.RoundToInt(kmh).ToString();
+            if (speedText)
+            {
+                speedText.text = Mathf.RoundToInt(kmh).ToString();
+                speedText.color = overspeedLevel == 2 ? new Color(1f, .3f, .25f) : overspeedLevel == 1 ? new Color(1f, .72f, .15f) : Color.white;
+            }
+            if (speedLimit != shownLimit)
+            {
+                shownLimit = speedLimit;
+                if (limitText) limitText.text = speedLimit > 0 ? speedLimit.ToString() : "";
+                if (limitRoundel) limitRoundel.SetActive(speedLimit > 0);
+            }
+            if (overspeedLevel != shownLevel)
+            {
+                shownLevel = overspeedLevel;
+                if (overspeedLamp) overspeedLamp.sharedMaterial = overspeedLevel == 2 ? lampRed : overspeedLevel == 1 ? lampAmber : lampOff;
+            }
             if (gearText) gearText.text = "D"; // automatic transmission, always in Drive while driving
 
             int indicator = indicatorField != null ? (int)indicatorField.GetValue(simulator) : 0;

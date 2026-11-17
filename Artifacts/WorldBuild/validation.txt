@@ -2,4 +2,4 @@ Renderers 1091, LOD groups 229
 Colliders intruding into a road or sidewalk (excluding median palms): 0
 Checkpoints with scenery colliders within 6 m: 0 of 13
 Missing meshes/materials/shaders: 0
-Protected snapshot: E4B7A04C23593537
+Protected snapshot: B84281168A25A371

@@ -1,0 +1,43 @@
+Road-rules self-test: 23 passed, 0 failed
+
+[PASS] Red light: crossing the stop line on red is recorded  (expected 1 new RedLight, got 1)
+[PASS] Green light: no violation  (expected 0 new RedLight, got 0)
+[PASS] Already past the line when the light turns red: no violation  (expected 0 new RedLight, got 0)
+[PASS] Amber with ample room to stop (70 m at 36 km/h), driver continues: minor amber record  (expected 1 new AmberCouldStop, got 1)
+[PASS] Amber too close to stop safely (6 m at 43 km/h): no penalty  (expected 0 new AmberCouldStop, got 0)
+[PASS] Right turn through a junction on green: no lane, wrong-way or signal penalty  (0 records)
+[PASS] Stop sign: full stop before the line, then proceed - no violation  (expected 0 new StopSign, got 0)
+[PASS] Stop sign: rolling through at 9 km/h - moderate violation  (expected 1 new StopSign, got 1, severity Moderate)
+[PASS] Stop sign: ignored at 40 km/h - serious violation  (expected 1 new StopSign, got 1, severity Serious)
+[PASS] Speed 59.7 km/h on a 60 zone (noise only): no warning  (expected 0 new Speeding, got 0)
+[PASS] Dashboard shows the posted limit (60)  (60)
+[PASS] Speeding 72 in 60: amber then red warning, ONE event recorded after slowing (moderate, +12)  (7.3s over the 60 km/h limit, up to +12 km/h)
+[PASS] Driving against traffic on the left carriageway: wrong-way recorded  (expected 1 new WrongWay, got 1)
+[PASS] Lane change across the broken line without indicating: minor record  (expected 1 new LaneDiscipline, got 1, severity Minor)
+[PASS] Lane change with the right indicator on: no record  (expected 0 new LaneDiscipline, got 0)
+[PASS] Empty zebra crossing passed at 30 km/h: no penalty  (expected 0 new FailToYield, got 0)
+[PASS] Pedestrian on the crossing in the driver's carriageway, driver does not yield: fail-to-yield  (expected 1 new FailToYield, got 1)
+[PASS] Driver stops and waits for the pedestrian, then proceeds: no penalty  (expected 0 new FailToYield, got 0)
+[PASS] Contact with a pedestrian: recorded once and the drive is safely paused  (paused=True)
+[PASS] Signal soak (~100 s simulated): never two approaches green/amber together, no WALK during vehicle green  (0 conflicting frames of 1251)
+[PASS] Pedestrians crossed during the soak (signals and zebras)  (max simultaneous crossing 9)
+[PASS] Existing route checkpoint advances and plays its prompt  (checkpoint=1 clip=route1)
+[PASS] Instructor never overlapped two voices  (0 overlapping frames)
+
+End-of-route report text:
+Violations 10: 6 serious, 2 moderate, 2 minor
+Red light x1  Stop sign x2  Wrong side x1  Failed to yield x2  Pedestrian contact x1  Speeding x1  Amber (could stop) x1  Lane discipline x1  
+- Give way to anyone on a crossing.
+- Slow down near crossings; be ready to stop.
+
+Score after tests: 0/100; records: 10
+  RedLight           Serious  -20  Crossed the stop line on red (junction 20) at 36 km/h
+  AmberCouldStop     Minor    - 3  Entered on amber with room to stop at 36 km/h
+  StopSign           Moderate - 8  Rolled through the stop line (slowest 9 km/h)
+  StopSign           Serious  -15  Ignored the stop sign at 40 km/h
+  Speeding           Moderate - 6  7.3s over the 60 km/h limit, up to +12 km/h
+  WrongWay           Serious  -20  Drove against traffic on Road 0 to 1
+  LaneDiscipline     Minor    - 3  Lane change without indicating
+  FailToYield        Serious  -15  Drove onto the zebra crossing while a pedestrian was crossing
+  FailToYield        Serious  -15  Drove onto the zebra crossing while a pedestrian was crossing
+  PedestrianContact  Serious  -30  Vehicle made contact with a pedestrian on the crossing

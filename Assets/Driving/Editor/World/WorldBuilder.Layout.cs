@@ -247,7 +247,6 @@ public static partial class WorldBuilder
             float spacing = boulevard ? 11 : 13;
             foreach (int side in new[] { -1, 1 })
             {
-                float lastShelter = -1000;
                 for (float t = 8; t < road.Len - 8; t += spacing)
                 {
                     road.PointAt(t, out var c, out var tan);
@@ -255,7 +254,7 @@ public static partial class WorldBuilder
                     Vector3 p = c + n * (road.HW + 6.6f);
                     float along = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg;
                     if (GetG(p) != 1) continue;
-                    if (NodeDistance(p) < 22) continue;
+                    if (NodeDistance(p) < 22 || NearCrossing(p, 7)) continue;
                     int seed = Hash(p.x, p.z, ri);
                     var r = new Rng(seed);
                     var d = DistrictAt(p);
@@ -263,13 +262,7 @@ public static partial class WorldBuilder
                     // Groundcover lawn strip.
                     Emit(p, along, g => LawnPatch(g, Vector3.zero, 4.2f, spacing + .2f, 0, .16f));
                     if (lamps.Any(l => (l - p).sqrMagnitude < 16)) continue;
-                    if (boulevard && t - lastShelter > 260 && r.Chance(.12f) && NodeDistance(p) > 50)
-                    {
-                        lastShelter = t;
-                        float yaw = Mathf.Atan2(-n.x, -n.z) * Mathf.Rad2Deg;
-                        Emit(p + n * .4f, yaw, g => BusShelter(g, Vector3.zero, 0));
-                        continue;
-                    }
+                    // Bus shelters are placed by PlaceBusStops() beside mid-block crossings.
                     int k = Mathf.RoundToInt(t / spacing);
                     Emit(p, 0, g =>
                     {
@@ -306,6 +299,34 @@ public static partial class WorldBuilder
         }
     }
 
+    // ------------------------------------------------------------------ road-rules integration (crossings from RoadNetwork.asset)
+    static DesertDrive.RoadRules.RoadNetworkData crossingData;
+    static bool NearCrossing(Vector3 p, float r)
+    {
+        if (crossingData == null || crossingData.crossings == null) return false;
+        foreach (var c in crossingData.crossings) { Vector3 d = p - c.center; d.y = 0; if (Mathf.Abs(Vector3.Dot(d, c.roadDir)) < r && Mathf.Abs(Vector3.Dot(d, c.acrossDir)) < c.halfLength + 9) return true; }
+        return false;
+    }
+
+    // Bus stops placed where pedestrians actually cross: next to each signal-controlled mid-block crossing,
+    // on the far side of the crossing for each direction of travel, set back in the verge facing the road.
+    static void PlaceBusStops()
+    {
+        if (crossingData == null) return;
+        foreach (var c in crossingData.crossings)
+        {
+            if (c.type != DesertDrive.RoadRules.CrossingType.MidblockSignal) continue;
+            foreach (float sg in new[] { 1f, -1f })
+            {
+                Vector3 travel = c.roadDir * sg, right = Vector3.Cross(Vector3.up, travel);
+                Vector3 p = c.center + travel * 15 + right * (c.halfLength + 6.4f);
+                float yaw = Mathf.Atan2(-right.x, -right.z) * Mathf.Rad2Deg;
+                Emit(p, yaw, g => BusShelter(g, Vector3.zero, 0));
+                MarkRect(p, 8, 4, yaw, 2);
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ medians: palms in a row with flower beds between
     static void PlantMedians()
     {
@@ -317,12 +338,12 @@ public static partial class WorldBuilder
             for (float t = t0; t < t1; t += 12, i++)
             {
                 road.PointAt(t, out var p, out var tan);
-                if (NodeDistance(p) < 32) continue;
+                if (NodeDistance(p) < 32 || NearCrossing(p, 9)) continue;
                 float along = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg;
                 int seed = Hash(p.x, p.z, 55);
                 Emit(p + Vector3.up * .2f, 0, g => DatePalm(g, Vector3.zero, new Rng(seed).Range(6.5f, 8.5f), seed, true));
                 road.PointAt(t + 6, out var q, out _);
-                if (t + 6 < t1 && NodeDistance(q) > 32)
+                if (t + 6 < t1 && NodeDistance(q) > 32 && !NearCrossing(q, 9))
                 {
                     int s2 = seed + 1;
                     if (i % 3 == 2) Emit(q + Vector3.up * .2f, along, g => Bougainvillea(g, new Vector3(0, .35f, 0), 2.5f, BougainvilleaColors[s2 % BougainvilleaColors.Length], s2));
