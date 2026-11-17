@@ -37,6 +37,24 @@ public static partial class WorldBuilder
                 PlayerSettings.runInBackground = false;
                 return "Play mode stopped; runInBackground restored.";
             }
+            case "android-switch":
+                EditorUserBuildSettings.SwitchActiveBuildTargetAsync(BuildTargetGroup.Android, BuildTarget.Android);
+                return "Switching to Android (async).";
+            case "android-build":
+            {
+                if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android) throw new System.InvalidOperationException("Active target is " + EditorUserBuildSettings.activeBuildTarget);
+                Directory.CreateDirectory("Builds/Android");
+                var opts = new BuildPlayerOptions { scenes = new[] { "Assets/Driving/DrivingCity.unity" }, locationPathName = "Builds/Android/DesertDrive.apk", target = BuildTarget.Android, options = BuildOptions.None };
+                var report = UnityEditor.BuildPipeline.BuildPlayer(opts);
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine($"Result {report.summary.result}, size {report.summary.totalSize / (1024f * 1024f):0.0} MB, time {report.summary.totalTime}, errors {report.summary.totalErrors}, warnings {report.summary.totalWarnings}");
+                sb.AppendLine($"Scripting backend {PlayerSettings.GetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android)}, architectures {PlayerSettings.Android.targetArchitectures}, graphics {string.Join(",", PlayerSettings.GetGraphicsAPIs(BuildTarget.Android))}, minSdk {PlayerSettings.Android.minSdkVersion}");
+                foreach (var step in report.steps) foreach (var m in step.messages) if (m.type == LogType.Error || m.type == LogType.Exception) sb.AppendLine("ERROR: " + m.content.Split((char)10)[0]);
+                var big = report.packedAssets.SelectMany(pa => pa.contents).GroupBy(c => System.IO.Path.GetExtension(c.sourceAssetPath)).Select(g => (g.Key, g.Sum(c => (long)c.packedSize))).OrderByDescending(x => x.Item2).Take(8);
+                foreach (var (ext, size) in big) sb.AppendLine($"  packed {ext}: {size / (1024f * 1024f):0.0} MB");
+                File.WriteAllText("Artifacts/RoadRules/android-build.txt", sb.ToString());
+                return sb.ToString();
+            }
             case "rules-test-cleanup":
             {
                 PlayModePump.Active = false;

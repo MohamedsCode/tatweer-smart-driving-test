@@ -1,3 +1,14 @@
-Android ARM64 development build FAILED on 2026-11-16.
-Unity Collections 2.7.1 NativeList.cs lines 850 and 864: CS7036 missing required safety parameter for NativeArray<T>.ReadOnly constructor. Re-resolving Collections selected the same version and did not resolve compatibility.
-No APK produced. No physical Quest test performed. Editor smoke test passed before Android build.
+Android ARM64 build NOT PRODUCED (re-checked 2026-11-17).
+
+Cause: the Unity 6000.3.28f1 "Android Build Support" module is not actually installed.
+Editor/Data/PlaybackEngines/AndroidPlayer contains only SDK/cmdline-tools (32 KB): no Android editor
+extensions, no NDK, no OpenJDK. With the Android target active, com.unity.burst fails to compile
+(UnityEditor.Android.AndroidExternalToolsSettings missing) and BuildPipeline returns without building.
+(The earlier Collections/NativeList error reported on 2026-11-16 is likely a symptom of the same incomplete module.)
+
+To fix: Unity Hub > Installs > 6000.3.28f1 > Add modules > Android Build Support
+(+ OpenJDK + Android SDK & NDK Tools), then switch to Android and run the "android-build" job
+(or File > Build Profiles > Android > Build). Player settings already: IL2CPP, ARM64, Vulkan+GLES3, min API 25.
+
+Editor target was switched back to Windows so the project compiles cleanly.
+No Quest 2 device test, frame-rate, memory or offline-restart measurement has been performed.
