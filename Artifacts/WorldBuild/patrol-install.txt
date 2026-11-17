@@ -1,0 +1,7 @@
+Hid 0 placeholder parts; chassis collider resized to Patrol body 1.95 x 1.3 x 5.05 m.
+Model fitted: 2.22 w x 1.91 h x 5.17 l m (real Y61/Y62 Patrol ~2.0 x 1.9 x 5.1).
+Steering wheel centre (-0.515, 1.399, 0.460) axis (0.00, -0.25, 0.97) rim radius 0.220 m (from 100 pts)
+Cluster centre (-0.481, 1.436, 0.768) facing eye, width 0.34 (40 needle verts)
+Removed 573 static wheel/gauge-glass triangles; car now uses 18 finishes, 39 draw calls.
+Live cluster: tachometer, speedometer (0-200 km/h), digital km/h, gear D, indicator arrows with relay tick.
+Driver eye at (-0.515, 1.839, -0.100) (car-local; ground is y=0.2).

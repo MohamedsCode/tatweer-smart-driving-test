@@ -1,0 +1,1 @@
+Combined decorative detail into 316 spatial/material batches. Hardware profiling still required.

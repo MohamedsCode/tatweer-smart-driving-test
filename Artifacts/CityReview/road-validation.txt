@@ -1,0 +1,2 @@
+Nodes: 21; edges: 32; reachable: 21; minimum degree: 2; perimeter closed: True. Shared road endpoints use node coordinates. Junction drive-through still requires headset testing.
+Imported architectural instances: 73 plus 26 skyline buildings.

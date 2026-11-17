@@ -1,0 +1,216 @@
+// Lightweight URP shader for combined city geometry on Quest 2.
+// Albedo comes from vertex colour (rgb); vertex alpha is glossiness (0 = matte plaster, 1 = glass).
+// One material therefore draws an entire city cell in one call, with unlimited colour variety.
+Shader "DesertDrive/CityVertexLit"
+{
+    Properties
+    {
+        _DetailMap ("Detail (grayscale, 0.5 = neutral)", 2D) = "gray" {}
+        _DetailStrength ("Detail Strength", Range(0, 1)) = 0.35
+        _Wrap ("Wrap Lighting (foliage)", Range(0, 1)) = 0
+        _Specular ("Specular", Range(0, 1)) = 0.6
+        _Reflection ("Environment Reflection", Range(0, 1)) = 0.8
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+    }
+
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
+
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+            float4 _DetailMap_ST;
+            half _DetailStrength;
+            half _Wrap;
+            half _Specular;
+            half _Reflection;
+            half _Cull;
+        CBUFFER_END
+        ENDHLSL
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+            Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fog
+            #pragma multi_compile_instancing
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            TEXTURE2D(_DetailMap);
+            SAMPLER(sampler_DetailMap);
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                half4 color : COLOR;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                half3 normalWS : TEXCOORD1;
+                half fogFactor : TEXCOORD2;
+                half4 color : COLOR;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            Varyings vert(Attributes input)
+            {
+                Varyings output = (Varyings)0;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                VertexPositionInputs positions = GetVertexPositionInputs(input.positionOS.xyz);
+                output.positionCS = positions.positionCS;
+                output.positionWS = positions.positionWS;
+                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                output.color = input.color;
+                output.fogFactor = ComputeFogFactor(positions.positionCS.z);
+                return output;
+            }
+
+            half4 frag(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                half3 normalWS = normalize(input.normalWS);
+                normalWS = IS_FRONT_VFACE(face, normalWS, -normalWS);
+                half gloss = input.color.a;
+
+                // World-space planar projection: no UVs stored in the combined meshes.
+                half3 axis = abs(normalWS);
+                float2 uvw = axis.y > 0.6h ? input.positionWS.xz : (axis.x > axis.z ? input.positionWS.zy : input.positionWS.xy);
+                half detail = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, uvw * _DetailMap_ST.xy + _DetailMap_ST.zw).r;
+                half3 albedo = input.color.rgb * lerp(1.0h, detail * 2.0h, _DetailStrength * (1.0h - gloss));
+
+                float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+                Light mainLight = GetMainLight(shadowCoord);
+                half attenuation = mainLight.shadowAttenuation * mainLight.distanceAttenuation;
+                half nDotL = dot(normalWS, mainLight.direction);
+                half diffuse = saturate((nDotL + _Wrap) / (1.0h + _Wrap));
+
+                half3 viewWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                half3 halfDir = normalize(mainLight.direction + viewWS);
+                half specPower = lerp(10.0h, 160.0h, gloss);
+                half specular = pow(saturate(dot(normalWS, halfDir)), specPower) * gloss * _Specular;
+
+                half fresnel = 0.06h + 0.94h * pow(1.0h - saturate(dot(normalWS, viewWS)), 4.0h);
+                half reflectAmount = gloss * lerp(0.35h, 1.0h, fresnel) * _Reflection;
+                half3 reflection = GlossyEnvironmentReflection(reflect(-viewWS, normalWS), 1.0h - gloss * 0.85h, 1.0h);
+
+                half3 ambient = SampleSH(normalWS);
+                half3 lit = albedo * (mainLight.color * diffuse * attenuation + ambient);
+                half3 color = lerp(lit, reflection, reflectAmount * 0.75h) + mainLight.color * specular * attenuation;
+                color = MixFog(color, input.fogFactor);
+                return half4(color, 1.0h);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_instancing
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+
+            float3 _LightDirection;
+            float3 _LightPosition;
+
+            struct ShadowAttributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            float4 ShadowVert(ShadowAttributes input) : SV_POSITION
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+                #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                    float3 lightDirection = normalize(_LightPosition - positionWS);
+                #else
+                    float3 lightDirection = _LightDirection;
+                #endif
+                float4 positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, lightDirection));
+                #if UNITY_REVERSED_Z
+                    positionCS.z = min(positionCS.z, UNITY_NEAR_CLIP_VALUE);
+                #else
+                    positionCS.z = max(positionCS.z, UNITY_NEAR_CLIP_VALUE);
+                #endif
+                return positionCS;
+            }
+
+            half4 ShadowFrag() : SV_Target { return 0; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On
+            ColorMask R
+            Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #pragma multi_compile_instancing
+
+            struct DepthAttributes
+            {
+                float4 positionOS : POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct DepthVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            DepthVaryings DepthVert(DepthAttributes input)
+            {
+                DepthVaryings output = (DepthVaryings)0;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                return output;
+            }
+
+            half DepthFrag(DepthVaryings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                return input.positionCS.z;
+            }
+            ENDHLSL
+        }
+    }
+    FallBack Off
+}

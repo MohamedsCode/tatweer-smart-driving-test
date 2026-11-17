@@ -1,0 +1,3 @@
+Acceleration speed=40 km/h; distance=49.83033 m; steering heading=13.88888 deg; speed after simultaneous full brake+throttle=0 m/s. Stationary dashboard=0 km/h   D
+     N I S M O     
+SCORE 100; prompts=13
