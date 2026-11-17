@@ -1,0 +1,2 @@
+[PASS] Launch shows the welcome screen; car parked and not driving  (state Welcome, panel Welcome)
+ (t=1, state=Welcome, instr=-1)

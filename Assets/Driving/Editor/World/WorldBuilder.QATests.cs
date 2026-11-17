@@ -20,6 +20,7 @@ public static partial class WorldBuilder
                 return "Test objects removed, scene saved.";
             }
             case "qa-physics-world": return QaPhysicsWorld();
+            case "qa-session-test-start": return StartTest<DesertDrive.SessionFlowTest>("QA session test", "Artifacts/QA/session-test.txt");
             default: return QaOp5(op);
         }
     }
