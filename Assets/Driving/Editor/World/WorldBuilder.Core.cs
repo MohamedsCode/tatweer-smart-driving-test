@@ -70,7 +70,18 @@ public static partial class WorldBuilder
         public readonly List<Vector3> N = new List<Vector3>();
         public readonly List<Color32> C = new List<Color32>();
         public readonly List<int> T = new List<int>();
+        public List<Vector2> UV;   // only for card builders (alpha-tested leaf cards)
         public Matrix4x4 M = Matrix4x4.identity;
+
+        // Leaf card: quad with UVs; the normal is supplied (spherical around the canopy) for soft volume shading.
+        public void Card(Vector3 c, Vector3 right, Vector3 up, Vector3 normal, Color col)
+        {
+            var k = Col(col, 0);
+            int s = V.Count;
+            Vert(c - right - up, normal, k); Vert(c - right + up, normal, k); Vert(c + right + up, normal, k); Vert(c + right - up, normal, k);
+            UV[s] = new Vector2(0, 0); UV[s + 1] = new Vector2(0, 1); UV[s + 2] = new Vector2(1, 1); UV[s + 3] = new Vector2(1, 0);
+            T.Add(s); T.Add(s + 1); T.Add(s + 2); T.Add(s); T.Add(s + 2); T.Add(s + 3);
+        }
 
         public static Color32 Col(Color c, float gloss)
         {
@@ -84,6 +95,7 @@ public static partial class WorldBuilder
             V.Add(M.MultiplyPoint3x4(p));
             N.Add(M.MultiplyVector(n).normalized);
             C.Add(c);
+            if (UV != null) UV.Add(Vector2.zero);
             return V.Count - 1;
         }
 
@@ -269,11 +281,11 @@ public static partial class WorldBuilder
     // ------------------------------------------------------------------ generation context
     public class G
     {
-        public readonly MB S, F;
+        public readonly MB S, F, K;
         public readonly int Lod;
         readonly Stack<Matrix4x4> stack = new Stack<Matrix4x4>();
-        public G(MB s, MB f, int lod) { S = s; F = f; Lod = lod; }
-        public Matrix4x4 M { get => S.M; set { S.M = value; F.M = value; } }
+        public G(MB s, MB f, int lod, MB k = null) { S = s; F = f; Lod = lod; K = k ?? new MB { UV = new List<Vector2>() }; }
+        public Matrix4x4 M { get => S.M; set { S.M = value; F.M = value; K.M = value; } }
         public void Push(Vector3 p, float yaw, float scale = 1) { stack.Push(M); M = M * Matrix4x4.TRS(p, Quaternion.Euler(0, yaw, 0), Vector3.one * scale); }
         public void PushM(Matrix4x4 m) { stack.Push(M); M = M * m; }
         public void Pop() { M = stack.Pop(); }
@@ -304,6 +316,7 @@ public static partial class WorldBuilder
         public string Name;
         public readonly MB[] S = { new MB(), new MB(), new MB() };
         public readonly MB[] F = { new MB(), new MB(), new MB() };
+        public readonly MB[] K = { new MB { UV = new List<Vector2>() }, new MB { UV = new List<Vector2>() }, new MB { UV = new List<Vector2>() } };
         public float Size;
         public float[] Distances = { 150, 600, 2200 };
         public bool NoLod, CastShadows = true;
@@ -346,7 +359,7 @@ public static partial class WorldBuilder
         int levels = cell.NoLod ? 1 : 3;
         for (int l = 0; l < levels; l++)
         {
-            var g = new G(cell.S[l], cell.F[l], cell.NoLod ? 1 : l);
+            var g = new G(cell.S[l], cell.F[l], cell.NoLod ? 1 : l, cell.K[l]);
             g.M = Matrix4x4.TRS(pos, Quaternion.Euler(0, yaw, 0), Vector3.one);
             gen(g);
         }
@@ -355,7 +368,7 @@ public static partial class WorldBuilder
     // Quest 2 vertical FOV is roughly 96 degrees; LOD heights are tuned for the headset, not the editor.
     static float Rel(float size, float distance) => Mathf.Clamp(size / (distance * 2.22f), .0005f, .99f);
 
-    static Material solidMat, foliageMat;
+    static Material solidMat, foliageMat, cardMat;
     static int meshCount;
     static long[] lodVerts = new long[3], lodTris = new long[3];
 
@@ -374,26 +387,21 @@ public static partial class WorldBuilder
                 for (int l = 0; l < 3; l++)
                 {
                     levels[l] = new List<Renderer>();
-                    for (int k = 0; k < 2; k++)
+                    for (int k = 0; k < 3; k++)
                     {
-                        MB mb = k == 0 ? cell.S[l] : cell.F[l];
+                        MB mb = k == 0 ? cell.S[l] : k == 1 ? cell.F[l] : cell.K[l];
                         if (mb.V.Count == 0) continue;
-                        var mesh = new Mesh { name = cell.Name + (k == 0 ? " solid" : " foliage") + " LOD" + l };
-                        mesh.indexFormat = mb.V.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
-                        mesh.SetVertices(mb.V);
-                        mesh.SetNormals(mb.N);
-                        mesh.SetColors(mb.C);
-                        mesh.SetTriangles(mb.T, 0, true);
-                        MeshUtility.Optimize(mesh);
+                        var mesh = PackedMesh(mb, cell.Name + (k == 0 ? " solid" : k == 1 ? " foliage" : " cards") + " LOD" + l, k == 2);
                         string safe = cell.Name.Replace(' ', '_').Replace('/', '_');
-                        AssetDatabase.CreateAsset(mesh, $"{MeshFolder}/{safe}_{(k == 0 ? "S" : "F")}{l}.asset");
+                        AssetDatabase.CreateAsset(mesh, $"{MeshFolder}/{safe}_{(k == 0 ? "S" : k == 1 ? "F" : "K")}{l}.asset");
+                        MarkNonReadable(mesh);
                         meshCount++;
                         lodVerts[l] += mb.V.Count; lodTris[l] += mb.T.Count / 3;
-                        var part = new GameObject((k == 0 ? "Architecture" : "Planting") + " LOD" + l);
+                        var part = new GameObject((k == 0 ? "Architecture" : k == 1 ? "Planting" : "Leaf cards") + " LOD" + l);
                         part.transform.SetParent(go.transform, false);
                         part.AddComponent<MeshFilter>().sharedMesh = mesh;
                         var mr = part.AddComponent<MeshRenderer>();
-                        mr.sharedMaterial = k == 0 ? solidMat : foliageMat;
+                        mr.sharedMaterial = k == 0 ? solidMat : k == 1 ? foliageMat : cardMat;
                         bool shadows = cell.CastShadows && l == 0;
                         mr.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                         mr.receiveShadows = l == 0 || cell.NoLod;
@@ -407,11 +415,20 @@ public static partial class WorldBuilder
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
                 if (cell.NoLod) continue;
                 var lods = new List<LOD>();
-                for (int l = 0; l < 3; l++)
+                if (levels[0].Count > 0) lods.Add(new LOD(Rel(cell.Size, cell.Distances[0]), levels[0].ToArray()));
+                if (levels[1].Count > 0)
                 {
-                    if (levels[l].Count == 0) continue;
-                    lods.Add(new LOD(Rel(cell.Size, cell.Distances[l]), levels[l].ToArray()));
+                    // Mid range: architecture + simplified planting; then architecture only (trees are sub-pixel beyond ~350 m).
+                    var arch1 = levels[1].Where(r => r.name.StartsWith("Architecture")).ToArray();
+                    float plantCut = Mathf.Min(cell.Distances[1], cell.Distances[0] + 200);
+                    if (arch1.Length > 0 && arch1.Length < levels[1].Count && plantCut < cell.Distances[1])
+                    {
+                        lods.Add(new LOD(Rel(cell.Size, plantCut), levels[1].ToArray()));
+                        lods.Add(new LOD(Rel(cell.Size, cell.Distances[1]), arch1));
+                    }
+                    else lods.Add(new LOD(Rel(cell.Size, cell.Distances[1]), levels[1].ToArray()));
                 }
+                if (levels[2].Count > 0) lods.Add(new LOD(Rel(cell.Size, cell.Distances[2]), levels[2].ToArray()));
                 if (lods.Count == 0) { Object.DestroyImmediate(go); continue; }
                 // Ensure strictly decreasing transition heights.
                 for (int i = 1; i < lods.Count; i++)
@@ -427,6 +444,53 @@ public static partial class WorldBuilder
             }
         }
         finally { AssetDatabase.StopAssetEditing(); }
+    }
+
+    // Compact vertex layout for Quest: position float3, normal snorm8x4, colour unorm8x4, (uv half2 for cards).
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    struct PackedVtx { public Vector3 p; public sbyte nx, ny, nz, nw; public Color32 c; }
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    struct PackedVtxUv { public Vector3 p; public sbyte nx, ny, nz, nw; public Color32 c; public ushort u, v; }
+
+    static Mesh PackedMesh(MB mb, string name, bool uv)
+    {
+        var mesh = new Mesh { name = name, indexFormat = mb.V.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+        int n = mb.V.Count;
+        var attrs = new List<VertexAttributeDescriptor> {
+            new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+            new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.SNorm8, 4),
+            new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4) };
+        if (uv) attrs.Add(new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float16, 2));
+        mesh.SetVertexBufferParams(n, attrs.ToArray());
+        sbyte S8(float f) => (sbyte)Mathf.Clamp(Mathf.RoundToInt(f * 127f), -127, 127);
+        if (uv)
+        {
+            var data = new PackedVtxUv[n];
+            for (int i = 0; i < n; i++) { var nn = mb.N[i]; data[i] = new PackedVtxUv { p = mb.V[i], nx = S8(nn.x), ny = S8(nn.y), nz = S8(nn.z), c = mb.C[i], u = Mathf.FloatToHalf(mb.UV[i].x), v = Mathf.FloatToHalf(mb.UV[i].y) }; }
+            mesh.SetVertexBufferData(data, 0, 0, n);
+        }
+        else
+        {
+            var data = new PackedVtx[n];
+            for (int i = 0; i < n; i++) { var nn = mb.N[i]; data[i] = new PackedVtx { p = mb.V[i], nx = S8(nn.x), ny = S8(nn.y), nz = S8(nn.z), c = mb.C[i] }; }
+            mesh.SetVertexBufferData(data, 0, 0, n);
+        }
+        mesh.SetIndexBufferParams(mb.T.Count, mesh.indexFormat);
+        if (mesh.indexFormat == IndexFormat.UInt16) mesh.SetIndexBufferData(mb.T.Select(t => (ushort)t).ToArray(), 0, 0, mb.T.Count);
+        else mesh.SetIndexBufferData(mb.T.ToArray(), 0, 0, mb.T.Count);
+        mesh.subMeshCount = 1;
+        var b = new Bounds(mb.V[0], Vector3.zero); foreach (var p in mb.V) b.Encapsulate(p);
+        mesh.SetSubMesh(0, new SubMeshDescriptor(0, mb.T.Count) { bounds = b, vertexCount = n }, MeshUpdateFlags.DontRecalculateBounds);
+        mesh.bounds = b;
+        return mesh;
+    }
+
+    // Player builds then keep only the GPU copy (no duplicate CPU-side mesh data on the headset).
+    static void MarkNonReadable(Mesh mesh)
+    {
+        var so = new SerializedObject(mesh);
+        var prop = so.FindProperty("m_IsReadable");
+        if (prop != null) { prop.boolValue = false; so.ApplyModifiedPropertiesWithoutUndo(); }
     }
 
     static void BuildColliders(Transform root)
@@ -664,6 +728,74 @@ public static partial class WorldBuilder
         return Mathf.Lerp(Mathf.Lerp(a, b, u), Mathf.Lerp(c, d, u), v);
     }
 
+    static Texture2D MakeDetailWithNormal(string name, int size, Func<int, int, float> height, float bump, Func<float, float> albedo, int maxAndroid = 256)
+    {
+        var h = new float[size * size];
+        for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) h[y * size + x] = height(x, y);
+        return MakeTexture(name, size, (x, y) =>
+        {
+            float dx = h[y * size + (x + 1) % size] - h[y * size + (x + size - 1) % size];
+            float dy = h[((y + 1) % size) * size + x] - h[((y + size - 1) % size) * size + x];
+            Vector2 n = new Vector2(-dx, -dy) * bump;
+            n = Vector2.ClampMagnitude(n, 1);
+            return new Color(Mathf.Clamp01(albedo(h[y * size + x])), n.x * .5f + .5f, n.y * .5f + .5f);
+        }, false, maxAndroid);
+    }
+
+    // Procedural leaf-cluster atlas: many small overlapping leaves (grayscale shade in RGB, coverage in A).
+    static Material LeafCardMaterial()
+    {
+        const int size = 256;
+        var px = new Color[size * size];
+        var rnd = new System.Random(4242);
+        for (int i = 0; i < px.Length; i++) px[i] = new Color(.55f, .55f, .55f, 0);
+        for (int leaf = 0; leaf < 420; leaf++)
+        {
+            // Leaves concentrated toward the centre so the card edge is ragged, not square.
+            float r = (float)Math.Sqrt(rnd.NextDouble()) * .46f, a = (float)(rnd.NextDouble() * Math.PI * 2);
+            float cx = .5f + Mathf.Cos(a) * r, cy = .5f + Mathf.Sin(a) * r;
+            float len = .035f + (float)rnd.NextDouble() * .035f, wid = len * .42f, rot = (float)(rnd.NextDouble() * Math.PI);
+            float shade = .62f + (float)rnd.NextDouble() * .38f;
+            float ca = Mathf.Cos(rot), sa = Mathf.Sin(rot);
+            int x0 = Mathf.Max(0, (int)((cx - len) * size)), x1 = Mathf.Min(size - 1, (int)((cx + len) * size));
+            int y0 = Mathf.Max(0, (int)((cy - len) * size)), y1 = Mathf.Min(size - 1, (int)((cy + len) * size));
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    float dx = x / (float)size - cx, dy = y / (float)size - cy;
+                    float u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
+                    float e = (u * u) / (len * len) + (v * v) / (wid * wid);
+                    if (e > 1) continue;
+                    float vein = Mathf.Abs(v) < wid * .12f ? .9f : 1f;
+                    float s = shade * vein * (1 - e * .25f);
+                    px[y * size + x] = new Color(s, s, s, 1);
+                }
+        }
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, true);
+        tex.SetPixels(px); tex.Apply();
+        string path = Folder + "/WB_LeafCards.png";
+        File.WriteAllBytes(path, tex.EncodeToPNG());
+        Object.DestroyImmediate(tex);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+        var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+        ti.sRGBTexture = true; ti.alphaIsTransparency = true; ti.mipmapEnabled = true;
+        ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = .5f;
+        ti.wrapMode = TextureWrapMode.Clamp;
+        ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 256, format = TextureImporterFormat.ASTC_6x6 });
+        ti.SaveAndReimport();
+        string matPath = Folder + "/WB_LeafCards.mat";
+        var shader = Shader.Find("DesertDrive/FoliageCards");
+        if (!shader) throw new InvalidOperationException("Shader DesertDrive/FoliageCards missing or failed to compile.");
+        var m = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+        if (!m) { m = new Material(shader); AssetDatabase.CreateAsset(m, matPath); }
+        m.shader = shader;
+        m.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+        m.SetFloat("_Cutoff", .5f); m.SetFloat("_Wrap", .55f); m.SetFloat("_Translucency", .35f);
+        m.enableInstancing = true;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
     static Material CityMaterial(string name, Texture2D detail, float strength, float tile, float wrap, CullMode cull)
     {
         string path = Folder + "/" + name + ".mat";
@@ -700,21 +832,28 @@ public static partial class WorldBuilder
 
     static void PrepareMaterials()
     {
-        var stucco = MakeTexture("WB_StuccoDetail", 256, (x, y) =>
+        // Detail maps: R = albedo variation (0.5 neutral), GB = packed normal from the height field (tileable).
+        var stucco = MakeDetailWithNormal("WB_StuccoDetail", 256, (x, y) =>
         {
-            float n = TileNoise(x, y, 256, 6, 4) * .7f + TileNoise(x, y, 256, 40, 2) * .3f;
-            float g = .5f + (n - .5f) * .55f + (Hash(x, y, 3) % 100 / 100f - .5f) * .06f;
-            return new Color(g, g, g);
-        }, false);
-        var leaf = MakeTexture("WB_LeafDetail", 128, (x, y) =>
+            float blot = TileNoise(x, y, 256, 5, 3);                       // large plaster blotches
+            float grain = TileNoise(x, y, 256, 46, 2);                     // sand-float grain
+            float trowel = TileNoise(x, y * 3, 256, 9, 2);                  // horizontal trowel marks
+            float pores = (Hash(x, y, 3) % 1000) / 1000f;
+            return blot * .45f + grain * .35f + trowel * .15f + (pores > .985f ? -.25f : 0);
+        }, 2.2f, h => .5f + (h - .5f) * .5f);
+        var leaf = MakeDetailWithNormal("WB_LeafDetail", 128, (x, y) =>
         {
-            float n = TileNoise(x, y, 128, 14, 3);
-            float g = .5f + (n - .5f) * .9f + (Hash(x, y, 5) % 100 / 100f - .5f) * .25f;
-            return new Color(g, g, g);
-        }, false, 128);
+            float clusters = TileNoise(x, y, 128, 10, 3);
+            float leaves = TileNoise(x, y, 128, 34, 2);
+            return clusters * .55f + leaves * .45f + ((Hash(x, y, 5) % 100) / 100f - .5f) * .12f;
+        }, 3.5f, h => .5f + (h - .5f) * 1.1f, 128);
         solidMat = CityMaterial("WB_City", stucco, .32f, .33f, 0, CullMode.Back);
         foliageMat = CityMaterial("WB_Foliage", leaf, .55f, .9f, .55f, CullMode.Off);
         foliageMat.SetFloat("_Specular", .15f);
+        foliageMat.SetFloat("_NormalStrength", 1.0f);
+        cardMat = LeafCardMaterial();
+        solidMat.SetFloat("_NormalStrength", .55f);
+        solidMat.SetFloat("_GroundAO", .35f);
         foliageMat.SetFloat("_Reflection", 0);
 
         var sand = MakeTexture("WB_Sand", 256, (x, y) =>

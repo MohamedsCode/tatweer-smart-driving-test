@@ -24,6 +24,8 @@ public static partial class WorldBuilder
             case "rules-capture": return RulesCapture();
             case "car-hud-mirrors": return CarHudMirrors();
             case "sky": return SkyOnly();
+            case "streets": return Streets();
+            case "perf": return PerfEstimate();
             case "hud-capture": return HudCapture();
             case "rules-test-start":
             {

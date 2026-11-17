@@ -27,12 +27,14 @@ public static partial class WorldBuilder
             float t0 = i / (float)segs, t1 = (i + 1) / (float)segs;
             Vector3 a = p + Vector3.up * h * t0 + lean * t0 * t0, b = p + Vector3.up * h * t1 + lean * t1 * t1;
             // Leaf-base "diamond" texture: alternate bands with a slight flare at each node.
-            s.Cyl(a, (b - a).magnitude, rad * (i % 2 == 0 ? 1.04f : .99f) * (1.08f - t0 * .15f), rad * (1.0f - t1 * .15f), g.Lod == 0 ? 7 : 5, i % 2 == 0 ? bark : barkDark, 0, false, true, i * .4f);
+            float flare0 = i == 0 ? 1.45f : 1f, flare1 = i == 0 ? 1.12f : 1f;
+            Color tone = Color.Lerp(bark, barkDark, (i % 2 == 0 ? .15f : .45f) + r.Range(-.1f, .1f));
+            s.Cyl(a, (b - a).magnitude, rad * 1.02f * (1.08f - t0 * .15f) * flare0, rad * (1.0f - t1 * .15f) * flare1, g.Lod == 0 ? 9 : 5, tone, 0, false, true, i * .4f);
         }
         Vector3 top = p + Vector3.up * h + lean;
         if (g.Lod == 0) s.Cyl(top - Vector3.up * .7f, 1.0f, rad * 1.25f, rad * 1.6f, 7, barkDark, 0, true);
-        int fronds = g.Lod == 0 ? 19 : 9;
-        int n = g.Lod == 0 ? 9 : 4;
+        int fronds = g.Lod == 0 ? 20 : 9;
+        int n = g.Lod == 0 ? 12 : 4;
         Color green = Color.Lerp(new Color(.30f, .41f, .22f), new Color(.42f, .49f, .30f), r.V);
         Color tip = Color.Lerp(green, new Color(.55f, .58f, .38f), .5f);
         for (int k = 0; k < fronds; k++)
@@ -80,14 +82,17 @@ public static partial class WorldBuilder
         }
         for (int i = 0; i < n; i++)
         {
+            // One slender leaflet per side per rib segment, swept toward the tip and folded up into a V:
+            // reads as a feathered pinnate frond instead of a sawtooth ribbon.
             float t = (i + .5f) / n;
-            float width = Mathf.Sin((t * .85f + .12f) * Mathf.PI) * (n > 6 ? .5f : .62f);
-            Vector3 mid = Vector3.Lerp(rib[i], rib[i + 1], .8f);
+            float leafLen = Mathf.Sin((t * .85f + .12f) * Mathf.PI) * (n > 6 ? .72f : .62f);
             Vector3 ribDir = (rib[i + 1] - rib[i]).normalized;
             Vector3 up = Vector3.Cross(ribDir, side).normalized; if (up.y < 0) up = -up;
-            var k = MB.Col(Color.Lerp(baseCol, tipCol, t), 0);
-            int l = f.Vert(mid + side * width + up * width * .35f + ribDir * .12f, up, k);
-            int rr = f.Vert(mid - side * width + up * width * .35f + ribDir * .12f, up, k);
+            Color shade = Color.Lerp(baseCol, tipCol, t) * (i % 2 == 0 ? 1f : .86f);
+            var k = MB.Col(shade, .05f);
+            Vector3 root = Vector3.Lerp(rib[i], rib[i + 1], .5f);
+            int l = f.Vert(root + side * leafLen + up * leafLen * .42f + ribDir * leafLen * .55f, up, k);
+            int rr = f.Vert(root - side * leafLen + up * leafLen * .42f + ribDir * leafLen * .55f, up, k);
             int a = first + i, b = first + i + 1;
             f.T.Add(a); f.T.Add(l); f.T.Add(b);
             f.T.Add(a); f.T.Add(b); f.T.Add(rr);
@@ -113,14 +118,16 @@ public static partial class WorldBuilder
             g.Pop();
         }
         Color leaf = Color.Lerp(new Color(.40f, .48f, .30f), new Color(.34f, .44f, .26f), r.V), leafTip = leaf * 1.18f;
-        int clumps = g.Lod == 0 ? 7 : 3;
+        int clumps = g.Lod == 0 ? 11 : 3;
         for (int i = 0; i < clumps; i++)
         {
-            float a = i * 2.4f + r.Range(-.3f, .3f), d = (i == 0 ? 0 : r.Range(1.2f, 2.4f)) * scale;
+            float a = i * 2.4f + r.Range(-.3f, .3f), d = (i == 0 ? 0 : r.Range(1.0f, 2.6f)) * scale;
             Vector3 c = p + new Vector3(Mathf.Cos(a) * d, h + r.Range(.4f, 1.3f) * scale - d * .25f, Mathf.Sin(a) * d);
-            Vector3 size = new Vector3(r.Range(1.6f, 2.3f), r.Range(.8f, 1.2f), r.Range(1.6f, 2.3f)) * scale * (g.Lod == 0 ? 1 : 1.35f);
-            f.Blob(c, size, g.Lod == 0 ? 10 : 6, g.Lod == 0 ? 5 : 3, leaf * .85f, leafTip, r, .12f);
+            Vector3 size = new Vector3(r.Range(1.2f, 1.9f), r.Range(.6f, 1.0f), r.Range(1.2f, 1.9f)) * scale * (g.Lod == 0 ? 1 : 1.5f);
+            Color tint = leaf * r.Range(.9f, 1.08f);
+            f.Blob(c, size * (g.Lod == 0 ? .78f : 1f), g.Lod == 0 ? 9 : 6, g.Lod == 0 ? 6 : 3, tint * .62f, leafTip * r.Range(.9f, 1f), r, .2f);
         }
+        if (g.Lod == 0) LeafCards(g, p + Vector3.up * (h + .7f * scale), new Vector3(2.9f, 1.1f, 2.9f) * scale, 34, leaf, leafTip, 1.15f * scale, r.Int(0, 1 << 30), .35f);
         if (collider) g.TreeCollider(p, .3f * scale);
     }
 
@@ -140,9 +147,32 @@ public static partial class WorldBuilder
             float a = i * 2.4f + r.V, d = i == 0 ? 0 : r.Range(1.0f, 1.6f) * scale;
             Vector3 c = p + new Vector3(Mathf.Cos(a) * d, h + 1.5f * scale + r.Range(-.5f, .8f) * scale, Mathf.Sin(a) * d);
             float sz = (i == 0 ? 1.6f : r.Range(1.0f, 1.3f)) * scale * (g.Lod == 0 ? 1 : 1.5f);
-            f.Blob(c, new Vector3(sz, sz * .85f, sz), g.Lod == 0 ? 10 : 6, g.Lod == 0 ? 6 : 3, leaf * .78f, leaf * 1.22f, r, .1f);
+            f.Blob(c, new Vector3(sz, sz * r.Range(.75f, .95f), sz * r.Range(.85f, 1.1f)) * (g.Lod == 0 ? .82f : 1f), g.Lod == 0 ? 10 : 6, g.Lod == 0 ? 6 : 3, leaf * .6f, leaf * r.Range(1.05f, 1.2f), r, .18f);
         }
+        if (g.Lod == 0) LeafCards(g, p + Vector3.up * (h + 1.5f * scale), new Vector3(2.3f, 1.9f, 2.3f) * scale, 30, leaf, leaf * 1.25f, 1.0f * scale, r.Int(0, 1 << 30), .1f);
         if (collider) g.TreeCollider(p, .25f * scale);
+    }
+
+    // Crossed leaf cards on the canopy shell: breaks up the silhouette with leaves and sky gaps.
+    static void LeafCards(G g, Vector3 center, Vector3 radii, int count, Color baseCol, Color tipCol, float cardSize, int seed, float droop)
+    {
+        var r = new Rng(seed);
+        for (int i = 0; i < count; i++)
+        {
+            // Points biased to the upper and outer shell.
+            float az = r.Range(0, Mathf.PI * 2), el = Mathf.Asin(r.Range(-.55f, 1f));
+            Vector3 dir = new Vector3(Mathf.Cos(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Sin(az) * Mathf.Cos(el));
+            Vector3 pos = center + Vector3.Scale(dir, radii) * r.Range(.8f, 1.08f) - Vector3.up * droop * (1 - dir.y);
+            Vector3 n = Vector3.Scale(dir, new Vector3(1 / radii.x, 1 / radii.y, 1 / radii.z)).normalized;
+            float s = cardSize * r.Range(.75f, 1.25f);
+            Color col = Color.Lerp(baseCol * .85f, tipCol, Mathf.Clamp01(dir.y * .5f + .5f)) * r.Range(.9f, 1.08f);
+            float yaw = r.Range(0, 180);
+            Vector3 right = Quaternion.Euler(0, yaw, 0) * Vector3.right;
+            Vector3 up = Quaternion.AngleAxis(r.Range(-35, 35), right) * Vector3.up;
+            g.K.Card(pos, right * s * .5f, up * s * .5f, n, col);
+            Vector3 right2 = Vector3.Cross(up, right).normalized;
+            g.K.Card(pos, right2 * s * .5f, up * s * .5f, n, col * .95f);
+        }
     }
 
     // ------------------------------------------------------------------ hedges, bougainvillea, flower beds
@@ -150,8 +180,10 @@ public static partial class WorldBuilder
     {
         if (g.Lod >= 2) return;
         g.PushM(Matrix4x4.TRS(c, Quaternion.Euler(0, yaw, 0), Vector3.one));
-        g.F.Box(new Vector3(0, h / 2, 0), new Vector3(len, h, depth), col, 0, 31);
-        if (g.Lod == 0) g.F.Box(new Vector3(0, h + .04f, 0), new Vector3(len - .1f, .08f, depth - .1f), col * 1.15f, 0, 16);
+        float ch = Mathf.Min(.22f, depth * .3f), d2 = depth / 2;
+        var prof = new[] { new Vector2(-d2, 0), new Vector2(d2, 0), new Vector2(d2, h - ch), new Vector2(d2 - ch, h), new Vector2(-d2 + ch, h), new Vector2(-d2, h - ch) };
+        var edgeCols = new[] { col * .6f, col * .92f, col * 1.08f, col * 1.18f, col * 1.08f, col * .92f };
+        g.F.Extrude(prof, -len / 2, len / 2, col, col * .9f, 0, edgeCols);
         g.Pop();
         if (g.Lod == 0) Count("Hedge metres", Mathf.RoundToInt(len));
     }
@@ -160,7 +192,29 @@ public static partial class WorldBuilder
     {
         if (g.Lod >= 2) return;
         var r = new Rng(seed);
-        int n = g.Lod == 0 ? Mathf.CeilToInt(width * 2.2f) : 2;
+        if (g.Lod == 0)
+        {
+            // Leafy green core plus clusters of bract-coloured cards: reads as a flowering shrub, not a blob.
+            int cores = Mathf.Max(1, Mathf.CeilToInt(width * .8f));
+            for (int i = 0; i < cores; i++)
+                g.F.Blob(p + new Vector3(r.Range(-width / 2, width / 2) * .8f, r.Range(-.2f, .2f), r.Range(-.15f, .15f)), new Vector3(.45f, .38f, .35f), 8, 4, new Color(.18f, .32f, .14f), new Color(.26f, .42f, .18f), r, .15f);
+            int cards = Mathf.CeilToInt(width * 9);
+            for (int i = 0; i < cards; i++)
+            {
+                Vector3 c = p + new Vector3(r.Range(-width / 2, width / 2), r.Range(-.35f, .45f), r.Range(-.35f, .35f));
+                bool leafy = r.Chance(.22f);
+                Color tint = leafy ? new Color(.30f, .48f, .2f) : col * r.Range(.85f, 1.1f);
+                float sz = r.Range(.35f, .6f);
+                Vector3 right = Quaternion.Euler(0, r.Range(0, 180), 0) * Vector3.right;
+                Vector3 up = Quaternion.AngleAxis(r.Range(-40, 40), right) * Vector3.up;
+                Vector3 nrm = (c - p + Vector3.up * .3f).normalized;
+                g.K.Card(c, right * sz * .5f, up * sz * .5f, nrm, tint);
+                g.K.Card(c, Vector3.Cross(up, right).normalized * sz * .5f, up * sz * .5f, nrm, tint * .95f);
+            }
+            Count("Bougainvillea");
+            return;
+        }
+        int n = 2;
         for (int i = 0; i < n; i++)
         {
             Vector3 c = p + new Vector3(r.Range(-width / 2, width / 2), r.Range(-.4f, .5f), r.Range(-.3f, .3f));
@@ -185,17 +239,21 @@ public static partial class WorldBuilder
             return;
         }
         g.S.Box(new Vector3(0, .09f, 0), new Vector3(w + .3f, .18f, len + .3f), new Color(.84f, .80f, .72f), 0, 31);
-        // Rows of low flowering groundcover: rounded mounds in alternating bands of colour.
-        int rows = Mathf.Max(1, Mathf.RoundToInt(w / .45f));
-        for (int i = 0; i < rows; i++)
+        // Low green groundcover with dense small flower cards in bands of colour (municipal bedding style).
+        g.F.Box(new Vector3(0, .24f, 0), new Vector3(w * .96f, .12f, len * .98f), new Color(.2f, .36f, .15f), 0, 31);
+        int bands = Mathf.Max(1, Mathf.RoundToInt(w / .5f));
+        for (int i = 0; i < bands; i++)
         {
-            float x = -w / 2 + (i + .5f) * w / rows;
-            Color col = rows >= 4 && (i == 0 || i == rows - 1) ? new Color(.26f, .44f, .18f) : (i % 2 == 0 ? a : b);
-            int mounds = Mathf.Max(1, Mathf.CeilToInt(len / 1.6f));
-            for (int k = 0; k < mounds; k++)
+            float x = -w / 2 + (i + .5f) * w / bands;
+            Color col = i % 2 == 0 ? a : b;
+            int count = Mathf.CeilToInt(len / .32f);
+            for (int k = 0; k < count; k++)
             {
-                Vector3 mc = new Vector3(x, .2f, -len / 2 + (k + .5f) * len / mounds);
-                g.F.Blob(mc, new Vector3(w / rows * .62f, .16f, len / mounds * .6f), 6, 3, col * .8f, col * 1.08f, r, .15f);
+                Vector3 fc = new Vector3(x + r.Range(-.12f, .12f), .36f + r.Range(-.04f, .06f), -len / 2 + (k + .5f) * len / count + r.Range(-.1f, .1f));
+                float sz = r.Range(.28f, .4f);
+                Vector3 right = Quaternion.Euler(0, r.Range(0, 180), 0) * Vector3.right;
+                Vector3 up = Quaternion.AngleAxis(r.Range(-50, 50), right) * Vector3.up;
+                g.K.Card(fc, right * sz * .5f, up * sz * .5f, Vector3.up, col * r.Range(.88f, 1.08f));
             }
         }
         g.Pop();
@@ -223,27 +281,28 @@ public static partial class WorldBuilder
         var s = g.S;
         float hwid = type == 1 ? .98f : .9f;
         Vector2[] lower, cabin;
+        // Rounded convex profiles (z = length, y = height), counter-clockwise. Index 3 = front face, 5 = bonnet/deck line.
         if (type == 0)
         {
-            lower = new[] { new Vector2(-2.3f, .32f), new Vector2(2.3f, .32f), new Vector2(2.38f, .72f), new Vector2(2.1f, .92f), new Vector2(-2.2f, .95f), new Vector2(-2.36f, .8f) };
-            cabin = new[] { new Vector2(-1.75f, .93f), new Vector2(1.0f, .92f), new Vector2(.35f, 1.42f), new Vector2(-1.3f, 1.42f) };
+            lower = new[] { new Vector2(-2.2f, .3f), new Vector2(2.15f, .3f), new Vector2(2.33f, .42f), new Vector2(2.4f, .66f), new Vector2(2.28f, .84f), new Vector2(2.0f, .93f), new Vector2(-2.1f, .96f), new Vector2(-2.32f, .88f), new Vector2(-2.38f, .6f), new Vector2(-2.32f, .4f) };
+            cabin = new[] { new Vector2(-1.75f, .93f), new Vector2(1.0f, .92f), new Vector2(.42f, 1.36f), new Vector2(.2f, 1.43f), new Vector2(-1.15f, 1.43f), new Vector2(-1.4f, 1.36f) };
         }
         else if (type == 1)
         {
-            lower = new[] { new Vector2(-2.45f, .42f), new Vector2(2.45f, .42f), new Vector2(2.5f, .9f), new Vector2(2.25f, 1.14f), new Vector2(-2.42f, 1.16f), new Vector2(-2.48f, 1.0f) };
-            cabin = new[] { new Vector2(-2.38f, 1.14f), new Vector2(1.2f, 1.13f), new Vector2(.72f, 1.86f), new Vector2(-2.3f, 1.86f) };
+            lower = new[] { new Vector2(-2.35f, .4f), new Vector2(2.32f, .4f), new Vector2(2.47f, .55f), new Vector2(2.52f, .86f), new Vector2(2.42f, 1.08f), new Vector2(2.2f, 1.15f), new Vector2(-2.38f, 1.17f), new Vector2(-2.48f, 1.08f), new Vector2(-2.5f, .7f), new Vector2(-2.45f, .5f) };
+            cabin = new[] { new Vector2(-2.38f, 1.14f), new Vector2(1.2f, 1.13f), new Vector2(.82f, 1.74f), new Vector2(.62f, 1.86f), new Vector2(-2.2f, 1.86f), new Vector2(-2.32f, 1.78f) };
         }
         else
         {
-            lower = new[] { new Vector2(-2.6f, .45f), new Vector2(2.55f, .45f), new Vector2(2.6f, .92f), new Vector2(2.3f, 1.12f), new Vector2(-2.6f, 1.12f), new Vector2(-2.62f, .95f) };
-            cabin = new[] { new Vector2(-.6f, 1.1f), new Vector2(1.25f, 1.1f), new Vector2(.75f, 1.8f), new Vector2(-.55f, 1.8f) };
+            lower = new[] { new Vector2(-2.6f, .45f), new Vector2(2.45f, .45f), new Vector2(2.58f, .6f), new Vector2(2.62f, .9f), new Vector2(2.48f, 1.08f), new Vector2(2.3f, 1.12f), new Vector2(-2.6f, 1.12f), new Vector2(-2.64f, .95f), new Vector2(-2.64f, .55f) };
+            cabin = new[] { new Vector2(-.6f, 1.1f), new Vector2(1.25f, 1.1f), new Vector2(.85f, 1.7f), new Vector2(.65f, 1.8f), new Vector2(-.5f, 1.8f), new Vector2(-.58f, 1.72f) };
         }
         // Profiles run along local Z (car length); extrusion along X is the width.
         s.Extrude(lower, -hwid, hwid, body, body, .55f);
         if (g.Lod == 0)
-            s.Extrude(cabin, -hwid + .08f, hwid - .08f, glass, glass, .9f, new[] { glass, glass, body, glass }, .9f);
+            s.Extrude(cabin, -hwid + .08f, hwid - .08f, glass, glass, .9f, new[] { glass, glass, body, body, body, glass }, .9f);
         else
-            s.Extrude(cabin, -hwid + .08f, hwid - .08f, glass, glass, .8f, new[] { glass, glass, body, glass });
+            s.Extrude(cabin, -hwid + .08f, hwid - .08f, glass, glass, .8f, new[] { glass, glass, body, body, body, glass });
         if (g.Lod == 0)
         {
             float wz = type == 0 ? 1.45f : 1.55f, wr = type == 0 ? .33f : .38f;
@@ -251,16 +310,36 @@ public static partial class WorldBuilder
                 foreach (float x in new[] { -hwid + .12f, hwid - .12f })
                 {
                     g.PushM(Matrix4x4.TRS(new Vector3(x - .12f * Mathf.Sign(x), wr, z), Quaternion.Euler(0, 0, -90), Vector3.one));
-                    s.Cyl(Vector3.zero, .24f, wr, wr, 8, new Color(.05f, .05f, .06f), .1f, true, true);
+                    s.Cyl(Vector3.zero, .24f, wr, wr, 12, new Color(.05f, .05f, .06f), .1f, true, true);
+                    s.Cyl(new Vector3(0, .241f, 0), .01f, wr * .62f, wr * .62f, 10, new Color(.62f, .63f, .65f), .6f, true, false);
                     g.Pop();
+                    // Wheel-arch shadow on the body side.
+                    float sx = Mathf.Sign(x) * (hwid + .005f);
+                    for (int k = 0; k < 6; k++)
+                    {
+                        float a0 = k * Mathf.PI / 6, a1 = (k + 1) * Mathf.PI / 6, ar = wr + .07f;
+                        Vector3 cA = new Vector3(sx, wr, z);
+                        Vector3 p0 = cA + new Vector3(0, Mathf.Sin(a0) * ar, Mathf.Cos(a0) * ar), p1 = cA + new Vector3(0, Mathf.Sin(a1) * ar, Mathf.Cos(a1) * ar);
+                        if (sx > 0) s.Tri(cA, p0, p1, new Color(.04f, .04f, .045f)); else s.Tri(cA, p1, p0, new Color(.04f, .04f, .045f));
+                    }
                 }
-            float front = lower[2].x, rear = lower[0].x, ly = lower[2].y - .05f;
+            float front = lower[3].x, rear = lower[lower.Length - 2].x, ly = lower[3].y + .08f;
             s.Quad(new Vector3(-hwid + .1f, ly - .1f, front + .01f), new Vector3(-hwid + .1f, ly + .05f, front + .01f), new Vector3(-hwid + .45f, ly + .05f, front + .01f), new Vector3(-hwid + .45f, ly - .1f, front + .01f), new Color(.95f, .95f, .9f), .8f);
             s.Quad(new Vector3(hwid - .45f, ly - .1f, front + .01f), new Vector3(hwid - .45f, ly + .05f, front + .01f), new Vector3(hwid - .1f, ly + .05f, front + .01f), new Vector3(hwid - .1f, ly - .1f, front + .01f), new Color(.95f, .95f, .9f), .8f);
-            float ry = lower[5].y - .05f;
+            float ry = lower[lower.Length - 3].y - .06f;
             s.Quad(new Vector3(-hwid + .45f, ry - .12f, rear - .01f), new Vector3(-hwid + .45f, ry + .05f, rear - .01f), new Vector3(-hwid + .1f, ry + .05f, rear - .01f), new Vector3(-hwid + .1f, ry - .12f, rear - .01f), new Color(.7f, .05f, .05f), .7f);
             s.Quad(new Vector3(hwid - .1f, ry - .12f, rear - .01f), new Vector3(hwid - .1f, ry + .05f, rear - .01f), new Vector3(hwid - .45f, ry + .05f, rear - .01f), new Vector3(hwid - .45f, ry - .12f, rear - .01f), new Color(.7f, .05f, .05f), .7f);
             if (type == 2) s.Box(new Vector3(0, 1.0f, -1.6f), new Vector3(hwid * 2 - .1f, .1f, 1.9f), new Color(.1f, .1f, .1f), 0, 16);
+            float cabinFront = cabin[1].x, roofY = cabin[3].y, deckY = lower[5].y;
+            // Grille, B-pillars, door mirrors and (SUV) roof rails.
+            s.Quad(new Vector3(-hwid * .55f, lower[3].y - .12f, lower[3].x + .005f), new Vector3(-hwid * .55f, lower[3].y + .1f, lower[3].x + .005f), new Vector3(hwid * .55f, lower[3].y + .1f, lower[3].x + .005f), new Vector3(hwid * .55f, lower[3].y - .12f, lower[3].x + .005f), new Color(.06f, .06f, .07f), .5f);
+            foreach (float sx in new[] { -1f, 1f })
+            {
+                float bx = sx * (hwid - .075f);
+                s.Box(new Vector3(bx, (deckY + roofY) * .5f, (cabinFront + cabin[0].x) * .45f), new Vector3(.03f, roofY - deckY, .12f), body, .5f, sx > 0 ? 8 : 4);
+                s.Box(new Vector3(sx * (hwid + .1f), deckY + .12f, cabinFront - .15f), new Vector3(.16f, .12f, .1f), body, .5f, 63);
+                if (type == 1) s.Box(new Vector3(sx * (hwid - .25f), roofY + .05f, (cabin[3].x + cabin[4].x) * .5f), new Vector3(.05f, .06f, Mathf.Abs(cabin[3].x - cabin[4].x) * .9f), new Color(.12f, .12f, .13f), .4f, 31);
+            }
         }
         g.Pop();
     }

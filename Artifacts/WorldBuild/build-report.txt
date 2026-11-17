@@ -1,5 +1,5 @@
-Build time 23.9s; removed old scenery objects 0; combined road-detail objects 0
-Protected snapshot unchanged: B84281168A25A371
+Build time 61.9s; removed old scenery objects 0; combined road-detail objects 0
+Protected snapshot unchanged: 52C97D764C2CA8E1
 Roads 32, nodes 21, checkpoints 13
   Apartment: 85
   Apartment with shops: 128
@@ -31,7 +31,7 @@ Roads 32, nodes 21, checkpoints 13
   Villa (Emirati): 108
   Villa (modern): 50
 Distinct building designs: 404
-Cells 244, meshes 1091, box colliders 1094, trunk colliders 1394
-  LOD0: 4,849,843 verts, 3,479,388 tris (whole map)
-  LOD1: 901,155 verts, 549,828 tris (whole map)
+Cells 244, meshes 1259, box colliders 1094, trunk colliders 1394
+  LOD0: 7,035,150 verts, 4,594,590 tris (whole map)
+  LOD1: 1,119,503 verts, 648,088 tris (whole map)
   LOD2: 32,458 verts, 16,900 tris (whole map)

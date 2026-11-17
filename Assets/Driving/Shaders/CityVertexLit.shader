@@ -5,7 +5,9 @@ Shader "DesertDrive/CityVertexLit"
 {
     Properties
     {
-        _DetailMap ("Detail (grayscale, 0.5 = neutral)", 2D) = "gray" {}
+        _DetailMap ("Detail (R = albedo variation, GB = packed surface normal)", 2D) = "gray" {}
+        _NormalStrength ("Surface Relief", Range(0, 1.5)) = 0.6
+        _GroundAO ("Ground Contact Shade", Range(0, 1)) = 0.35
         _DetailStrength ("Detail Strength", Range(0, 1)) = 0.35
         _Wrap ("Wrap Lighting (foliage)", Range(0, 1)) = 0
         _Specular ("Specular", Range(0, 1)) = 0.6
@@ -26,6 +28,8 @@ Shader "DesertDrive/CityVertexLit"
             half _Specular;
             half _Reflection;
             half _Cull;
+            half _NormalStrength;
+            half _GroundAO;
         CBUFFER_END
         ENDHLSL
 
@@ -90,9 +94,22 @@ Shader "DesertDrive/CityVertexLit"
 
                 // World-space planar projection: no UVs stored in the combined meshes.
                 half3 axis = abs(normalWS);
-                float2 uvw = axis.y > 0.6h ? input.positionWS.xz : (axis.x > axis.z ? input.positionWS.zy : input.positionWS.xy);
-                half detail = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, uvw * _DetailMap_ST.xy + _DetailMap_ST.zw).r;
+                bool horizontal = axis.y > 0.6h;
+                bool facesX = axis.x > axis.z;
+                float2 uvw = horizontal ? input.positionWS.xz : (facesX ? input.positionWS.zy : input.positionWS.xy);
+                half3 dt = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, uvw * _DetailMap_ST.xy + _DetailMap_ST.zw).rgb;
+                half detail = dt.r;
+                // Packed normal (GB) perturbs the shading normal along the projection plane's axes: plaster/stone relief
+                // without geometry. Glass (high gloss) stays smooth.
+                half2 bump = (dt.gb * 2.0h - 1.0h) * _NormalStrength * (1.0h - gloss * 0.9h);
+                half3 tA = horizontal ? half3(1, 0, 0) : (facesX ? half3(0, 0, 1) : half3(1, 0, 0));
+                half3 tB = horizontal ? half3(0, 0, 1) : half3(0, 1, 0);
+                normalWS = normalize(normalWS + tA * bump.x + tB * bump.y);
                 half3 albedo = input.color.rgb * lerp(1.0h, detail * 2.0h, _DetailStrength * (1.0h - gloss));
+                // Contact shade where vertical surfaces meet the ground, plus gentle weathering in the lowest metre.
+                half vertical = saturate(1.0h - axis.y * 1.6h);
+                half ground = saturate(input.positionWS.y / 1.8h);
+                albedo *= lerp(1.0h - _GroundAO * vertical, 1.0h, ground * ground);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);

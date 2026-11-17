@@ -55,28 +55,72 @@ public static partial class WorldBuilder
 
     static float FaceWidth(Vector3 size, int side) => side % 2 == 0 ? size.x : size.z;
 
+    // Building mass with chamfered vertical corners, a darker stone plinth and a projecting cornice.
+    // Distant LOD stays a plain box. Facade elements keep working because the faces stay at +/- half size.
+    static void MassBox(G g, Vector3 baseC, Vector3 size, Color wall, float chamfer, Color trim, float gloss = 0, bool plinth = true, bool cornice = true)
+    {
+        var s = g.S;
+        if (g.Lod >= 2 || chamfer <= 0) { s.Box(baseC + Vector3.up * size.y / 2, size, wall, gloss, 31); return; }
+        float hx = size.x / 2, hz = size.z / 2, c = Mathf.Min(chamfer, Mathf.Min(hx, hz) * .3f);
+        Vector2[] Ring(float grow) => new[] {
+            new Vector2(hx - c, -hz - grow), new Vector2(hx + grow, -hz + c), new Vector2(hx + grow, hz - c), new Vector2(hx - c, hz + grow),
+            new Vector2(-hx + c, hz + grow), new Vector2(-hx - grow, hz - c), new Vector2(-hx - grow, -hz + c), new Vector2(-hx + c, -hz - grow) };
+        Prism(s, baseC, Ring(0), 0, size.y, wall, gloss, true);
+        if (plinth && gloss < .5f) Prism(s, baseC, Ring(.06f), 0, .55f, Color.Lerp(wall, new Color(.45f, .40f, .34f), .45f), .05f, false);
+        if (cornice && g.Lod == 0) Prism(s, baseC, Ring(.12f), size.y - .32f, size.y + .02f, trim, .08f, true);
+    }
+
+    // Vertical prism from a CCW (x,z) footprint; flat-shaded sides, optional top cap.
+    static void Prism(MB s, Vector3 b, Vector2[] ring, float y0, float y1, Color col, float gloss, bool cap)
+    {
+        int n = ring.Length;
+        for (int i = 0; i < n; i++)
+        {
+            Vector2 p = ring[i], q = ring[(i + 1) % n];
+            s.Quad(b + new Vector3(p.x, y0, p.y), b + new Vector3(p.x, y1, p.y), b + new Vector3(q.x, y1, q.y), b + new Vector3(q.x, y0, q.y), col, gloss);
+        }
+        if (!cap) return;
+        Vector3 top = b + Vector3.up * y1;
+        for (int i = 1; i < n - 1; i++)
+            s.Tri(top + new Vector3(ring[0].x, 0, ring[0].y), top + new Vector3(ring[i + 1].x, 0, ring[i + 1].y), top + new Vector3(ring[i].x, 0, ring[i].y), col, gloss);
+    }
+
+    // Window surround bar: only the faces that are visible (front + the face toward the opening).
+    static void FrameBar(MB s, float cx, float cy, float w, float h, float depth, Color c, int innerFace) =>
+        s.Box(new Vector3(cx, cy, -depth / 2), new Vector3(w, h, depth), c, .08f, 1 | innerFace);
+
     static void Window(G g, float x, float yb, float w, float h, Fac f, int style)
     {
         var s = g.S;
         if (g.Lod >= 2) return;
         if (g.Lod == 1)
         {
+            if (f.Frames) s.Rect(x - w / 2 - .13f, yb - .13f, x + w / 2 + .13f, yb + h + .13f + (style == 1 ? w * .4f : 0), -.02f, f.Trim, .1f);
             s.Rect(x - w / 2, yb, x + w / 2, yb + h + (style == 1 ? w * .4f : 0), -.04f, f.Glass, .75f);
             return;
         }
-        float fr = .13f;
-        if (f.Frames) s.Rect(x - w / 2 - fr, yb - fr, x + w / 2 + fr, yb + h + fr, -.02f, f.Trim, .1f);
-        s.Rect(x - w / 2, yb, x + w / 2, yb + h, -.045f, f.Glass, .85f);
+        float fr = .13f, depth = .16f;
+        if (f.Frames)
+        {
+            // Protruding surround: head, sill-side and jambs; the glass sits behind it, so the opening reads as recessed.
+            if (style != 1) FrameBar(s, x, yb + h + fr / 2, w + fr * 2, fr * 1.3f, depth * 1.15f, f.Trim, 32);
+            FrameBar(s, x, yb - fr / 2, w + fr * 2, fr, depth, f.Trim, 16);
+            FrameBar(s, x - w / 2 - fr / 2, yb + h / 2, fr, h, depth, f.Trim, 8);
+            FrameBar(s, x + w / 2 + fr / 2, yb + h / 2, fr, h, depth, f.Trim, 4);
+        }
+        else s.Rect(x - w / 2 - .07f, yb - .07f, x + w / 2 + .07f, yb + h + .07f, -.012f, f.Wall * .55f, .05f); // shadowed reveal
+        s.Rect(x - w / 2, yb, x + w / 2, yb + h, -.025f, f.Glass, .85f);
+        if (h > 1.4f && style != 4) s.Rect(x - w / 2, yb + h * .72f - .025f, x + w / 2, yb + h * .72f + .025f, -.04f, f.Metal, .3f); // transom
         if (style == 1)
         {
             // Arched head: glass fan with a trim surround.
-            Vector3 c = new Vector3(x, yb + h, -.045f), cb = new Vector3(x, yb + h, -.02f);
+            Vector3 c = new Vector3(x, yb + h, -.025f), cb = new Vector3(x, yb + h, -.02f);
             int n = 6;
             for (int i = 0; i < n; i++)
             {
                 float a0 = Mathf.PI - i * Mathf.PI / n, a1 = Mathf.PI - (i + 1) * Mathf.PI / n;
                 float r = w / 2, rb = w / 2 + fr;
-                if (f.Frames) s.Tri(cb, cb + new Vector3(Mathf.Cos(a0) * rb, Mathf.Sin(a0) * rb, 0), cb + new Vector3(Mathf.Cos(a1) * rb, Mathf.Sin(a1) * rb, 0), f.Trim, .1f);
+                if (f.Frames) s.Tri(cb - new Vector3(0, 0, .14f), cb - new Vector3(0, 0, .14f) + new Vector3(Mathf.Cos(a0) * rb, Mathf.Sin(a0) * rb, 0), cb - new Vector3(0, 0, .14f) + new Vector3(Mathf.Cos(a1) * rb, Mathf.Sin(a1) * rb, 0), f.Trim, .1f);
                 s.Tri(c, c + new Vector3(Mathf.Cos(a0) * r, Mathf.Sin(a0) * r, 0), c + new Vector3(Mathf.Cos(a1) * r, Mathf.Sin(a1) * r, 0), f.Glass, .85f);
             }
         }
@@ -101,6 +145,9 @@ public static partial class WorldBuilder
         if (g.Lod == 1) return;
         s.Rect(x - w / 2 + .05f, y + .1f, x + w / 2 - .05f, y + 1.05f, -1.36f, f.Rail, f.Rail.b > .3f && f.Rail.r < .4f ? .7f : .2f);
         s.Box(new Vector3(x, y + 1.08f, -1.36f), new Vector3(w, .07f, .08f), f.Metal, .3f, 1 | 16);
+        int posts = Mathf.Max(2, Mathf.RoundToInt(w / 1.1f));
+        for (int i = 0; i <= posts; i++) s.Box(new Vector3(x - w / 2 + .04f + i * (w - .08f) / posts, y + .62f, -1.36f), new Vector3(.05f, 1.0f, .05f), f.Metal, .35f, 1 | 4 | 8);
+        s.Box(new Vector3(x, y + .16f, -1.36f), new Vector3(w, .05f, .06f), f.Metal, .3f, 1 | 16);
     }
 
     static void ACUnit(G g, float x, float y)
@@ -466,10 +513,10 @@ public static partial class WorldBuilder
 
         // Main mass and wing.
         Vector3 hc = new Vector3(hx, 0, hz), hs = new Vector3(hw, H, hd);
-        s.Box(hc + Vector3.up * H / 2, hs, f.Wall, 0, 31);
+        MassBox(g, hc, hs, f.Wall, modern ? .12f : .3f, f.Trim);
         Vector3 wc = new Vector3(hx + wingSide * (hw / 2 + wingW / 2 - .1f), 0, hz + (hd - wingD) / 2 - 1);
         Vector3 ws = new Vector3(wingW, wingFloors * fh, wingD);
-        if (wing && hw + wingW < W - 3) s.Box(wc + Vector3.up * ws.y / 2, ws, f.Wall * .97f, 0, 31);
+        if (wing && hw + wingW < W - 3) MassBox(g, wc, ws, f.Wall * .97f, modern ? .1f : .25f, f.Trim);
         else wing = false;
         if (penthouse) s.Box(hc + new Vector3(-hw * .2f, H + 1.6f, -hd * .15f), new Vector3(hw * .42f, 3.2f, hd * .5f), f.Wall, 0, 31);
 
@@ -644,7 +691,7 @@ public static partial class WorldBuilder
         Vector3 bc = new Vector3(0, 0, bz);
         int mainF = setback ? floors - 2 : floors;
         float mainH = gh + mainF * fh;
-        s.Box(bc + Vector3.up * mainH / 2, new Vector3(bw, mainH, bd), f.Wall, 0, 31);
+        MassBox(g, bc, new Vector3(bw, mainH, bd), f.Wall, .35f, f.Trim);
         if (g.Lod < 2)
         {
             for (int side = 0; side < 4; side++)
@@ -655,6 +702,22 @@ public static partial class WorldBuilder
                 else if (g.Lod == 0 && side == 0) s.Rect(-1.5f, .1f, 1.5f, 3f, -.05f, new Color(.25f, .3f, .32f), .7f);
                 if (shops && side != 0 && g.Lod == 0) FaceGrid(g, fw, 0, 1, gh, f, false);
                 FaceGrid(g, fw, gh, mainF, fh, f, balconies && side == 0, -99, side == 2);
+                if (g.Lod == 0 && f.Win < 6 && (side == 0 || side == 2))
+                {
+                    // Pilasters on every other bay boundary give the facade vertical rhythm and depth.
+                    int bays = Mathf.Max(1, Mathf.FloorToInt((fw - 1.2f) / f.Bay));
+                    float bayW = (fw - 1.2f) / bays;
+                    Color pier = Color.Lerp(f.Wall, f.Trim, .35f);
+                    for (int k = 0; k <= bays; k += 2)
+                        s.Box(new Vector3(-fw / 2 + .6f + k * bayW, gh + (mainH - gh) / 2, -.13f), new Vector3(.42f, mainH - gh, .26f), pier, .05f, 1 | 4 | 8 | 16);
+                }
+                if (g.Lod < 2 && !(shops && side == 0))
+                {
+                    // Stone-clad ground storey.
+                    Color stoneBase = Color.Lerp(f.Wall, new Color(.55f, .50f, .44f), .4f);
+                    s.Box(new Vector3(0, gh / 2, -.05f), new Vector3(fw + .1f, gh, .1f), stoneBase, .08f, 1 | 4 | 8 | 16);
+                    if (g.Lod == 0) s.Box(new Vector3(0, gh + .06f, -.12f), new Vector3(fw + .2f, .14f, .24f), f.Trim, .05f, 1 | 16 | 32);
+                }
                 if (shops && g.Lod == 0) s.Box(new Vector3(0, gh, -.6f), new Vector3(fw + .2f, .3f, 1.2f), f.Trim, .05f, 31 | 32);
                 g.Pop();
             }
@@ -763,7 +826,7 @@ public static partial class WorldBuilder
         // Podium.
         Vector3 ps = new Vector3(Mathf.Min(W - 6, tw + 12), podH, Mathf.Min(D - 16, td + 8));
         Vector3 pc = new Vector3(0, 0, D / 2 - 13 - ps.z / 2);
-        s.Box(pc + Vector3.up * podH / 2, ps, stone, 0, 31);
+        MassBox(g, pc, ps, stone, .4f, accent, 0, true, false);
         if (g.Lod < 2)
             for (int side = 0; side < 4; side++)
             {
@@ -911,7 +974,7 @@ public static partial class WorldBuilder
         if (g.Lod == 0) { Count("Shopping parade"); designs.Add(Sig("parade", floors, arches, f.Wall, f.Trim, Mathf.Round(bw))); }
         var s = g.S;
         Vector3 bc = new Vector3(0, 0, bz);
-        s.Box(bc + Vector3.up * H / 2, new Vector3(bw, H, bd), f.Wall, 0, 31);
+        MassBox(g, bc, new Vector3(bw, H, bd), f.Wall, .3f, f.Trim);
         if (g.Lod < 2)
         {
             PushFace(g, bc, new Vector3(bw, 0, bd), 0);
@@ -973,7 +1036,7 @@ public static partial class WorldBuilder
         }
         Vector3 hc = new Vector3(0, 0, -D / 2 + 3 + hd / 2);
         Vector3 hs = new Vector3(hw, hh, hd);
-        s.Box(hc + Vector3.up * hh / 2, hs, wall, 0, 31);
+        MassBox(g, hc, hs, wall, .3f, trim);
         if (g.Lod < 2)
         {
             for (int side = 0; side < 4; side++) { PushFace(g, hc, hs, side); FaceGrid(g, FaceWidth(hs, side), .4f, 1, hh - 1, f, false, side == 0 ? 2 : -99); g.Pop(); }
@@ -1095,7 +1158,7 @@ public static partial class WorldBuilder
         int floors = Mathf.Max(2, Mathf.RoundToInt(h / fh));
         h = floors * fh;
         Color body = kind == 2 ? glass : wall;
-        s.Box(new Vector3(0, h / 2, 0), new Vector3(w, h, d), body, kind == 2 ? .8f : 0, 31);
+        MassBox(g, Vector3.zero, new Vector3(w, h, d), body, kind == 2 ? .5f : .4f, wall * .9f, kind == 2 ? .8f : 0, kind != 2, false);
         if (g.Lod >= 2) return;
         for (int side = 0; side < 4; side++)
         {

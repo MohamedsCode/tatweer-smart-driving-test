@@ -1,7 +1,7 @@
 Road-rules self-test: 27 passed, 0 failed
 
 [PASS] W starts the drive and accelerates (no Enter needed)  (running=True, 19 km/h after 2.5 s)
-[PASS] D steers right (wheel and vehicle)  (yaw change 16.9 deg)
+[PASS] D steers right (wheel and vehicle)  (yaw change 16.6 deg)
 [PASS] S brakes to a stop  (0.0 km/h)
 [PASS] Holding W never exceeds 120 km/h  (max 120.0 km/h (simulator maxSpeed 120))
 [PASS] Red light: crossing the stop line on red is recorded  (expected 1 new RedLight, got 1)

@@ -1,6 +1,2 @@
-OK validate
-Renderers 1091, LOD groups 229
-Colliders intruding into a road or sidewalk (excluding median palms): 0
-Checkpoints with scenery colliders within 6 m: 0 of 13
-Missing meshes/materials/shaders: 0
-Protected snapshot: 52C97D764C2CA8E1
+OK car-capture
+Cockpit and exterior captured. Eye (4.48, 2.14, -95.10)

@@ -713,8 +713,10 @@ no at-grade crossings on the 60 km/h perimeter; penalty points are educational v
     static void LodText(GameObject holder, params GameObject[] texts)
     {
         var lod = holder.AddComponent<LODGroup>();
-        lod.SetLODs(new[] { new LOD(.02f, texts.Select(t => (Renderer)t.GetComponent<MeshRenderer>()).ToArray()) });
+        // Legend stays readable to ~60 m (Quest FOV); beyond that only the plate is drawn.
+        lod.SetLODs(new[] { new LOD(1f / (60f * 2.22f), texts.Select(t => (Renderer)t.GetComponent<MeshRenderer>()).ToArray()) });
         lod.RecalculateBounds();
+        lod.size = 1f;
     }
 
     static void StopSign(Transform parent, Vector3 pos, Vector3 travel, MB f)
