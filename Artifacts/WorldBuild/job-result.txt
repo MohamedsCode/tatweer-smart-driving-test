@@ -1,2 +1,2 @@
-OK car-capture
-Cockpit and exterior captured. Eye (4.48, 2.14, -95.10)
+OK hud-capture
+HUD/mirror/sky views captured.
