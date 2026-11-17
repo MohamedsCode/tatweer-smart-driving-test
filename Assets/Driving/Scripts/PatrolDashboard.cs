@@ -86,7 +86,11 @@ namespace DesertDrive
             if (overspeedLevel != shownLevel)
             {
                 shownLevel = overspeedLevel;
-                if (overspeedLamp) overspeedLamp.sharedMaterial = overspeedLevel == 2 ? lampRed : overspeedLevel == 1 ? lampAmber : lampOff;
+                if (overspeedLamp)
+                {
+                    overspeedLamp.enabled = overspeedLevel > 0;     // halo only while over the limit
+                    if (overspeedLevel > 0) overspeedLamp.sharedMaterial = overspeedLevel == 2 ? lampRed : lampAmber;
+                }
             }
             if (gearText) gearText.text = "D"; // automatic transmission, always in Drive while driving
 

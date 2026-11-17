@@ -22,6 +22,9 @@ public static partial class WorldBuilder
             case "rules-build": return RulesBuild();
             case "rules-validate": return RulesValidate();
             case "rules-capture": return RulesCapture();
+            case "car-hud-mirrors": return CarHudMirrors();
+            case "sky": return SkyOnly();
+            case "hud-capture": return HudCapture();
             case "rules-test-start":
             {
                 var old = GameObject.Find("Road rules self-test"); if (old) Object.DestroyImmediate(old);

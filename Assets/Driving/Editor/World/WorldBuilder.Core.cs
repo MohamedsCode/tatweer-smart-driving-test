@@ -904,15 +904,15 @@ public static partial class WorldBuilder
             RenderSettings.sun.shadowStrength = .82f;
         }
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(.56f, .64f, .76f);
+        RenderSettings.ambientSkyColor = new Color(.50f, .64f, .86f);
         RenderSettings.ambientEquatorColor = new Color(.66f, .62f, .55f);
         RenderSettings.ambientGroundColor = new Color(.40f, .36f, .30f);
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogDensity = .00072f;
+        RenderSettings.fogDensity = .00062f;
                 Vector3 sunDir = RenderSettings.sun ? -RenderSettings.sun.transform.forward : new Vector3(.5f, .6f, .5f).normalized;
         RenderSettings.skybox = MakeSky(sunDir);
-        RenderSettings.fogColor = new Color(.82f, .82f, .80f);
+        RenderSettings.fogColor = FogTint;
         var cam = Camera.main;
         if (cam && cam.farClipPlane < 2200) cam.farClipPlane = 2200;
         DynamicGI.UpdateEnvironment();

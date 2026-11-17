@@ -6,6 +6,8 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace DesertDrive.RoadRules
 {
@@ -27,6 +29,7 @@ namespace DesertDrive.RoadRules
         {
             yield return new WaitForSeconds(1f);
             net = RoadNetwork.Instance; sim = net.simulator; vm = DrivingViolationManager.Instance; rb = sim.vehicle; data = net.data;
+            yield return KeyboardDriving();
             typeof(DrivingSimulator).GetField("running", BF).SetValue(sim, true);
             typeof(DrivingSimulator).GetField("checkpoint", BF).SetValue(sim, 99); // keep route prompts out of the rule tests
             var peds = FindObjectsByType<PedestrianCrossingController>(FindObjectsSortMode.None);
@@ -175,6 +178,46 @@ namespace DesertDrive.RoadRules
             Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
             File.WriteAllText(outputPath, log.ToString());
             Debug.Log("[SelfTest] done: " + pass + " passed, " + fail + " failed");
+        }
+
+        // WASD through a virtual keyboard: W starts the drive and accelerates, D steers right, S brakes; top speed 120 km/h.
+        IEnumerator KeyboardDriving()
+        {
+            var kb = InputSystem.AddDevice<Keyboard>("SelfTestKeyboard");
+            kb.MakeCurrent();
+            void Keys(params Key[] keys) { kb.MakeCurrent(); InputSystem.QueueStateEvent(kb, new KeyboardState(keys)); }
+            typeof(DrivingSimulator).GetField("checkpoint", BF).SetValue(sim, 0);   // a route must remain for auto-start
+            yield return PlaceAt(rb.position, sim.transform.forward);
+            bool startedBefore = (bool)typeof(DrivingSimulator).GetField("running", BF).GetValue(sim);
+            Keys(Key.W);
+            yield return new WaitForSeconds(2.5f);
+            bool started = (bool)typeof(DrivingSimulator).GetField("running", BF).GetValue(sim);
+            float v1 = net.Player.speedKmh;
+            Report("W starts the drive and accelerates (no Enter needed)", !startedBefore && started && v1 > 12, $"running={started}, {v1:0} km/h after 2.5 s");
+            float yaw0 = rb.rotation.eulerAngles.y;
+            Keys(Key.W, Key.D);
+            yield return new WaitForSeconds(1.2f);
+            float dYaw = Mathf.DeltaAngle(yaw0, rb.rotation.eulerAngles.y);
+            Report("D steers right (wheel and vehicle)", dYaw > 5 && sim.wheel.localEulerAngles.z > 180, $"yaw change {dYaw:0.0} deg");
+            Keys(Key.S);
+            yield return new WaitForSeconds(2.5f);
+            Report("S brakes to a stop", net.Player.speedKmh < 1, $"{net.Player.speedKmh:0.0} km/h");
+            Keys();
+            // Top speed: start near the limit on the perimeter and hold W.
+            int segI = System.Array.FindIndex(data.segments, sg => sg.type == RoadType.PerimeterArterial && sg.length > 200);
+            var seg = data.segments[segI];
+            yield return PlaceOnSegment(segI, seg.length * .1f, true, (seg.laneDividerOffset + seg.edgeLineOffset) * .5f);
+            rb.linearVelocity = sim.transform.forward * (110f / 3.6f);
+            Keys(Key.W);
+            float vmax = 0;
+            for (float t = 0; t < 4f; t += Time.deltaTime) { vmax = Mathf.Max(vmax, net.Player.speedKmh); yield return null; }
+            Keys(Key.S);
+            yield return new WaitForSeconds(5f);
+            Keys();
+            Report("Holding W never exceeds 120 km/h", vmax <= 120.6f && vmax > 115, $"max {vmax:0.0} km/h (simulator maxSpeed {sim.maxSpeed})");
+            InputSystem.RemoveDevice(kb);
+            typeof(DrivingSimulator).GetField("paused", BF).SetValue(sim, false);
+            vm.ResetAll();
         }
 
         void Update()
