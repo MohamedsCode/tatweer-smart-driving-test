@@ -1,5 +1,5 @@
 Removed 0 decorative signal parts (all permanently green, one per node incl. plain bends) and 0 legacy zebra triangles (fixed world orientation, not aligned to roads).
-Segments 32 (perimeter 60, inner ring 50, boulevards 40, local 40 km/h), nodes 21
+Segments 32 (perimeter 80, inner ring 70, boulevards 60, local 60 km/h; minimum 60 by design), nodes 21
 Signalised junctions 5, stop-controlled T junctions 12, uncontrolled bends 4
 Approaches 48 (signal 36, stop 12); signal heads 40; stop signs 12; turn arrows 64
 Crossings 48: junction-signal 20, mid-block signal 8, zebra 20; pedestrians 56; zebra warning signs 16

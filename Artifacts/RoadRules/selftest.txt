@@ -1,9 +1,12 @@
-Road-rules self-test: 27 passed, 0 failed
+Road-rules self-test: 28 passed, 1 failed
 
-[PASS] W starts the drive and accelerates (no Enter needed)  (running=True, 19 km/h after 2.5 s)
-[PASS] D steers right (wheel and vehicle)  (yaw change 16.6 deg)
-[PASS] S brakes to a stop  (0.0 km/h)
-[PASS] Holding W never exceeds 120 km/h  (max 120.0 km/h (simulator maxSpeed 120))
+[PASS] Welcome screen: the car does not drive before Start Driving  (state Welcome, 0.0 km/h with W held)
+[PASS] Start Driving begins the session; W accelerates  (state Driving, 40 km/h after 2.5 s)
+[FAIL] D steers right (wheel and vehicle)  (yaw change 1.8 deg, wheel 0 deg)
+[PASS] S brakes to a stop  (0.0 km/h minimum)
+[PASS] Holding S at a standstill engages reverse and backs up slowly  (gear Reverse, -12.5 km/h)
+[PASS] W returns to Drive  (gear Drive)
+[PASS] Holding W never exceeds 120 km/h  (max 120.0 km/h (limiter 120))
 [PASS] Red light: crossing the stop line on red is recorded  (expected 1 new RedLight, got 1)
 [PASS] Green light: no violation  (expected 0 new RedLight, got 0)
 [PASS] Already past the line when the light turns red: no violation  (expected 0 new RedLight, got 0)
@@ -13,9 +16,9 @@ Road-rules self-test: 27 passed, 0 failed
 [PASS] Stop sign: full stop before the line, then proceed - no violation  (expected 0 new StopSign, got 0)
 [PASS] Stop sign: rolling through at 9 km/h - moderate violation  (expected 1 new StopSign, got 1, severity Moderate)
 [PASS] Stop sign: ignored at 40 km/h - serious violation  (expected 1 new StopSign, got 1, severity Serious)
-[PASS] Speed 59.7 km/h on a 60 zone (noise only): no warning  (expected 0 new Speeding, got 0)
-[PASS] Dashboard shows the posted limit (60)  (60)
-[PASS] Speeding 72 in 60: amber then red warning, ONE event recorded after slowing (moderate, +12)  (7.3s over the 60 km/h limit, up to +12 km/h)
+[PASS] Speed 79.7 km/h on an 80 zone (noise only): no warning  (expected 0 new Speeding, got 0)
+[PASS] Active speed limit is the posted limit (80) and reaches the XR HUD  (80)
+[PASS] Speeding 92 in 80: amber then red warning, ONE event recorded after slowing (moderate, +12)  (7.3s over the 80 km/h limit, up to +12 km/h)
 [PASS] Driving against traffic on the left carriageway: wrong-way recorded  (expected 1 new WrongWay, got 1)
 [PASS] Lane change across the broken line without indicating: minor record  (expected 1 new LaneDiscipline, got 1, severity Minor)
 [PASS] Lane change with the right indicator on: no record  (expected 0 new LaneDiscipline, got 0)
@@ -24,8 +27,7 @@ Road-rules self-test: 27 passed, 0 failed
 [PASS] Driver stops and waits for the pedestrian, then proceeds: no penalty  (expected 0 new FailToYield, got 0)
 [PASS] Contact with a pedestrian: recorded once and the drive is safely paused  (paused=True)
 [PASS] Signal soak (~100 s simulated): never two approaches green/amber together, no WALK during vehicle green  (0 conflicting frames of 1251)
-[PASS] Pedestrians crossed during the soak (signals and zebras)  (max simultaneous crossing 9)
-[PASS] Existing route checkpoint advances and plays its prompt  (checkpoint=1 clip=route1)
+[PASS] Pedestrians crossed during the soak (signals and zebras)  (max simultaneous crossing 5)
 [PASS] Instructor never overlapped two voices  (0 overlapping frames)
 
 End-of-route report text:
@@ -39,7 +41,7 @@ Score after tests: 0/100; records: 10
   AmberCouldStop     Minor    - 3  Entered on amber with room to stop at 36 km/h
   StopSign           Moderate - 8  Rolled through the stop line (slowest 9 km/h)
   StopSign           Serious  -15  Ignored the stop sign at 40 km/h
-  Speeding           Moderate - 6  7.3s over the 60 km/h limit, up to +12 km/h
+  Speeding           Moderate - 6  7.3s over the 80 km/h limit, up to +12 km/h
   WrongWay           Serious  -20  Drove against traffic on Road 0 to 1
   LaneDiscipline     Minor    - 3  Lane change without indicating
   FailToYield        Serious  -15  Drove onto the zebra crossing while a pedestrian was crossing

@@ -147,14 +147,14 @@ public static partial class WorldBuilder
         var driver = FindDriver();
         var root = driver.transform;
         var sim = (DrivingSimulator)driver;
-        if (!sim.wheel || !sim.vehicle || !sim.display || !sim.instructions) throw new InvalidOperationException("DrivingSimulator references incomplete.");
+        if (!sim.wheel || !sim.vehicle) throw new InvalidOperationException("DrivingSimulator references incomplete.");
 
         // 1. Remove a previous install, hide the placeholder box-car visuals (physics stays).
         foreach (var n in new[] { ModelName, "Steering column", "Patrol live cluster", "Infotainment screen" })
             foreach (Transform t in root.Cast<Transform>().Where(t => t.name == n).ToArray())
             {
                 if (sim.wheel.IsChildOf(t)) sim.wheel.SetParent(root, true);
-                if (sim.instructions.transform.IsChildOf(t)) sim.instructions.transform.SetParent(root, true);
+                if (sim.instructions && sim.instructions.transform.IsChildOf(t)) sim.instructions.transform.SetParent(root, true);
                 Object.DestroyImmediate(t.gameObject);
             }
         string[] placeholders = { "Hood", "Roof", "Door", "Red sill", "Wheel", "Dashboard", "Dashboard trim", "Instrument binnacle" };
@@ -177,7 +177,7 @@ public static partial class WorldBuilder
             var box = chassis.GetComponent<BoxCollider>();
             if (box) box.sharedMaterial = pm;
         }
-        if (sim.display.GetComponent<MeshRenderer>()) sim.display.GetComponent<MeshRenderer>().enabled = false;
+        if (sim.display && sim.display.GetComponent<MeshRenderer>()) sim.display.GetComponent<MeshRenderer>().enabled = false;
         log.AppendLine($"Hid {hidden} placeholder parts; chassis collider resized to Patrol body 1.95 x 1.3 x 5.05 m.");
 
         // 2. Instantiate and fit the model: front to +Z, true scale, tyres on the collider's base.
@@ -315,12 +315,14 @@ public static partial class WorldBuilder
         screen.localScale = Vector3.one * .85f;
         AddMeshChild(screen, "Screen bezel", ScreenMesh(), GlowMaterial());
         var ins = sim.instructions;
+        if (ins) {
         ins.transform.SetParent(screen, false);
         ins.transform.localPosition = new Vector3(0, .002f, -.012f);
         ins.transform.localRotation = Quaternion.identity;
         ins.transform.localScale = Vector3.one;
         ins.characterSize = .0032f; ins.fontSize = 64; ins.anchor = TextAnchor.MiddleCenter; ins.alignment = TextAlignment.Center;
         ins.color = new Color(.92f, .95f, 1f);
+        }
 
         // 9. Driver's eye (left-hand drive): above and behind the wheel, centred on the column.
         var origin = sim.head ? sim.head.parent : null;
@@ -343,9 +345,12 @@ public static partial class WorldBuilder
 
     static void AddMeshChild(Transform parent, string name, Mesh mesh, Material mat)
     {
-        string path = VehicleFolder + "/Processed/" + name.Replace(' ', '_') + ".asset";
-        AssetDatabase.DeleteAsset(path);
-        AssetDatabase.CreateAsset(mesh, path);
+        if (!AssetDatabase.Contains(mesh))
+        {
+            string path = VehicleFolder + "/Processed/" + name.Replace(' ', '_') + ".asset";
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(mesh, path);
+        }
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
         go.AddComponent<MeshFilter>().sharedMesh = mesh;

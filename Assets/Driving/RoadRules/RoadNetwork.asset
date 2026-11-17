@@ -17,7 +17,7 @@ MonoBehaviour:
     nodeA: 0
     nodeB: 1
     type: 0
-    speedLimitKmh: 60
+    speedLimitKmh: 80
     lanesPerDirection: 2
     halfWidth: 11.000016
     laneDividerOffset: 5.500008
@@ -142,7 +142,7 @@ MonoBehaviour:
     nodeA: 1
     nodeB: 2
     type: 0
-    speedLimitKmh: 60
+    speedLimitKmh: 80
     lanesPerDirection: 2
     halfWidth: 11.000016
     laneDividerOffset: 5.500008
@@ -275,7 +275,7 @@ MonoBehaviour:
     nodeA: 10
     nodeB: 11
     type: 0
-    speedLimitKmh: 60
+    speedLimitKmh: 80
     lanesPerDirection: 2
     halfWidth: 11.000014
     laneDividerOffset: 5.500007
@@ -398,7 +398,7 @@ MonoBehaviour:
     nodeA: 11
     nodeB: 0
     type: 0
-    speedLimitKmh: 60
+    speedLimitKmh: 80
     lanesPerDirection: 2
     halfWidth: 11.000013
     laneDividerOffset: 5.5000067
@@ -517,7 +517,7 @@ MonoBehaviour:
     nodeA: 12
     nodeB: 0
     type: 3
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8
     laneDividerOffset: 4
@@ -650,7 +650,7 @@ MonoBehaviour:
     nodeA: 12
     nodeB: 13
     type: 1
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000008
     laneDividerOffset: 4.000004
@@ -741,7 +741,7 @@ MonoBehaviour:
     nodeA: 13
     nodeB: 1
     type: 3
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8.000006
     laneDividerOffset: 4.000003
@@ -894,7 +894,7 @@ MonoBehaviour:
     nodeA: 13
     nodeB: 14
     type: 1
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000007
     laneDividerOffset: 4.0000033
@@ -991,7 +991,7 @@ MonoBehaviour:
     nodeA: 14
     nodeB: 15
     type: 1
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000007
     laneDividerOffset: 4.0000033
@@ -1088,7 +1088,7 @@ MonoBehaviour:
     nodeA: 14
     nodeB: 3
     type: 3
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8
     laneDividerOffset: 4
@@ -1197,7 +1197,7 @@ MonoBehaviour:
     nodeA: 15
     nodeB: 16
     type: 1
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000007
     laneDividerOffset: 4.0000033
@@ -1288,7 +1288,7 @@ MonoBehaviour:
     nodeA: 15
     nodeB: 4
     type: 3
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8.000008
     laneDividerOffset: 4.000004
@@ -1417,7 +1417,7 @@ MonoBehaviour:
     nodeA: 16
     nodeB: 17
     type: 1
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000008
     laneDividerOffset: 4.000004
@@ -1508,7 +1508,7 @@ MonoBehaviour:
     nodeA: 16
     nodeB: 6
     type: 3
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8
     laneDividerOffset: 4
@@ -1641,7 +1641,7 @@ MonoBehaviour:
     nodeA: 17
     nodeB: 18
     type: 1
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000007
     laneDividerOffset: 4.0000033
@@ -1738,7 +1738,7 @@ MonoBehaviour:
     nodeA: 17
     nodeB: 7
     type: 3
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8.000008
     laneDividerOffset: 4.000004
@@ -1861,7 +1861,7 @@ MonoBehaviour:
     nodeA: 18
     nodeB: 19
     type: 1
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000008
     laneDividerOffset: 4.000004
@@ -1958,7 +1958,7 @@ MonoBehaviour:
     nodeA: 18
     nodeB: 9
     type: 3
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8
     laneDividerOffset: 4
@@ -2095,7 +2095,7 @@ MonoBehaviour:
     nodeA: 19
     nodeB: 10
     type: 3
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8.000008
     laneDividerOffset: 4.000004
@@ -2224,7 +2224,7 @@ MonoBehaviour:
     nodeA: 19
     nodeB: 12
     type: 1
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000007
     laneDividerOffset: 4.0000033
@@ -2315,7 +2315,7 @@ MonoBehaviour:
     nodeA: 2
     nodeB: 3
     type: 0
-    speedLimitKmh: 60
+    speedLimitKmh: 80
     lanesPerDirection: 2
     halfWidth: 11.000015
     laneDividerOffset: 5.5000076
@@ -2444,7 +2444,7 @@ MonoBehaviour:
     nodeA: 20
     nodeB: 12
     type: 2
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 11
     laneDividerOffset: 5.5
@@ -2567,7 +2567,7 @@ MonoBehaviour:
     nodeA: 20
     nodeB: 14
     type: 2
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 11
     laneDividerOffset: 5.5
@@ -2680,7 +2680,7 @@ MonoBehaviour:
     nodeA: 20
     nodeB: 16
     type: 2
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 11
     laneDividerOffset: 5.5
@@ -2803,7 +2803,7 @@ MonoBehaviour:
     nodeA: 20
     nodeB: 18
     type: 2
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 11
     laneDividerOffset: 5.5
@@ -2916,7 +2916,7 @@ MonoBehaviour:
     nodeA: 3
     nodeB: 4
     type: 0
-    speedLimitKmh: 60
+    speedLimitKmh: 80
     lanesPerDirection: 2
     halfWidth: 11.000016
     laneDividerOffset: 5.500008
@@ -3045,7 +3045,7 @@ MonoBehaviour:
     nodeA: 4
     nodeB: 5
     type: 0
-    speedLimitKmh: 60
+    speedLimitKmh: 80
     lanesPerDirection: 2
     halfWidth: 11.000016
     laneDividerOffset: 5.500008
@@ -3178,7 +3178,7 @@ MonoBehaviour:
     nodeA: 5
     nodeB: 6
     type: 0
-    speedLimitKmh: 60
+    speedLimitKmh: 80
     lanesPerDirection: 2
     halfWidth: 11.000015
     laneDividerOffset: 5.5000076
@@ -3303,7 +3303,7 @@ MonoBehaviour:
     nodeA: 6
     nodeB: 7
     type: 0
-    speedLimitKmh: 60
+    speedLimitKmh: 80
     lanesPerDirection: 2
     halfWidth: 11.000014
     laneDividerOffset: 5.500007
@@ -3422,7 +3422,7 @@ MonoBehaviour:
     nodeA: 7
     nodeB: 8
     type: 0
-    speedLimitKmh: 60
+    speedLimitKmh: 80
     lanesPerDirection: 2
     halfWidth: 11.000014
     laneDividerOffset: 5.500007
@@ -3545,7 +3545,7 @@ MonoBehaviour:
     nodeA: 8
     nodeB: 9
     type: 0
-    speedLimitKmh: 60
+    speedLimitKmh: 80
     lanesPerDirection: 2
     halfWidth: 11.000016
     laneDividerOffset: 5.500008
@@ -3680,7 +3680,7 @@ MonoBehaviour:
     nodeA: 9
     nodeB: 10
     type: 0
-    speedLimitKmh: 60
+    speedLimitKmh: 80
     lanesPerDirection: 2
     halfWidth: 11.000016
     laneDividerOffset: 5.500008
@@ -3928,7 +3928,7 @@ MonoBehaviour:
     rightDir: {x: -0, y: -0, z: -1}
     carriageWidth: 7.55
     stopAlong: 206.49998
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R
   - node: 1
     crossing: -1
@@ -3940,7 +3940,7 @@ MonoBehaviour:
     rightDir: {x: 0.29351526, y: -0, z: -0.9559544}
     carriageWidth: 7.550006
     stopAlong: 244.68164
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R
   - node: 3
     crossing: -1
@@ -3952,7 +3952,7 @@ MonoBehaviour:
     rightDir: {x: 1, y: -0, z: 0.00000012075242}
     carriageWidth: 7.55
     stopAlong: 159.2
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R
   - node: 4
     crossing: -1
@@ -3964,7 +3964,7 @@ MonoBehaviour:
     rightDir: {x: 0.94721186, y: -0, z: 0.32060826}
     carriageWidth: 7.550008
     stopAlong: 198.46786
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R
   - node: 6
     crossing: -1
@@ -3976,7 +3976,7 @@ MonoBehaviour:
     rightDir: {x: -0.00000006039908, y: -0, z: 1}
     carriageWidth: 7.55
     stopAlong: 206.49998
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R
   - node: 7
     crossing: -1
@@ -3988,7 +3988,7 @@ MonoBehaviour:
     rightDir: {x: -0.2434132, y: -0, z: 0.96992266}
     carriageWidth: 7.550008
     stopAlong: 187.1111
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R
   - node: 9
     crossing: -1
@@ -4000,7 +4000,7 @@ MonoBehaviour:
     rightDir: {x: -1, y: 0, z: -0.00000012110901}
     carriageWidth: 7.55
     stopAlong: 213.8
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R
   - node: 10
     crossing: -1
@@ -4012,7 +4012,7 @@ MonoBehaviour:
     rightDir: {x: -0.9472115, y: 0, z: -0.3206094}
     carriageWidth: 7.550008
     stopAlong: 197.46793
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R
   - node: 12
     crossing: -1
@@ -4024,7 +4024,7 @@ MonoBehaviour:
     rightDir: {x: -0, y: -0, z: 1}
     carriageWidth: 7.55
     stopAlong: 18.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R,S
   - node: 12
     crossing: -1
@@ -4036,7 +4036,7 @@ MonoBehaviour:
     rightDir: {x: -0.9905204, y: 0, z: -0.13736518}
     carriageWidth: 7.550008
     stopAlong: 18.5
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: L,R,S
   - node: 12
     crossing: -1
@@ -4048,7 +4048,7 @@ MonoBehaviour:
     rightDir: {x: 0.990521, y: -0, z: -0.13736151}
     carriageWidth: 7.550007
     stopAlong: 128.59201
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: L,R,S
   - node: 12
     crossing: -1
@@ -4060,7 +4060,7 @@ MonoBehaviour:
     rightDir: {x: -0, y: -0, z: -1}
     carriageWidth: 10.55
     stopAlong: 189.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R,S
   - node: 13
     crossing: -1
@@ -4072,7 +4072,7 @@ MonoBehaviour:
     rightDir: {x: -0.29351526, y: -0, z: 0.9559544}
     carriageWidth: 7.550006
     stopAlong: 20
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R
   - node: 14
     crossing: -1
@@ -4084,7 +4084,7 @@ MonoBehaviour:
     rightDir: {x: 0.070874326, y: -0, z: 0.9974852}
     carriageWidth: 7.550007
     stopAlong: 140.59006
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: L,R,S
   - node: 14
     crossing: -1
@@ -4096,7 +4096,7 @@ MonoBehaviour:
     rightDir: {x: 0.07087429, y: -0, z: -0.9974852}
     carriageWidth: 7.550007
     stopAlong: 18.5
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: L,R,S
   - node: 14
     crossing: -1
@@ -4108,7 +4108,7 @@ MonoBehaviour:
     rightDir: {x: -1, y: 0, z: -0.000000060375974}
     carriageWidth: 7.55
     stopAlong: 18.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R,S
   - node: 14
     crossing: -1
@@ -4120,7 +4120,7 @@ MonoBehaviour:
     rightDir: {x: 1, y: -0, z: -0}
     carriageWidth: 10.55
     stopAlong: 169.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R,S
   - node: 15
     crossing: -1
@@ -4132,7 +4132,7 @@ MonoBehaviour:
     rightDir: {x: -0.9472103, y: 0, z: -0.32061282}
     carriageWidth: 7.550008
     stopAlong: 21
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R
   - node: 16
     crossing: -1
@@ -4144,7 +4144,7 @@ MonoBehaviour:
     rightDir: {x: -0.990521, y: -0, z: 0.13736142}
     carriageWidth: 7.550007
     stopAlong: 128.5921
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: L,R,S
   - node: 16
     crossing: -1
@@ -4156,7 +4156,7 @@ MonoBehaviour:
     rightDir: {x: 0.9905204, y: -0, z: 0.13736518}
     carriageWidth: 7.550008
     stopAlong: 18.5
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: L,R,S
   - node: 16
     crossing: -1
@@ -4168,7 +4168,7 @@ MonoBehaviour:
     rightDir: {x: 0.0000001208005, y: -0, z: -1}
     carriageWidth: 7.55
     stopAlong: 18.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R,S
   - node: 16
     crossing: -1
@@ -4180,7 +4180,7 @@ MonoBehaviour:
     rightDir: {x: -0, y: -0, z: 1}
     carriageWidth: 10.55
     stopAlong: 189.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R,S
   - node: 17
     crossing: -1
@@ -4192,7 +4192,7 @@ MonoBehaviour:
     rightDir: {x: 0.2434141, y: -0, z: -0.9699225}
     carriageWidth: 7.550008
     stopAlong: 21
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R
   - node: 18
     crossing: -1
@@ -4204,7 +4204,7 @@ MonoBehaviour:
     rightDir: {x: -0.070874326, y: 0, z: -0.9974852}
     carriageWidth: 7.550007
     stopAlong: 140.59003
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: L,R,S
   - node: 18
     crossing: -1
@@ -4216,7 +4216,7 @@ MonoBehaviour:
     rightDir: {x: -0.07087426, y: -0, z: 0.9974852}
     carriageWidth: 7.550008
     stopAlong: 18.5
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: L,R,S
   - node: 18
     crossing: -1
@@ -4228,7 +4228,7 @@ MonoBehaviour:
     rightDir: {x: 1, y: -0, z: -0}
     carriageWidth: 7.55
     stopAlong: 18.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R,S
   - node: 18
     crossing: -1
@@ -4240,7 +4240,7 @@ MonoBehaviour:
     rightDir: {x: -1, y: 0, z: -0}
     carriageWidth: 10.55
     stopAlong: 169.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R,S
   - node: 19
     crossing: -1
@@ -4252,7 +4252,7 @@ MonoBehaviour:
     rightDir: {x: 0.94720995, y: -0, z: 0.320614}
     carriageWidth: 7.550008
     stopAlong: 21
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R
   - node: 20
     crossing: -1
@@ -4264,7 +4264,7 @@ MonoBehaviour:
     rightDir: {x: -0, y: -0, z: 1}
     carriageWidth: 10.55
     stopAlong: 18.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R,S
   - node: 20
     crossing: -1
@@ -4276,7 +4276,7 @@ MonoBehaviour:
     rightDir: {x: -1, y: -0, z: -0}
     carriageWidth: 10.55
     stopAlong: 18.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R,S
   - node: 20
     crossing: -1
@@ -4288,7 +4288,7 @@ MonoBehaviour:
     rightDir: {x: 0.0000002419077, y: -0, z: -1}
     carriageWidth: 10.55
     stopAlong: 18.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R,S
   - node: 20
     crossing: -1
@@ -4300,7 +4300,7 @@ MonoBehaviour:
     rightDir: {x: 1, y: -0, z: -0}
     carriageWidth: 10.55
     stopAlong: 18.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: L,R,S
   - node: -1
     crossing: 34
@@ -4312,7 +4312,7 @@ MonoBehaviour:
     rightDir: {x: 0.34415817, y: -0, z: 0.93891174}
     carriageWidth: 6.550007
     stopAlong: 76.04503
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: S
   - node: -1
     crossing: 34
@@ -4324,7 +4324,7 @@ MonoBehaviour:
     rightDir: {x: -0.306575, y: 0, z: -0.9518465}
     carriageWidth: 6.550007
     stopAlong: 83.04503
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: S
   - node: -1
     crossing: 35
@@ -4336,7 +4336,7 @@ MonoBehaviour:
     rightDir: {x: -0.3065866, y: 0, z: 0.9518427}
     carriageWidth: 6.550007
     stopAlong: 76.04502
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: S
   - node: -1
     crossing: 35
@@ -4348,7 +4348,7 @@ MonoBehaviour:
     rightDir: {x: 0.34416974, y: 0, z: -0.9389075}
     carriageWidth: 6.550007
     stopAlong: 83.04502
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: S
   - node: -1
     crossing: 39
@@ -4360,7 +4360,7 @@ MonoBehaviour:
     rightDir: {x: -0.34415817, y: 0, z: -0.93891174}
     carriageWidth: 6.550007
     stopAlong: 76.04501
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: S
   - node: -1
     crossing: 39
@@ -4372,7 +4372,7 @@ MonoBehaviour:
     rightDir: {x: 0.30657607, y: -0, z: 0.9518461}
     carriageWidth: 6.550007
     stopAlong: 83.04501
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: S
   - node: -1
     crossing: 41
@@ -4384,7 +4384,7 @@ MonoBehaviour:
     rightDir: {x: 0.3065861, y: 0, z: -0.95184296}
     carriageWidth: 6.550008
     stopAlong: 76.045044
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: S
   - node: -1
     crossing: 41
@@ -4396,7 +4396,7 @@ MonoBehaviour:
     rightDir: {x: -0.34417298, y: 0, z: 0.9389063}
     carriageWidth: 6.550008
     stopAlong: 83.045044
-    speedLimitKmh: 50
+    speedLimitKmh: 70
     movements: S
   - node: -1
     crossing: 44
@@ -4408,7 +4408,7 @@ MonoBehaviour:
     rightDir: {x: 0, y: 0, z: -1}
     carriageWidth: 9.55
     stopAlong: 102
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: S
   - node: -1
     crossing: 44
@@ -4420,7 +4420,7 @@ MonoBehaviour:
     rightDir: {x: 0, y: 0, z: 1}
     carriageWidth: 9.55
     stopAlong: 109
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: S
   - node: -1
     crossing: 45
@@ -4432,7 +4432,7 @@ MonoBehaviour:
     rightDir: {x: 1, y: -0, z: 0.00000024228564}
     carriageWidth: 9.55
     stopAlong: 87.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: S
   - node: -1
     crossing: 45
@@ -4444,7 +4444,7 @@ MonoBehaviour:
     rightDir: {x: -1, y: 0, z: 0}
     carriageWidth: 9.55
     stopAlong: 94.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: S
   - node: -1
     crossing: 46
@@ -4456,7 +4456,7 @@ MonoBehaviour:
     rightDir: {x: 0, y: -0, z: 1}
     carriageWidth: 9.55
     stopAlong: 102
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: S
   - node: -1
     crossing: 46
@@ -4468,7 +4468,7 @@ MonoBehaviour:
     rightDir: {x: 0, y: 0, z: -1}
     carriageWidth: 9.55
     stopAlong: 109
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: S
   - node: -1
     crossing: 47
@@ -4480,7 +4480,7 @@ MonoBehaviour:
     rightDir: {x: -1, y: 0, z: 0}
     carriageWidth: 9.55
     stopAlong: 87.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: S
   - node: -1
     crossing: 47
@@ -4492,7 +4492,7 @@ MonoBehaviour:
     rightDir: {x: 1, y: -0, z: 0}
     carriageWidth: 9.55
     stopAlong: 94.5
-    speedLimitKmh: 40
+    speedLimitKmh: 60
     movements: S
   crossings:
   - type: 2
@@ -4955,7 +4955,7 @@ MonoBehaviour:
     hasMedianRefuge: 1
     medianHalfWidth: 1
     reason: Residential desire line between neighbourhoods, mosque and park (zebra
-      on a 40 km/h road with median refuge)
+      on a 60 km/h local road with median refuge)
     approaches: 
   - type: 2
     segment: 6
@@ -4969,7 +4969,7 @@ MonoBehaviour:
     hasMedianRefuge: 1
     medianHalfWidth: 1
     reason: Residential desire line between neighbourhoods, mosque and park (zebra
-      on a 40 km/h road with median refuge)
+      on a 60 km/h local road with median refuge)
     approaches: 
   - type: 1
     segment: 7
@@ -4983,7 +4983,7 @@ MonoBehaviour:
     hasMedianRefuge: 1
     medianHalfWidth: 1
     reason: Bus stop linking neighbourhoods across the inner ring (signal-controlled,
-      50 km/h)
+      70 km/h zone)
     approaches: 2000000021000000
   - type: 1
     segment: 8
@@ -4997,7 +4997,7 @@ MonoBehaviour:
     hasMedianRefuge: 1
     medianHalfWidth: 1
     reason: Bus stop linking neighbourhoods across the inner ring (signal-controlled,
-      50 km/h)
+      70 km/h zone)
     approaches: 2200000023000000
   - type: 2
     segment: 9
@@ -5011,7 +5011,7 @@ MonoBehaviour:
     hasMedianRefuge: 1
     medianHalfWidth: 1
     reason: Residential desire line between neighbourhoods, mosque and park (zebra
-      on a 40 km/h road with median refuge)
+      on a 60 km/h local road with median refuge)
     approaches: 
   - type: 2
     segment: 11
@@ -5025,7 +5025,7 @@ MonoBehaviour:
     hasMedianRefuge: 1
     medianHalfWidth: 1
     reason: Residential desire line between neighbourhoods, mosque and park (zebra
-      on a 40 km/h road with median refuge)
+      on a 60 km/h local road with median refuge)
     approaches: 
   - type: 2
     segment: 13
@@ -5039,7 +5039,7 @@ MonoBehaviour:
     hasMedianRefuge: 1
     medianHalfWidth: 1
     reason: Residential desire line between neighbourhoods, mosque and park (zebra
-      on a 40 km/h road with median refuge)
+      on a 60 km/h local road with median refuge)
     approaches: 
   - type: 1
     segment: 14
@@ -5053,7 +5053,7 @@ MonoBehaviour:
     hasMedianRefuge: 1
     medianHalfWidth: 1
     reason: Bus stop linking neighbourhoods across the inner ring (signal-controlled,
-      50 km/h)
+      70 km/h zone)
     approaches: 2400000025000000
   - type: 2
     segment: 15
@@ -5067,7 +5067,7 @@ MonoBehaviour:
     hasMedianRefuge: 1
     medianHalfWidth: 1
     reason: Residential desire line between neighbourhoods, mosque and park (zebra
-      on a 40 km/h road with median refuge)
+      on a 60 km/h local road with median refuge)
     approaches: 
   - type: 1
     segment: 16
@@ -5081,7 +5081,7 @@ MonoBehaviour:
     hasMedianRefuge: 1
     medianHalfWidth: 1
     reason: Bus stop linking neighbourhoods across the inner ring (signal-controlled,
-      50 km/h)
+      70 km/h zone)
     approaches: 2600000027000000
   - type: 2
     segment: 17
@@ -5095,7 +5095,7 @@ MonoBehaviour:
     hasMedianRefuge: 1
     medianHalfWidth: 1
     reason: Residential desire line between neighbourhoods, mosque and park (zebra
-      on a 40 km/h road with median refuge)
+      on a 60 km/h local road with median refuge)
     approaches: 
   - type: 2
     segment: 18
@@ -5109,7 +5109,7 @@ MonoBehaviour:
     hasMedianRefuge: 1
     medianHalfWidth: 1
     reason: Residential desire line between neighbourhoods, mosque and park (zebra
-      on a 40 km/h road with median refuge)
+      on a 60 km/h local road with median refuge)
     approaches: 
   - type: 1
     segment: 21
@@ -5122,7 +5122,8 @@ MonoBehaviour:
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1
-    reason: Downtown shops and bus stop on both footways (signal-controlled, 40 km/h)
+    reason: Downtown shops and bus stop on both footways (signal-controlled, 60 km/h
+      zone)
     approaches: 2800000029000000
   - type: 1
     segment: 22
@@ -5135,7 +5136,8 @@ MonoBehaviour:
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1
-    reason: Downtown shops and bus stop on both footways (signal-controlled, 40 km/h)
+    reason: Downtown shops and bus stop on both footways (signal-controlled, 60 km/h
+      zone)
     approaches: 2a0000002b000000
   - type: 1
     segment: 23
@@ -5148,7 +5150,8 @@ MonoBehaviour:
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1
-    reason: Downtown shops and bus stop on both footways (signal-controlled, 40 km/h)
+    reason: Downtown shops and bus stop on both footways (signal-controlled, 60 km/h
+      zone)
     approaches: 2c0000002d000000
   - type: 1
     segment: 24
@@ -5161,7 +5164,8 @@ MonoBehaviour:
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1
-    reason: Downtown shops and bus stop on both footways (signal-controlled, 40 km/h)
+    reason: Downtown shops and bus stop on both footways (signal-controlled, 60 km/h
+      zone)
     approaches: 2e0000002f000000
   assumptions: 'VERIFIED (reported by Abu Dhabi Police / federal law coverage): posted
     speed limit is the enforced limit in Abu Dhabi (20 km/h buffer removed Aug 2018);
@@ -5175,20 +5179,21 @@ MonoBehaviour:
     stop at the line, then proceed when clear.
 
     DESIGN ASSUMPTIONS (training
-    scenario, not claimed as actual Abu Dhabi values): speed limits per road class
-    (perimeter 60, inner ring 50,
+    scenario, not claimed as actual Abu Dhabi values): simplified simulator speed
+    zones per road class, minimum 60 km/h
 
-    downtown boulevards 40, local distributors
-    40); split-phase signals (one approach at a time) with vehicle actuation and
-    an exclusive pedestrian
+    (perimeter 80, inner ring 70, downtown
+    boulevards 60, local distributors 60); split-phase signals (one approach at a
+    time) with vehicle actuation and an exclusive pedestrian
 
-    phase; amber 3.0/3.5/4.0 s for 40/50/60 km/h; all-red
-    2 s; no turn on red (unverified for the UAE, so every signalled movement waits
-    for green);
+    phase; amber 3.0/3.5/4.0
+    s for 40/50/60 km/h; all-red 2 s; no turn on red (unverified for the UAE, so
+    every signalled movement waits for green);
 
-    stop signs on minor arms of T junctions; mid-block crossings
-    signalised on 40-50 km/h multi-lane roads and zebra only on 40 km/h local roads;
+    stop signs on minor arms of
+    T junctions; mid-block crossings signalised on boulevards/inner ring and zebra
+    only on local roads;
 
-    no
-    at-grade crossings on the 60 km/h perimeter; penalty points are educational values,
-    not official UAE test weights.'
+    no at-grade crossings on the perimeter; player-aware
+    signals (gameplay): a waiting player is served within 5 s unless pedestrians
+    are crossing; penalty points are educational values, not official UAE test weights.'

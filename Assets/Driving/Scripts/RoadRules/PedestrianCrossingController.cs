@@ -18,6 +18,26 @@ namespace DesertDrive.RoadRules
         bool active, warnedAhead, warnedSlow, judgedPass, frontWasIn;
         float lastContact = -99;
         System.Random rnd;
+        public static readonly System.Collections.Generic.List<PedestrianCrossingController> All = new System.Collections.Generic.List<PedestrianCrossingController>();
+        bool scripted;                 // instruction-driven crossing in progress (pedestrian starts when the car approaches)
+
+        void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+        void OnDestroy() { All.Remove(this); DrivingSimulator.RestartListeners -= ResetForSession; }
+
+        // Instruction hook: send one pedestrian across from the kerb on the car's side, now.
+        public void ScriptCrossingFor(Vector3 carFront, float carSide)
+        {
+            if (peds == null || peds.Length == 0) return;
+            if (!active && activeCount < cfg.maxActivePedestrians + 2) { active = true; activeCount++; foreach (var q in peds) { q.mode = PedMode.Waiting; q.s = q.side * (c.halfLength + 1.3f); Place(q); q.agent.gameObject.SetActive(true); } }
+            var p = peds[0];
+            float side = carSide == 0 ? 1 : Mathf.Sign(carSide);
+            p.side = side; p.s = side * (c.halfLength + .6f); p.mode = PedMode.Crossing; p.held = false;
+            p.agent.gameObject.SetActive(true);
+            Place(p);
+            scripted = true;
+            for (int i = 1; i < peds.Length; i++) if (peds[i].mode == PedMode.Waiting) peds[i].waitUntil = Time.time + 25;
+        }
+        public void EndScript() { scripted = false; }
 
         void Start()
         {
@@ -34,10 +54,17 @@ namespace DesertDrive.RoadRules
                 Place(peds[i]);
                 agents[i].gameObject.SetActive(false);
             }
-            DrivingSimulator.RestartListeners += () => { lastContact = -99; foreach (var p in peds) { p.mode = PedMode.Waiting; p.s = p.side * (c.halfLength + 1.3f); Place(p); } };
+            DrivingSimulator.RestartListeners += ResetForSession;
         }
 
-        void OnDisable() { if (active) { active = false; activeCount--; } }
+        void ResetForSession()
+        {
+            if (peds == null) return;
+            lastContact = -99; scripted = false; warnedAhead = warnedSlow = judgedPass = frontWasIn = false; testSpeedScale = 1;
+            foreach (var p in peds) { p.mode = PedMode.Waiting; p.s = p.side * (c.halfLength + 1.3f); p.waitUntil = Time.time + 2 + (float)rnd.NextDouble() * 6; p.held = false; Place(p); p.agent.Animate(false, 0); }
+        }
+
+        void OnDisable() { if (active) { active = false; activeCount--; } All.Remove(this); }
 
         float SurfaceY(float s)
         {

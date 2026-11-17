@@ -1,0 +1,8 @@
+Removed 3 legacy cockpit objects (floating TextMesh read-outs, old HUD, pasted mirror quads, wide rear camera).
+Driver eye set to (-0.520, 1.765, -0.170) car-local (1.57 m above the road).
+Removed 0 triangles of the source model's door-mirror housings (replaced below).
+Left door mirror: glass 21 x 13 cm at (-1.045, 1.565, 0.675), seen from the eye at yaw -32 / pitch -11 deg; aimed (-0.09, -0.02, -1.00); 256x164 RT, convexity 1.08
+Right door mirror: glass 21 x 13 cm at (1.045, 1.565, 0.675), seen from the eye at yaw 62 / pitch -6 deg; aimed (0.17, -0.03, -1.00); 256x164 RT, convexity 1.3
+Interior mirror: glass 24 x 6 cm at (0.022, 1.894, 0.426), seen from the eye at yaw 42 / pitch 9 deg; aimed (0.00, -0.04, -1.00); 320x92 RT, convexity 1
+Mirror scheduler: one planar-reflection camera render per frame (doors ~29 Hz, interior ~14 Hz), no shadows/post/MSAA, LOD bias 0.4.
+Instrument cluster rebuilt: tachometer 0-8 (red from 6.5), speedometer 0-180 km/h, centre display (digital km/h, gear, NISMO), indicator chevrons; one unlit markings mesh + 2 needles + depth-tested TMP labels.

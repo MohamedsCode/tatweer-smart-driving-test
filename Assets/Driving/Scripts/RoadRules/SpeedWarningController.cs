@@ -28,6 +28,7 @@ namespace DesertDrive.RoadRules
             int limit = net.CurrentSpeedLimit;
             float kmh = net.Player.speedKmh;
             if (dashboard) { dashboard.speedLimit = limit; dashboard.overspeedLevel = level; }
+            if (VRHud.Instance) VRHud.Instance.SetSpeedLimit(limit, level);
             if (!net.Player.running || net.Player.paused) { if (level > 0) Close(); return; }
             float excess = kmh - limit;
             if (excess > cfg.speedNoiseToleranceKmh)

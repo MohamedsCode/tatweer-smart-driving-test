@@ -35,21 +35,17 @@ namespace DesertDrive.RoadRules
 
         public PlayerState Player;
         public RoadLocation PlayerLocation;
-        public int CurrentSpeedLimit { get; private set; } = 40;
+        public int CurrentSpeedLimit { get; private set; } = 60;
+        // Speed zone the car is in; inside junctions the limit of the road just driven is kept.
+        public int CurrentSegment { get; private set; } = -1;
 
         const float Cell = 25f;
         readonly Dictionary<long, List<int>> grid = new Dictionary<long, List<int>>(); // packed (segment<<16 | sampleIndex)
-        FieldInfo indicatorField, runningField, pausedField;
 
         void Awake()
         {
             Instance = this;
             if (!simulator) simulator = FindFirstObjectByType<DrivingSimulator>();
-            var t = typeof(DrivingSimulator);
-            const BindingFlags bf = BindingFlags.NonPublic | BindingFlags.Instance;
-            indicatorField = t.GetField("indicator", bf);
-            runningField = t.GetField("running", bf);
-            pausedField = t.GetField("paused", bf);
             BuildGrid();
         }
 
@@ -132,14 +128,17 @@ namespace DesertDrive.RoadRules
             Player.velocity = rb.linearVelocity;
             Player.speedMs = Vector3.ProjectOnPlane(rb.linearVelocity, Vector3.up).magnitude;
             Player.speedKmh = Player.speedMs * 3.6f;
-            Player.indicator = indicatorField != null ? (int)indicatorField.GetValue(simulator) : 0;
+            Player.indicator = simulator.Indicator;
             if (Player.indicator == -1) Player.lastLeftIndicatorTime = Time.time;
             if (Player.indicator == 1) Player.lastRightIndicatorTime = Time.time;
-            Player.running = runningField != null && (bool)runningField.GetValue(simulator);
-            Player.paused = pausedField != null && (bool)pausedField.GetValue(simulator);
+            Player.running = simulator.Running;
+            Player.paused = simulator.Paused;
             PlayerLocation = Locate(Player.position);
             if (PlayerLocation.valid && !PlayerLocation.inJunction)
+            {
+                CurrentSegment = PlayerLocation.segment;
                 CurrentSpeedLimit = data.segments[PlayerLocation.segment].speedLimitKmh;
+            }
         }
 
         // Signed distance of the vehicle front past an approach stop line and its lateral position in the inbound lanes.

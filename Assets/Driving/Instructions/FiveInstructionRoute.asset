@@ -1,0 +1,101 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6b1eb70265b63f418420060c045f34c, type: 3}
+  m_Name: FiveInstructionRoute
+  m_EditorClassIdentifier: Assembly-CSharp::DesertDrive.InstructionRoute
+  introText: Welcome. I will give you five driving instructions. Complete at least
+    four to pass.
+  introVoiceId: intro
+  steps:
+  - title: Turn right at the junction
+    prompt: Drive to the central junction and turn right.
+    voiceId: instr1
+    kind: 0
+    node: 20
+    approach: -1
+    exitSegment: 21
+    crossing: -1
+    routeSegments: 1800000015000000
+    destination: {x: 0, y: 0, z: 0}
+    destinationRadius: 7
+    resumePosition: {x: 5, y: 0.3, z: -95}
+    resumeForward: {x: 0, y: 0, z: 1}
+    successText: you turned right at the junction.
+    failText: you did not turn right at the central junction.
+    timeLimit: 120
+  - title: Stop at the red light
+    prompt: Continue straight. Stop at the red light at the next junction, then go
+      when it turns green.
+    voiceId: instr2
+    kind: 1
+    node: 12
+    approach: 11
+    exitSegment: -1
+    crossing: -1
+    routeSegments: 1500000004000000
+    destination: {x: 0, y: 0, z: 0}
+    destinationRadius: 7
+    resumePosition: {x: 38, y: 0, z: -8}
+    resumeForward: {x: 1, y: 0, z: 0}
+    successText: you stopped at the red light and waited for green.
+    failText: you did not stop correctly at the red light.
+    timeLimit: 150
+  - title: Give way at the crossing
+    prompt: Pedestrian crossing ahead. Give way to anyone crossing.
+    voiceId: instr3
+    kind: 2
+    node: -1
+    approach: -1
+    exitSegment: -1
+    crossing: 32
+    routeSegments: 04000000
+    destination: {x: 0, y: 0, z: 0}
+    destinationRadius: 7
+    resumePosition: {x: 239, y: 0, z: -5.75}
+    resumeForward: {x: 1, y: 0, z: 0}
+    successText: you gave way to the pedestrian.
+    failText: you did not give way to the pedestrian.
+    timeLimit: 120
+  - title: Stop sign, then turn left
+    prompt: At the end of this road, stop completely at the stop sign, then turn
+      left.
+    voiceId: instr4
+    kind: 3
+    node: 0
+    approach: 0
+    exitSegment: 0
+    crossing: -1
+    routeSegments: 0400000000000000
+    destination: {x: 0, y: 0, z: 0}
+    destinationRadius: 7
+    resumePosition: {x: 339.5, y: 0, z: -5.75}
+    resumeForward: {x: 1, y: 0, z: 0}
+    successText: you stopped at the stop sign and turned left.
+    failText: you did not turn left onto the perimeter road.
+    timeLimit: 120
+  - title: Stop at the destination
+    prompt: Pull over and stop at the marked destination on the right.
+    voiceId: instr5
+    kind: 4
+    node: -1
+    approach: -1
+    exitSegment: -1
+    crossing: -1
+    routeSegments: 00000000
+    destination: {x: 434.87814, y: 0, z: 119.12198}
+    destinationRadius: 7
+    resumePosition: {x: 437.96643, y: 0, z: 30.043453}
+    resumeForward: {x: -0.0054401075, y: 0, z: 0.99998516}
+    successText: you stopped at the destination.
+    failText: you did not stop at the destination.
+    timeLimit: 120
+  passThreshold: 4

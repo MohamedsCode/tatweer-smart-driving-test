@@ -30,8 +30,9 @@ namespace DesertDrive.RoadRules
             yield return new WaitForSeconds(1f);
             net = RoadNetwork.Instance; sim = net.simulator; vm = DrivingViolationManager.Instance; rb = sim.vehicle; data = net.data;
             yield return KeyboardDriving();
-            typeof(DrivingSimulator).GetField("running", BF).SetValue(sim, true);
-            typeof(DrivingSimulator).GetField("checkpoint", BF).SetValue(sim, 99); // keep route prompts out of the rule tests
+            sim.TestForceDriving();
+            if (InstructionManager.Instance) InstructionManager.Instance.ResetAll();   // keep instruction prompts out of the rule tests
+            sim.Car.externalControl = true;                                             // scripted driver below sets the body velocity directly
             var peds = FindObjectsByType<PedestrianCrossingController>(FindObjectsSortMode.None);
             foreach (var p in peds) p.TestHoldAll(9999);
             var coords = FindObjectsByType<IntersectionSignalCoordinator>(FindObjectsSortMode.None);
@@ -89,13 +90,13 @@ namespace DesertDrive.RoadRules
             yield return Approach(stopAp, 40);
             yield return RunCase("Stop sign: ignored at 40 km/h - serious violation", () => DriveStraight(stopAp.travelDir, 11, 5f), ViolationCategory.StopSign, 1, Severity.Serious);
 
-            // ---------------- speed limits (perimeter, posted 60 km/h)
+            // ---------------- speed limits (perimeter, posted 80 km/h)
             int segI = System.Array.FindIndex(data.segments, s => s.type == RoadType.PerimeterArterial && s.length > 200);
             var seg = data.segments[segI];
             yield return PlaceOnSegment(segI, seg.length * .2f, true, (seg.laneDividerOffset + seg.edgeLineOffset) * .5f);
             var dash = FindFirstObjectByType<PatrolDashboard>();
-            yield return RunCase("Speed 59.7 km/h on a 60 zone (noise only): no warning", () => DriveAlongSegment(segI, true, 59.7f / 3.6f, 5f), ViolationCategory.Speeding, 0);
-            Report("Dashboard shows the posted limit (60)", dash && dash.speedLimit == 60, dash ? dash.speedLimit.ToString() : "no dash");
+            yield return RunCase("Speed 79.7 km/h on an 80 zone (noise only): no warning", () => DriveAlongSegment(segI, true, 79.7f / 3.6f, 5f), ViolationCategory.Speeding, 0);
+            Report("Active speed limit is the posted limit (80) and reaches the XR HUD", dash && dash.speedLimit == 80 && net.CurrentSpeedLimit == 80, dash ? dash.speedLimit.ToString() : "no dash");
             yield return PlaceOnSegment(segI, seg.length * .15f, true, (seg.laneDividerOffset + seg.edgeLineOffset) * .5f);
             var speedCtl = FindFirstObjectByType<SpeedWarningController>();
             bool sawAmber = false, sawRed = false;
@@ -103,14 +104,14 @@ namespace DesertDrive.RoadRules
             driving = true;
             for (float t = 0; t < 7; t += Time.deltaTime)
             {
-                SetAlongSegment(segI, true, 72f / 3.6f);
+                SetAlongSegment(segI, true, 92f / 3.6f);
                 if (speedCtl.Level == 1) sawAmber = true; if (speedCtl.Level == 2) sawRed = true;
                 yield return null;
             }
-            for (float t = 0; t < 2.5f; t += Time.deltaTime) { SetAlongSegment(segI, true, 50f / 3.6f); yield return null; }
+            for (float t = 0; t < 2.5f; t += Time.deltaTime) { SetAlongSegment(segI, true, 70f / 3.6f); yield return null; }
             driving = false;
             var spRec = vm.records.LastOrDefault(r => r.category == ViolationCategory.Speeding);
-            Report("Speeding 72 in 60: amber then red warning, ONE event recorded after slowing (moderate, +12)", sawAmber && sawRed && vm.Count(ViolationCategory.Speeding) == spBefore + 1 && spRec != null && spRec.severity == Severity.Moderate, spRec?.detail);
+            Report("Speeding 92 in 80: amber then red warning, ONE event recorded after slowing (moderate, +12)", sawAmber && sawRed && vm.Count(ViolationCategory.Speeding) == spBefore + 1 && spRec != null && spRec.severity == Severity.Moderate, spRec?.detail);
 
             // ---------------- lane discipline
             // Heading A->B but on the left (opposing) carriageway.
@@ -121,7 +122,7 @@ namespace DesertDrive.RoadRules
             yield return PlaceOnSegment(segI, seg.length * .3f, true, (seg.medianHalfWidth + seg.laneDividerOffset) * .5f);
             yield return RunCase("Lane change with the right indicator on: no record", () => LaneChange(segI, 1.3f, 1), ViolationCategory.LaneDiscipline, 0);
 
-            // ---------------- pedestrians (zebra on a 40 km/h local road)
+            // ---------------- pedestrians (zebra on a 60 km/h local road)
             var zi = System.Array.FindIndex(data.crossings, c => c.type == CrossingType.Zebra && c.node < 0);
             var zc = data.crossings[zi];
             var zctl = FindObjectsByType<PedestrianCrossingController>(FindObjectsSortMode.None).First(p => p.crossing == zi);
@@ -139,10 +140,14 @@ namespace DesertDrive.RoadRules
             yield return PlaceAt(zc.center - zc.roadDir * 30 + zc.acrossDir * outer, zc.roadDir);
             zctl.TestPlaceOnCrossing(0, outer, 0f);
             int contactBefore = vm.Count(ViolationCategory.PedestrianContact);
-            yield return DriveStraight(zc.roadDir, 6f, 6f);
-            bool paused = (bool)typeof(DrivingSimulator).GetField("paused", BF).GetValue(sim);
+            // Contact triggers a safety stop that pauses the session (time scale 0), so wait in real time.
+            heading = zc.roadDir; driveVel = zc.roadDir * 6f; driving = true;
+            float tr = Time.realtimeSinceStartup;
+            while (sim.State != SessionState.Paused && Time.realtimeSinceStartup - tr < 10) yield return null;
+            driving = false; rb.linearVelocity = Vector3.zero;
+            bool paused = sim.Paused && sim.State == SessionState.Paused && Time.timeScale == 0;
             Report("Contact with a pedestrian: recorded once and the drive is safely paused", vm.Count(ViolationCategory.PedestrianContact) == contactBefore + 1 && paused, $"paused={paused}");
-            typeof(DrivingSimulator).GetField("paused", BF).SetValue(sim, false);
+            sim.ResumeSession();
             zctl.TestHoldAll(9999); zctl.testSpeedScale = 1;
 
             // ---------------- signal soak: phase safety and pedestrians under accelerated time
@@ -162,13 +167,6 @@ namespace DesertDrive.RoadRules
             Report("Signal soak (~100 s simulated): never two approaches green/amber together, no WALK during vehicle green", conflictFrames == 0, $"{conflictFrames} conflicting frames of {frames}");
             Report("Pedestrians crossed during the soak (signals and zebras)", maxCrossing > 0, $"max simultaneous crossing {maxCrossing}");
 
-            // ---------------- existing navigation still works
-            typeof(DrivingSimulator).GetField("checkpoint", BF).SetValue(sim, 0);
-            yield return PlaceAt(sim.checkpoints[0] - Vector3.forward * 1, Vector3.forward);
-            yield return new WaitForSeconds(.5f);
-            int cp = (int)typeof(DrivingSimulator).GetField("checkpoint", BF).GetValue(sim);
-            Report("Existing route checkpoint advances and plays its prompt", cp == 1 && sim.voice.clip && sim.voice.clip.name == "route1", $"checkpoint={cp} clip={(sim.voice.clip ? sim.voice.clip.name : "none")}");
-
             Report("Instructor never overlapped two voices", voiceOverlapFrames == 0, $"{voiceOverlapFrames} overlapping frames");
             string report = DrivingSimulator.ReportProvider != null ? DrivingSimulator.ReportProvider() : "(no report provider)";
             log.AppendLine("\nEnd-of-route report text:\n" + report);
@@ -177,31 +175,48 @@ namespace DesertDrive.RoadRules
             log.Insert(0, $"Road-rules self-test: {pass} passed, {fail} failed\n\n");
             Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
             File.WriteAllText(outputPath, log.ToString());
+            sim.Car.externalControl = false;
             Debug.Log("[SelfTest] done: " + pass + " passed, " + fail + " failed");
         }
 
-        // WASD through a virtual keyboard: W starts the drive and accelerates, D steers right, S brakes; top speed 120 km/h.
+        // WASD through a virtual keyboard. The drive starts from the welcome menu (Start Driving), then
+        // W accelerates, D steers right, S brakes (and engages reverse when held at a standstill); top speed 120 km/h.
         IEnumerator KeyboardDriving()
         {
             var kb = InputSystem.AddDevice<Keyboard>("SelfTestKeyboard");
             kb.MakeCurrent();
             void Keys(params Key[] keys) { kb.MakeCurrent(); InputSystem.QueueStateEvent(kb, new KeyboardState(keys)); }
-            typeof(DrivingSimulator).GetField("checkpoint", BF).SetValue(sim, 0);   // a route must remain for auto-start
-            yield return PlaceAt(rb.position, sim.transform.forward);
-            bool startedBefore = (bool)typeof(DrivingSimulator).GetField("running", BF).GetValue(sim);
+            bool welcome = sim.State == SessionState.Welcome && !sim.Running;
+            Keys(Key.W);
+            yield return new WaitForSeconds(1f);
+            Report("Welcome screen: the car does not drive before Start Driving", welcome && net.Player.speedKmh < .5f && sim.State == SessionState.Welcome, $"state {sim.State}, {net.Player.speedKmh:0.0} km/h with W held");
+            Keys();
+            bool pressed = VRMenu.Instance && VRMenu.Instance.TestPress("Start Driving");
+            if (InstructionManager.Instance) InstructionManager.Instance.ResetAll();
+            yield return new WaitForSeconds(.3f);
             Keys(Key.W);
             yield return new WaitForSeconds(2.5f);
-            bool started = (bool)typeof(DrivingSimulator).GetField("running", BF).GetValue(sim);
             float v1 = net.Player.speedKmh;
-            Report("W starts the drive and accelerates (no Enter needed)", !startedBefore && started && v1 > 12, $"running={started}, {v1:0} km/h after 2.5 s");
+            Report("Start Driving begins the session; W accelerates", pressed && sim.State == SessionState.Driving && v1 > 20, $"state {sim.State}, {v1:0} km/h after 2.5 s");
             float yaw0 = rb.rotation.eulerAngles.y;
-            Keys(Key.W, Key.D);
-            yield return new WaitForSeconds(1.2f);
+            float maxSteer = 0, maxWheel = 0;
+            for (float t = 0; t < 1.4f; t += Time.deltaTime)
+            {
+                Keys(Key.W, Key.D);   // re-assert every frame so the virtual keyboard stays the current device
+                maxSteer = Mathf.Max(maxSteer, sim.Car.steerInput); maxWheel = Mathf.Max(maxWheel, Quaternion.Angle(sim.wheel.localRotation, Quaternion.identity));
+                yield return null;
+            }
             float dYaw = Mathf.DeltaAngle(yaw0, rb.rotation.eulerAngles.y);
-            Report("D steers right (wheel and vehicle)", dYaw > 5 && sim.wheel.localEulerAngles.z > 180, $"yaw change {dYaw:0.0} deg");
+            Report("D steers right (wheel and vehicle)", dYaw > 5 && maxSteer > .5f && maxWheel > 90, $"yaw change {dYaw:0.0} deg, steer {maxSteer:0.00}, wheel {maxWheel:0} deg");
             Keys(Key.S);
-            yield return new WaitForSeconds(2.5f);
-            Report("S brakes to a stop", net.Player.speedKmh < 1, $"{net.Player.speedKmh:0.0} km/h");
+            float minV = 99;
+            for (float t = 0; t < 2.2f; t += Time.deltaTime) { minV = Mathf.Min(minV, net.Player.speedKmh); yield return null; }
+            Report("S brakes to a stop", minV < 1, $"{minV:0.0} km/h minimum");
+            yield return new WaitForSeconds(1.5f);
+            Report("Holding S at a standstill engages reverse and backs up slowly", sim.Car.Gear == VehicleGear.Reverse && sim.Car.SignedSpeed < -.5f && sim.Car.SpeedKmh <= 18.5f, $"gear {sim.Car.Gear}, {sim.Car.SignedSpeed * 3.6f:0.0} km/h");
+            Keys(Key.W);
+            yield return new WaitForSeconds(1.5f);
+            Report("W returns to Drive", sim.Car.Gear == VehicleGear.Drive, $"gear {sim.Car.Gear}");
             Keys();
             // Top speed: start near the limit on the perimeter and hold W.
             int segI = System.Array.FindIndex(data.segments, sg => sg.type == RoadType.PerimeterArterial && sg.length > 200);
@@ -214,9 +229,8 @@ namespace DesertDrive.RoadRules
             Keys(Key.S);
             yield return new WaitForSeconds(5f);
             Keys();
-            Report("Holding W never exceeds 120 km/h", vmax <= 120.6f && vmax > 115, $"max {vmax:0.0} km/h (simulator maxSpeed {sim.maxSpeed})");
+            Report("Holding W never exceeds 120 km/h", vmax <= 120.6f && vmax > 115, $"max {vmax:0.0} km/h (limiter {sim.Car.maxSpeedKmh})");
             InputSystem.RemoveDevice(kb);
-            typeof(DrivingSimulator).GetField("paused", BF).SetValue(sim, false);
             vm.ResetAll();
         }
 
@@ -246,6 +260,7 @@ namespace DesertDrive.RoadRules
         {
             if (ok) pass++; else fail++;
             log.AppendLine($"[{(ok ? "PASS" : "FAIL")}] {name}{(string.IsNullOrEmpty(detail) ? "" : "  (" + detail + ")")}");
+            File.WriteAllText("Artifacts/RoadRules/selftest-progress.txt", log.ToString() + $" (t={Time.time:0.0}, state={sim.State}, timeScale={Time.timeScale})");
         }
 
         IEnumerator RunCase(string name, System.Func<IEnumerator> action, ViolationCategory cat, int expectNew, Severity? severity = null)

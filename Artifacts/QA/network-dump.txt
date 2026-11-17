@@ -1,0 +1,163 @@
+N0 (430, 0, 0) StopOnMinor r21 segs 0,3,4
+N1 (398, 0, 209) StopOnMinor r23 segs 0,1,6
+N2 (215, 0, 338) None r0 segs 1,20
+N3 (0, 0, 363) StopOnMinor r21 segs 9,20,25
+N4 (-215, 0, 338) StopOnMinor r22 segs 11,25,26
+N5 (-398, 0, 209) None r0 segs 26,27
+N6 (-430, 0, 0) StopOnMinor r21 segs 13,27,28
+N7 (-346, 0, -181) StopOnMinor r23 segs 15,28,29
+N8 (-215, 0, -338) None r0 segs 29,30
+N9 (0, 0, -417) StopOnMinor r21 segs 17,30,31
+N10 (215, 0, -338) StopOnMinor r23 segs 2,18,31
+N11 (346, 0, -181) None r0 segs 2,3
+N12 (205, 0, 0) Signal r21 segs 4,5,19,21
+N13 (145, 0, 131) StopOnMinor r22 segs 5,6,7
+N14 (0, 0, 185) Signal r21 segs 7,8,9,22
+N15 (-145, 0, 131) StopOnMinor r23 segs 8,10,11
+N16 (-205, 0, 0) Signal r21 segs 10,12,13,23
+N17 (-145, 0, -131) StopOnMinor r23 segs 12,14,15
+N18 (0, 0, -185) Signal r21 segs 14,16,17,24
+N19 (145, 0, -131) StopOnMinor r23 segs 16,18,19
+N20 (0, 0, 0) Signal r21 segs 21,22,23,24
+S0 Road 0 to 1 0->1 PerimeterArterial 60kmh len 213 hw 11.0 med 1.0 lanes 2
+S1 Road 1 to 2 1->2 PerimeterArterial 60kmh len 228 hw 11.0 med 1.0 lanes 2
+S2 Road 10 to 11 10->11 PerimeterArterial 60kmh len 207 hw 11.0 med 1.0 lanes 2
+S3 Road 11 to 0 11->0 PerimeterArterial 60kmh len 202 hw 11.0 med 1.0 lanes 2
+S4 Road 12 to 0 12->0 LocalDistributor 40kmh len 225 hw 8.0 med 1.0 lanes 2
+S5 Road 12 to 13 12->13 UrbanCollector 50kmh len 147 hw 8.0 med 1.0 lanes 2
+S6 Road 13 to 1 13->1 LocalDistributor 40kmh len 265 hw 8.0 med 1.0 lanes 2
+S7 Road 13 to 14 13->14 UrbanCollector 50kmh len 159 hw 8.0 med 1.0 lanes 2
+S8 Road 14 to 15 14->15 UrbanCollector 50kmh len 159 hw 8.0 med 1.0 lanes 2
+S9 Road 14 to 3 14->3 LocalDistributor 40kmh len 178 hw 8.0 med 1.0 lanes 2
+S10 Road 15 to 16 15->16 UrbanCollector 50kmh len 147 hw 8.0 med 1.0 lanes 2
+S11 Road 15 to 4 15->4 LocalDistributor 40kmh len 218 hw 8.0 med 1.0 lanes 2
+S12 Road 16 to 17 16->17 UrbanCollector 50kmh len 147 hw 8.0 med 1.0 lanes 2
+S13 Road 16 to 6 16->6 LocalDistributor 40kmh len 225 hw 8.0 med 1.0 lanes 2
+S14 Road 17 to 18 17->18 UrbanCollector 50kmh len 159 hw 8.0 med 1.0 lanes 2
+S15 Road 17 to 7 17->7 LocalDistributor 40kmh len 208 hw 8.0 med 1.0 lanes 2
+S16 Road 18 to 19 18->19 UrbanCollector 50kmh len 159 hw 8.0 med 1.0 lanes 2
+S17 Road 18 to 9 18->9 LocalDistributor 40kmh len 232 hw 8.0 med 1.0 lanes 2
+S18 Road 19 to 10 19->10 LocalDistributor 40kmh len 218 hw 8.0 med 1.0 lanes 2
+S19 Road 19 to 12 19->12 UrbanCollector 50kmh len 147 hw 8.0 med 1.0 lanes 2
+S20 Road 2 to 3 2->3 PerimeterArterial 60kmh len 220 hw 11.0 med 1.0 lanes 2
+S21 Road 20 to 12 20->12 DowntownBoulevard 40kmh len 205 hw 11.0 med 1.0 lanes 2
+S22 Road 20 to 14 20->14 DowntownBoulevard 40kmh len 185 hw 11.0 med 1.0 lanes 2
+S23 Road 20 to 16 20->16 DowntownBoulevard 40kmh len 205 hw 11.0 med 1.0 lanes 2
+S24 Road 20 to 18 20->18 DowntownBoulevard 40kmh len 185 hw 11.0 med 1.0 lanes 2
+S25 Road 3 to 4 3->4 PerimeterArterial 60kmh len 220 hw 11.0 med 1.0 lanes 2
+S26 Road 4 to 5 4->5 PerimeterArterial 60kmh len 228 hw 11.0 med 1.0 lanes 2
+S27 Road 5 to 6 5->6 PerimeterArterial 60kmh len 213 hw 11.0 med 1.0 lanes 2
+S28 Road 6 to 7 6->7 PerimeterArterial 60kmh len 202 hw 11.0 med 1.0 lanes 2
+S29 Road 7 to 8 7->8 PerimeterArterial 60kmh len 207 hw 11.0 med 1.0 lanes 2
+S30 Road 8 to 9 8->9 PerimeterArterial 60kmh len 232 hw 11.0 med 1.0 lanes 2
+S31 Road 9 to 10 9->10 PerimeterArterial 60kmh len 232 hw 11.0 med 1.0 lanes 2
+A0 node 0 cross -1 seg 4 AtoB True Stop stop (412, 0, 0) dir (1.0, 0.0, 0.0) lim 40 mv L,R
+A1 node 1 cross -1 seg 6 AtoB True Stop stop (379, 0, 202) dir (1.0, 0.0, 0.3) lim 40 mv L,R
+A2 node 3 cross -1 seg 9 AtoB True Stop stop (0, 0, 344) dir (0.0, 0.0, 1.0) lim 40 mv L,R
+A3 node 4 cross -1 seg 11 AtoB True Stop stop (-208, 0, 319) dir (-0.3, 0.0, 0.9) lim 40 mv L,R
+A4 node 6 cross -1 seg 13 AtoB True Stop stop (-412, 0, 0) dir (-1.0, 0.0, 0.0) lim 40 mv L,R
+A5 node 7 cross -1 seg 15 AtoB True Stop stop (-326, 0, -176) dir (-1.0, 0.0, -0.2) lim 40 mv L,R
+A6 node 9 cross -1 seg 17 AtoB True Stop stop (0, 0, -399) dir (0.0, 0.0, -1.0) lim 40 mv L,R
+A7 node 10 cross -1 seg 18 AtoB True Stop stop (208, 0, -318) dir (0.3, 0.0, -0.9) lim 40 mv L,R
+A8 node 12 cross -1 seg 4 AtoB False Signal stop (224, 0, 0) dir (-1.0, 0.0, 0.0) lim 40 mv L,R,S
+A9 node 12 cross -1 seg 5 AtoB False Signal stop (204, 0, 18) dir (0.1, 0.0, -1.0) lim 50 mv L,R,S
+A10 node 12 cross -1 seg 19 AtoB True Signal stop (204, 0, -18) dir (0.1, 0.0, 1.0) lim 50 mv L,R,S
+A11 node 12 cross -1 seg 21 AtoB True Signal stop (190, 0, 0) dir (1.0, 0.0, 0.0) lim 40 mv L,R,S
+A12 node 13 cross -1 seg 6 AtoB False Stop stop (164, 0, 137) dir (-1.0, 0.0, -0.3) lim 40 mv L,R
+A13 node 14 cross -1 seg 7 AtoB True Signal stop (18, 0, 184) dir (-1.0, 0.0, 0.1) lim 50 mv L,R,S
+A14 node 14 cross -1 seg 8 AtoB False Signal stop (-18, 0, 184) dir (1.0, 0.0, 0.1) lim 50 mv L,R,S
+A15 node 14 cross -1 seg 9 AtoB False Signal stop (0, 0, 204) dir (0.0, 0.0, -1.0) lim 40 mv L,R,S
+A16 node 14 cross -1 seg 22 AtoB True Signal stop (0, 0, 170) dir (0.0, 0.0, 1.0) lim 40 mv L,R,S
+A17 node 15 cross -1 seg 11 AtoB False Stop stop (-152, 0, 151) dir (0.3, 0.0, -0.9) lim 40 mv L,R
+A18 node 16 cross -1 seg 10 AtoB True Signal stop (-204, 0, 18) dir (-0.1, 0.0, -1.0) lim 50 mv L,R,S
+A19 node 16 cross -1 seg 12 AtoB False Signal stop (-204, 0, -18) dir (-0.1, 0.0, 1.0) lim 50 mv L,R,S
+A20 node 16 cross -1 seg 13 AtoB False Signal stop (-224, 0, 0) dir (1.0, 0.0, 0.0) lim 40 mv L,R,S
+A21 node 16 cross -1 seg 23 AtoB True Signal stop (-190, 0, 0) dir (-1.0, 0.0, 0.0) lim 40 mv L,R,S
+A22 node 17 cross -1 seg 15 AtoB False Stop stop (-165, 0, -136) dir (1.0, 0.0, 0.2) lim 40 mv L,R
+A23 node 18 cross -1 seg 14 AtoB True Signal stop (-18, 0, -184) dir (1.0, 0.0, -0.1) lim 50 mv L,R,S
+A24 node 18 cross -1 seg 16 AtoB False Signal stop (18, 0, -184) dir (-1.0, 0.0, -0.1) lim 50 mv L,R,S
+A25 node 18 cross -1 seg 17 AtoB False Signal stop (0, 0, -204) dir (0.0, 0.0, 1.0) lim 40 mv L,R,S
+A26 node 18 cross -1 seg 24 AtoB True Signal stop (0, 0, -170) dir (0.0, 0.0, -1.0) lim 40 mv L,R,S
+A27 node 19 cross -1 seg 18 AtoB False Stop stop (152, 0, -151) dir (-0.3, 0.0, 0.9) lim 40 mv L,R
+A28 node 20 cross -1 seg 21 AtoB False Signal stop (19, 0, 0) dir (-1.0, 0.0, 0.0) lim 40 mv L,R,S
+A29 node 20 cross -1 seg 22 AtoB False Signal stop (0, 0, 19) dir (0.0, 0.0, -1.0) lim 40 mv L,R,S
+A30 node 20 cross -1 seg 23 AtoB False Signal stop (-19, 0, 0) dir (1.0, 0.0, 0.0) lim 40 mv L,R,S
+A31 node 20 cross -1 seg 24 AtoB False Signal stop (0, 0, -19) dir (0.0, 0.0, 1.0) lim 40 mv L,R,S
+A32 node -1 cross 34 seg 7 AtoB True Signal stop (82, 0, 172) dir (-0.9, 0.0, 0.3) lim 50 mv S
+A33 node -1 cross 34 seg 7 AtoB False Signal stop (75, 0, 173) dir (1.0, 0.0, -0.3) lim 50 mv S
+A34 node -1 cross 35 seg 8 AtoB True Signal stop (-75, 0, 175) dir (-1.0, 0.0, -0.3) lim 50 mv S
+A35 node -1 cross 35 seg 8 AtoB False Signal stop (-81, 0, 170) dir (0.9, 0.0, 0.3) lim 50 mv S
+A36 node -1 cross 39 seg 14 AtoB True Signal stop (-82, 0, -172) dir (0.9, 0.0, -0.3) lim 50 mv S
+A37 node -1 cross 39 seg 14 AtoB False Signal stop (-75, 0, -173) dir (-1.0, 0.0, 0.3) lim 50 mv S
+A38 node -1 cross 41 seg 16 AtoB True Signal stop (75, 0, -175) dir (1.0, 0.0, 0.3) lim 50 mv S
+A39 node -1 cross 41 seg 16 AtoB False Signal stop (81, 0, -170) dir (-0.9, 0.0, -0.3) lim 50 mv S
+A40 node -1 cross 44 seg 21 AtoB True Signal stop (102, 0, -1) dir (1.0, 0.0, 0.0) lim 40 mv S
+A41 node -1 cross 44 seg 21 AtoB False Signal stop (109, 0, 1) dir (-1.0, 0.0, 0.0) lim 40 mv S
+A42 node -1 cross 45 seg 22 AtoB True Signal stop (1, 0, 88) dir (0.0, 0.0, 1.0) lim 40 mv S
+A43 node -1 cross 45 seg 22 AtoB False Signal stop (-1, 0, 95) dir (0.0, 0.0, -1.0) lim 40 mv S
+A44 node -1 cross 46 seg 23 AtoB True Signal stop (-102, 0, 1) dir (-1.0, 0.0, 0.0) lim 40 mv S
+A45 node -1 cross 46 seg 23 AtoB False Signal stop (-109, 0, -1) dir (1.0, 0.0, 0.0) lim 40 mv S
+A46 node -1 cross 47 seg 24 AtoB True Signal stop (-1, 0, -88) dir (0.0, 0.0, -1.0) lim 40 mv S
+A47 node -1 cross 47 seg 24 AtoB False Signal stop (1, 0, -95) dir (0.0, 0.0, 1.0) lim 40 mv S
+C0 Zebra seg 4 node 0 at (415, 0, 0)
+C1 Zebra seg 6 node 1 at (382, 0, 204)
+C2 Zebra seg 9 node 3 at (0, 0, 348)
+C3 Zebra seg 11 node 4 at (-210, 0, 322)
+C4 Zebra seg 13 node 6 at (-415, 0, 0)
+C5 Zebra seg 15 node 7 at (-330, 0, -177)
+C6 Zebra seg 17 node 9 at (0, 0, -402)
+C7 Zebra seg 18 node 10 at (209, 0, -321)
+C8 JunctionSignal seg 4 node 12 at (220, 0, 0)
+C9 JunctionSignal seg 5 node 12 at (204, 0, 15)
+C10 JunctionSignal seg 19 node 12 at (204, 0, -15)
+C11 JunctionSignal seg 21 node 12 at (193, 0, 0)
+C12 Zebra seg 6 node 13 at (161, 0, 136)
+C13 JunctionSignal seg 7 node 14 at (15, 0, 185)
+C14 JunctionSignal seg 8 node 14 at (-15, 0, 185)
+C15 JunctionSignal seg 9 node 14 at (0, 0, 200)
+C16 JunctionSignal seg 22 node 14 at (0, 0, 173)
+C17 Zebra seg 11 node 15 at (-151, 0, 147)
+C18 JunctionSignal seg 10 node 16 at (-204, 0, 15)
+C19 JunctionSignal seg 12 node 16 at (-204, 0, -15)
+C20 JunctionSignal seg 13 node 16 at (-220, 0, 0)
+C21 JunctionSignal seg 23 node 16 at (-193, 0, 0)
+C22 Zebra seg 15 node 17 at (-162, 0, -135)
+C23 JunctionSignal seg 14 node 18 at (-15, 0, -185)
+C24 JunctionSignal seg 16 node 18 at (15, 0, -185)
+C25 JunctionSignal seg 17 node 18 at (0, 0, -200)
+C26 JunctionSignal seg 24 node 18 at (0, 0, -173)
+C27 Zebra seg 18 node 19 at (151, 0, -147)
+C28 JunctionSignal seg 21 node 20 at (15, 0, 0)
+C29 JunctionSignal seg 22 node 20 at (0, 0, 15)
+C30 JunctionSignal seg 23 node 20 at (-15, 0, 0)
+C31 JunctionSignal seg 24 node 20 at (0, 0, -15)
+C32 Zebra seg 4 node -1 at (318, 0, 0)
+C33 Zebra seg 6 node -1 at (267, 0, 168)
+C34 MidblockSignal seg 7 node -1 at (78, 0, 172)
+C35 MidblockSignal seg 8 node -1 at (-78, 0, 172)
+C36 Zebra seg 9 node -1 at (0, 0, 274)
+C37 Zebra seg 11 node -1 at (-180, 0, 234)
+C38 Zebra seg 13 node -1 at (-318, 0, 0)
+C39 MidblockSignal seg 14 node -1 at (-78, 0, -172)
+C40 Zebra seg 15 node -1 at (-249, 0, -157)
+C41 MidblockSignal seg 16 node -1 at (78, 0, -172)
+C42 Zebra seg 17 node -1 at (0, 0, -301)
+C43 Zebra seg 18 node -1 at (180, 0, -234)
+C44 MidblockSignal seg 21 node -1 at (106, 0, 0)
+C45 MidblockSignal seg 22 node -1 at (0, 0, 91)
+C46 MidblockSignal seg 23 node -1 at (-106, 0, 0)
+C47 MidblockSignal seg 24 node -1 at (0, 0, -91)
+car (5.0, 0.3, -95.0) fwd (0.00, 0.00, 1.00)
+CP0 (35, 0, -5) At the central junction, indicate and turn RIGHT.
+CP1 (180, 0, -5) Continue STRAIGHT towards the east district.
+CP2 (200, 0, 40) Turn LEFT onto the inner boulevard.
+CP3 (145, 0, 135) Follow the boulevard around the curve.
+CP4 (35, 0, 182) Continue to the north junction.
+CP5 (-5, 0, 150) Turn LEFT towards the city centre.
+CP6 (-5, 0, 30) Continue STRAIGHT to the central junction.
+CP7 (-35, 0, 5) Indicate and turn RIGHT towards the waterfront.
+CP8 (-180, 0, 5) Continue to the west junction.
+CP9 (-200, 0, -40) Turn LEFT onto the inner boulevard.
+CP10 (-145, 0, -135) Follow the curve through the residential district.
+CP11 (-35, 0, -182) Continue to the south junction.
+CP12 (5, 0, -120) Turn LEFT towards the starting point. Slow down.

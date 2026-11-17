@@ -69,7 +69,7 @@ public static partial class WorldBuilder
                 UnityEditor.SceneManagement.EditorSceneManager.SaveScene(UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene());
                 return "Self-test object removed, scene saved.";
             }
-            default: throw new System.ArgumentException("Unknown op " + op);
+            default: return QaOp(op);
         }
     }
 

@@ -5,8 +5,19 @@ namespace DesertDrive.RoadRules
     public enum SignalState { Green, Amber, Red }
     public enum PedSignalState { DontWalk, Walk, FlashingDontWalk }
 
-    // Coordinates one signalised junction (split phasing: one approach at a time, so conflicting movements
-    // never share a green) or one mid-block pedestrian signal. Also judges the player at its stop lines.
+    // Coordinates one signalised junction (split phasing: one approach at a time, so conflicting movements never
+    // share a green) or one mid-block pedestrian signal, and judges the player at its stop lines.
+    //
+    // PLAYER-AWARE TIMING (gameplay convenience, not real Abu Dhabi timing):
+    //  * When the player is approaching or waiting on red, a request is LATCHED for that approach (it is not
+    //    re-armed by creeping inside the zone; it clears only when served or when the player leaves the approach).
+    //  * A latched request ends any conflicting green immediately (no minimum green), runs amber + all-red with
+    //    playerAmber + playerAllRed (<= 5 s total), then serves the player's approach next.
+    //  * Under normal conditions the player therefore never waits more than 5 s after stopping at the line.
+    //    Exception (safety): a pedestrian phase already in progress is never cut while someone is on the crossing;
+    //    new pedestrian phases are not started while the player is approaching.
+    //  * Instruction "stop at the red light": ScriptRedForPlayer keeps the player's approach red until the car has
+    //    stopped, then the same <= 5 s sequence gives the green.
     public class IntersectionSignalCoordinator : MonoBehaviour
     {
         public bool midblock;
@@ -17,6 +28,11 @@ namespace DesertDrive.RoadRules
         public PedestrianSignalController[] pedHeads;
         public bool skipEmptyPhases = true;
         public float crossingLength = 20f;
+        [Header("Player-aware timing (gameplay)")]
+        public float playerAmber = 3.5f;
+        public float playerAllRed = 1.0f;
+        public float maxPlayerWait = 5f;
+        public float requestEta = 6f;          // latch when the player is this many seconds (or 35 m) from the line
 
         enum Stage { Green, Amber, AllRed, PedWalk, PedClear }
         Stage stage;
@@ -26,12 +42,19 @@ namespace DesertDrive.RoadRules
         RoadNetwork net;
         RoadRulesConfig cfg;
 
-        // Per-approach player tracking.
+        // Player tracking (per local approach).
         float[] prevPast;
         bool[] couldStopAtAmber, warnedAhead, warnedRed, warnedWait;
+        int playerRequest = -1;                // local approach with a latched player request
+        bool playerChange;                     // current amber/all-red was started for the player
+        float playerStoppedAt = -1;            // time the player came to a stop on red (for the wait guarantee)
+        int scriptedRed = -1;                  // local approach held red until the player stops (instruction)
+        bool scriptedStopped;
         int testHoldApproach = -1; SignalState testHoldState;
 
         public bool PedestrianRequested => pedDemand;
+        public float PlayerWaitSeconds => playerStoppedAt >= 0 ? Time.time - playerStoppedAt : 0;
+        public int PlayerRequestApproach => playerRequest >= 0 ? approaches[playerRequest] : -1;
 
         void Start()
         {
@@ -39,9 +62,20 @@ namespace DesertDrive.RoadRules
             cfg = net ? net.config : ScriptableObject.CreateInstance<RoadRulesConfig>();
             int n = approaches.Length;
             prevPast = new float[n]; couldStopAtAmber = new bool[n]; warnedAhead = new bool[n]; warnedRed = new bool[n]; warnedWait = new bool[n];
-            for (int i = 0; i < n; i++) prevPast[i] = -999;
-            // Stagger junction start phases so neighbouring junctions are not in lock-step.
-            served = midblock ? 0 : Mathf.Abs(GetInstanceID()) % Mathf.Max(1, n);
+            ResetState();
+            DrivingSimulator.RestartListeners += ResetState;
+        }
+
+        void OnDestroy() { DrivingSimulator.RestartListeners -= ResetState; }
+
+        // Clean state for a new session: stagger, no latched requests, no scripted holds.
+        public void ResetState()
+        {
+            if (prevPast == null) return;
+            for (int i = 0; i < prevPast.Length; i++) { prevPast[i] = -999; couldStopAtAmber[i] = warnedAhead[i] = warnedRed[i] = warnedWait[i] = false; }
+            playerRequest = -1; playerChange = false; playerStoppedAt = -1; scriptedRed = -1; scriptedStopped = false;
+            pedDemand = false; pedJustServed = false;
+            served = midblock ? 0 : Mathf.Abs(GetInstanceID()) % Mathf.Max(1, approaches.Length);
             Enter(Stage.Green);
             Push();
         }
@@ -54,28 +88,38 @@ namespace DesertDrive.RoadRules
 
         float MaxAmber() { float m = 0; for (int i = 0; i < approaches.Length; i++) m = Mathf.Max(m, AmberFor(i)); return m; }
 
-        bool Demand(int i)
+        // Player position relative to an approach: in its lanes, heading to the line, and how far.
+        bool PlayerOn(int i, out float past, out float eta)
         {
+            past = -999; eta = 999;
             if (!net) return false;
             var a = net.data.approaches[approaches[i]];
-            RoadNetwork.ApproachFrame(a, net.Player.front, out float past, out _);
-            return past < 2 && past > -cfg.approachDetectRange && net.PlayerInApproachLanes(a, 2f);
+            RoadNetwork.ApproachFrame(a, net.Player.front, out past, out _);
+            if (!net.PlayerInApproachLanes(a, 2f) || past > 2 || past < -cfg.approachDetectRange) return false;
+            float v = Mathf.Max(0, Vector3.Dot(net.Player.velocity, a.travelDir));
+            eta = -past / Mathf.Max(v, 2.5f);
+            return true;
         }
+
+        bool Demand(int i) => PlayerOn(i, out _, out _);
 
         void Enter(Stage s)
         {
             stage = s; timer = 0;
             switch (s)
             {
-                case Stage.Green: stageLength = midblock ? cfg.midblockMinVehicleGreen : (Demand(served) ? cfg.maxGreenWithDemand : cfg.minGreen); break;
-                case Stage.Amber: stageLength = midblock ? MaxAmber() : AmberFor(served); OnAmberStart(); break;
-                case Stage.AllRed: stageLength = cfg.allRed; break;
+                case Stage.Green: stageLength = midblock ? cfg.midblockMinVehicleGreen : (Demand(served) ? cfg.maxGreenWithDemand : cfg.minGreen); playerChange = false; break;
+                case Stage.Amber: stageLength = playerChange ? Mathf.Min(playerAmber, midblock ? MaxAmber() : AmberFor(served)) : (midblock ? MaxAmber() : AmberFor(served)); OnAmberStart(); break;
+                case Stage.AllRed: stageLength = playerChange ? playerAllRed : cfg.allRed; break;
                 case Stage.PedWalk: stageLength = cfg.pedestrianWalk; break;
                 case Stage.PedClear: stageLength = crossingLength / Mathf.Max(.5f, cfg.pedestrianWalkingSpeed); break;
             }
         }
 
-        public void RequestPedestrian() { pedDemand = true; }
+        public void RequestPedestrian() { if (!PlayerApproaching()) pedDemand = true; }
+
+        // Pedestrian phases are not started while the player is on an approach to this signal.
+        bool PlayerApproaching() { for (int i = 0; i < approaches.Length; i++) if (Demand(i)) return true; return false; }
 
         public SignalState StateForLocal(int i)
         {
@@ -96,7 +140,20 @@ namespace DesertDrive.RoadRules
 
         public float PedWalkRemaining => stage == Stage.PedWalk ? stageLength - timer + 0f : 0f;
 
-        // Test hook used by the editor self-test only.
+        // ---- instruction hooks
+        public void ScriptRedForPlayer(int dataApproach)
+        {
+            scriptedRed = LocalIndex(dataApproach); scriptedStopped = false;
+            // If the player's approach is green now (and the player is still far away), end it safely.
+            if (!midblock && served == scriptedRed && stage == Stage.Green)
+            {
+                PlayerOn(scriptedRed, out float past, out _);
+                if (past < -70 || past < -900) { playerChange = false; Enter(Stage.Amber); }
+            }
+        }
+        public void ClearScriptedRed() { scriptedRed = -1; scriptedStopped = false; }
+
+        // Test hooks used by the editor self-test only.
         public void TestHold(int localApproach, SignalState s) { testHoldApproach = localApproach; testHoldState = s; if (s == SignalState.Amber) { served = localApproach; OnAmberStart(); } Push(); }
         public void TestRelease() { testHoldApproach = -1; Push(); }
 
@@ -104,12 +161,51 @@ namespace DesertDrive.RoadRules
         {
             if (testHoldApproach < 0)
             {
+                UpdatePlayerRequest();
                 timer += Time.deltaTime;
                 if (stage == Stage.Green && !midblock && skipEmptyPhases && timer >= cfg.minGreen && !Demand(served) && AnyOtherDemand()) timer = stageLength;
+                // Player priority: end a conflicting green right away.
+                if (playerRequest >= 0 && stage == Stage.Green && (midblock || served != playerRequest)) { playerChange = true; Enter(Stage.Amber); }
+                // Pedestrian walk with the player waiting: stop calling new walkers (clearance still runs in full).
+                if (playerRequest >= 0 && stage == Stage.PedWalk && timer > 2f && !AnyoneOnCrossing()) timer = stageLength;
+                if (stage == Stage.PedClear && timer > 3f && !AnyoneOnCrossing()) timer = stageLength;   // dynamic clearance
                 if (timer >= stageLength) Advance();
+                if (playerStoppedAt >= 0 && Time.time - playerStoppedAt > maxPlayerWait + .5f && StateForLocal(playerRequest >= 0 ? playerRequest : 0) == SignalState.Red && stage != Stage.PedClear && stage != Stage.PedWalk)
+                {
+                    Debug.LogWarning($"[Signals] {name}: player waited {Time.time - playerStoppedAt:0.0}s (> {maxPlayerWait}s) at stage {stage}; forcing service.");
+                    playerStoppedAt = Time.time;
+                    if (stage == Stage.Green) { playerChange = true; Enter(Stage.Amber); }
+                }
             }
             Push();
             MonitorPlayer();
+        }
+
+        void UpdatePlayerRequest()
+        {
+            if (!net || !net.Player.running) { playerRequest = -1; playerStoppedAt = -1; return; }
+            int on = -1; float past = -999, eta = 999;
+            for (int i = 0; i < approaches.Length; i++) if (PlayerOn(i, out past, out eta)) { on = i; break; }
+            if (on < 0) { playerRequest = -1; playerStoppedAt = -1; if (scriptedRed >= 0) scriptedStopped = false; return; }
+            bool red = StateForLocal(on) != SignalState.Green;
+            bool stopped = net.Player.speedKmh < 1.5f && past > -30;
+            if (scriptedRed == on && !scriptedStopped)
+            {
+                // Instruction: hold red until the car has come to a complete stop at the line.
+                if (stopped && red) { scriptedStopped = true; playerRequest = on; playerStoppedAt = Time.time; }
+                return;
+            }
+            if (red && playerRequest != on && (eta < requestEta || -past < 35f)) playerRequest = on;   // latch
+            if (playerRequest == on && stopped && playerStoppedAt < 0) playerStoppedAt = Time.time;
+            if (!red) { playerRequest = -1; playerStoppedAt = -1; }
+        }
+
+        bool AnyoneOnCrossing()
+        {
+            if (crossings == null || crossings.Length == 0) return false;
+            foreach (var pc in PedestrianCrossingController.All)
+                if (pc && pc.signal == this && pc.TestCrossingCount() > 0) return true;
+            return false;
         }
 
         bool AnyOtherDemand()
@@ -125,10 +221,17 @@ namespace DesertDrive.RoadRules
             {
                 case Stage.Green:
                     if (midblock && !pedDemand) { timer = 0; stageLength = 1f; return; } // rest on green until a pedestrian calls
+                    if (scriptedRed >= 0 && !scriptedStopped && served != scriptedRed) { timer = 0; stageLength = 1f; return; } // keep the other approach green while the player approaches the scripted red
                     Enter(Stage.Amber); break;
                 case Stage.Amber: Enter(Stage.AllRed); break;
                 case Stage.AllRed:
-                    if (midblock) { if (pedDemand) { pedDemand = false; Enter(Stage.PedWalk); } else Enter(Stage.Green); break; }
+                    if (midblock)
+                    {
+                        if (pedDemand && playerRequest < 0 && !PlayerApproaching()) { pedDemand = false; Enter(Stage.PedWalk); }
+                        else Enter(Stage.Green);
+                        break;
+                    }
+                    if (playerRequest >= 0 && (scriptedRed != playerRequest || scriptedStopped)) { served = playerRequest; pedJustServed = false; Enter(Stage.Green); break; }
                     // Next approach in rotation; optionally skip approaches without demand while someone waits elsewhere.
                     int next = served;
                     bool wrapped = false;
@@ -136,10 +239,12 @@ namespace DesertDrive.RoadRules
                     {
                         next = (next + 1) % approaches.Length;
                         if (next == 0) wrapped = true;
+                        if (scriptedRed == next && !scriptedStopped) continue;
                         if (wrapped && pedDemand && !pedJustServed) break;
                         if (!skipEmptyPhases || Demand(next) || !AnyOtherDemandExcept(next)) break;
                     }
-                    if (wrapped && pedDemand && !pedJustServed) { pedDemand = false; Enter(Stage.PedWalk); }
+                    if (scriptedRed == next && !scriptedStopped) next = (next + 1) % approaches.Length;
+                    if (wrapped && pedDemand && !pedJustServed && !PlayerApproaching()) { pedDemand = false; Enter(Stage.PedWalk); }
                     else { served = next; pedJustServed = false; Enter(Stage.Green); }
                     break;
                 case Stage.PedWalk: Enter(Stage.PedClear); break;
@@ -191,14 +296,14 @@ namespace DesertDrive.RoadRules
                 var a = net.data.approaches[approaches[i]];
                 RoadNetwork.ApproachFrame(a, net.Player.front, out float past, out float lat);
                 bool inLanes = lat > -1.2f && lat < a.carriageWidth + 1.2f && Vector3.Dot(net.Player.forward, a.travelDir) > 0.5f;
-                if (!inLanes || past < -cfg.approachDetectRange - 20) { if (past < -cfg.approachDetectRange - 20 || !inLanes) { warnedAhead[i] = warnedRed[i] = warnedWait[i] = false; } prevPast[i] = inLanes ? past : -999; continue; }
+                if (!inLanes || past < -cfg.approachDetectRange - 20) { warnedAhead[i] = warnedRed[i] = warnedWait[i] = false; prevPast[i] = inLanes ? past : -999; continue; }
                 var st = StateForLocal(i);
                 float v = Mathf.Max(0, Vector3.Dot(net.Player.velocity, a.travelDir));
 
                 if (past < 0)
                 {
                     if (!warnedAhead[i] && past > -75 && st != SignalState.Green && ins) { warnedAhead[i] = ins.Warn("tl_ahead", "Traffic light ahead. Prepare to stop.", WarningPriority.Low, 15); }
-                    if (!warnedRed[i] && st == SignalState.Red && past > -40 && v > 3 && v * v / (2 * -past) > 2.4f && ins) { warnedRed[i] = ins.Warn("tl_red_stop", "The light is red. Stop before the line.", WarningPriority.High, 10); }
+                    if (!warnedRed[i] && st == SignalState.Red && past > -40 && v > 3 && v * v / (2 * -past) > 2.4f && ins) { warnedRed[i] = ins.Warn("tl_red_stop", "Stop at the red light.", WarningPriority.High, 10); }
                     if (!warnedWait[i] && st == SignalState.Red && past > -12 && v < .3f && ins) { warnedWait[i] = ins.Warn("tl_wait_green", "Wait for the green signal.", WarningPriority.Low, 30); }
                 }
 

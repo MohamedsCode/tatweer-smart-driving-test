@@ -31,6 +31,8 @@ Material:
     m_Floats:
     - _Cull: 2
     - _DetailStrength: 0
+    - _GroundAO: 0.35
+    - _NormalStrength: 0.6
     - _Reflection: 0.8
     - _Specular: 0.6
     - _Wrap: 0

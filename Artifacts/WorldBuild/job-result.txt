@@ -1,2 +1,2 @@
-OK hud-capture
-HUD/mirror/sky views captured.
+OK qa-test-cleanup
+Test objects removed, scene saved.

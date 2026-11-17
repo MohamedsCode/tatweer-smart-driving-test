@@ -1,0 +1,18 @@
+Vehicle physics test: 16 passed, 0 failed
+
+[PASS] Settles on the raycast suspension (grounded, no drift, no bounce)  (grounded=True vy=0.000 y=-0.146 (placed -0.140))
+[PASS] Non-linear acceleration: strong launch, tapering near the top (0-60 < 5 s, 0-100 6-10 s)  (0-60 3.8 s, 0-100 6.7 s)
+[PASS] Braking 100-0 km/h is firm (< 50 m)  (40.6 m in 2.9 s)
+[PASS] Coasting slows gradually (100 km/h -> 70-90 km/h after 5 s)  (83 km/h after 5 s off-throttle)
+[PASS] Top speed limited to 120 km/h  (max 120.0 km/h)
+[PASS] Low-speed wall collision (20 km/h, head-on): predictable response, no spin, settles  (hit=True impact 26 km/h, max yaw 0.32 rad/s, yaw after 3 s 0.000, speed 0.2 km/h, rebound 0.15 m)
+[PASS] Angled wall impact (40 km/h, 30 deg): predictable response, no spin, settles  (hit=True impact 40 km/h, max yaw 1.79 rad/s, yaw after 3 s 0.003, speed 0.1 km/h, rebound 0.00 m)
+[PASS] Parked vehicle, offset corner hit (30 km/h): predictable response, no spin, settles  (hit=True impact 0 km/h, max yaw 0.03 rad/s, yaw after 3 s 0.000, speed 28.9 km/h, rebound 0.00 m)
+[PASS] Side collision: sideswipe into a barrier at 50 km/h, then straighten: predictable response, no spin, settles  (hit=True impact 15 km/h, max yaw 1.14 rad/s, yaw after 3 s 0.000, speed 41.5 km/h, rebound 0.00 m)
+[PASS] Driving into a curb (25 km/h, 25 deg): rides up over it smoothly, no launch, no spin  (rise 0.14 m, max vy 0.46 m/s, max yaw 0.00, lateral now 18.0 m)
+[PASS] Braking during a turn (70 km/h, half lock, full brake): stops, no spin  (max yaw 0.74 rad/s, stopped in 2.5 s)
+[PASS] Full steering lock at 20 km/h: bounded yaw, no spin-out, recovers when released  (max yaw 1.18 rad/s (limit 2.20), max side slip 0.5 m/s, yaw after release -0.001)
+[PASS] Full steering lock at 60 km/h: bounded yaw, no spin-out, recovers when released  (max yaw 0.50 rad/s (limit 1.10), max side slip 0.6 m/s, yaw after release 0.000)
+[PASS] Full steering lock at 100 km/h: bounded yaw, no spin-out, recovers when released  (max yaw 0.31 rad/s (limit 0.78), max side slip 0.6 m/s, yaw after release 0.000)
+[PASS] Repeated collisions (5 x 30 km/h, varied angles): no torque accumulation, settles every time  (worst yaw 2.19 rad/s, settled=True; #1: yaw 2.19 -> 0.000, 15.9 km/h; #2: yaw 1.65 -> 0.000, 0.7 km/h; #3: yaw 0.73 -> 0.000, 0.0 km/h; #4: yaw 0.42 -> 0.000, 0.0 km/h; #5: yaw 1.53 -> 0.000, 0.0 km/h;)
+[PASS] Restart after a collision: car back at the start, at rest  (pos (5.00, -0.15, -95.00) speed 0.00)

@@ -1,0 +1,78 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace DesertDrive
+{
+    // Quest budget for mirrors: at most ONE mirror camera renders per frame, chosen by weighted round robin
+    // (door mirrors priority 2, interior mirror 1 -> each door mirror ~29 Hz, interior ~14 Hz at 72 fps).
+    // Mirror renders use a reduced LOD bias, no shadows, no post-processing, no MSAA, small render textures.
+    [DefaultExecutionOrder(200)]
+    public class MirrorRenderScheduler : MonoBehaviour
+    {
+        public Transform head;
+        public VehicleMirror[] mirrors;
+        public float mirrorLodBias = .4f;
+        public bool renderMirrors = true;
+
+        int slot;
+        int[] sequence;
+        float savedLodBias;
+        Camera current;
+        public int RendersThisSession { get; private set; }
+
+        void OnEnable()
+        {
+            RenderPipelineManager.beginCameraRendering += Begin;
+            RenderPipelineManager.endCameraRendering += End;
+            BuildSequence();
+        }
+
+        void OnDisable()
+        {
+            RenderPipelineManager.beginCameraRendering -= Begin;
+            RenderPipelineManager.endCameraRendering -= End;
+        }
+
+        void BuildSequence()
+        {
+            var list = new System.Collections.Generic.List<int>();
+            int maxP = 1; foreach (var m in mirrors) if (m) maxP = Mathf.Max(maxP, m.priority);
+            for (int round = 0; round < maxP; round++)
+                for (int i = 0; i < mirrors.Length; i++)
+                    if (mirrors[i] && mirrors[i].priority > round) list.Add(i);
+            sequence = list.ToArray();
+        }
+
+        void LateUpdate()
+        {
+            if (current) current.enabled = false;
+            current = null;
+            if (!renderMirrors || !head || sequence == null || sequence.Length == 0) return;
+            for (int tries = 0; tries < sequence.Length; tries++)
+            {
+                var m = mirrors[sequence[slot]];
+                slot = (slot + 1) % sequence.Length;
+                if (m && m.isActiveAndEnabled && m.Setup(head.position))
+                {
+                    current = m.Cam;
+                    current.enabled = true;
+                    RendersThisSession++;
+                    break;
+                }
+            }
+        }
+
+        void Begin(ScriptableRenderContext ctx, Camera cam)
+        {
+            if (cam != current) return;
+            savedLodBias = QualitySettings.lodBias;
+            QualitySettings.lodBias = mirrorLodBias;
+        }
+
+        void End(ScriptableRenderContext ctx, Camera cam)
+        {
+            if (cam != current) return;
+            QualitySettings.lodBias = savedLodBias;
+        }
+    }
+}

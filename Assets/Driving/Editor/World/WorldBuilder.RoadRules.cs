@@ -95,10 +95,11 @@ public static partial class WorldBuilder
                 medianStart = pts.Count > 16 ? acc[7] : float.MaxValue, medianEnd = pts.Count > 16 ? acc[pts.Count - 8] : float.MinValue,
             };
             bool outer(int n) => n < 12; bool inner(int n) => n >= 12 && n < 20;
-            if (outer(a) && outer(b)) { s.type = RoadType.PerimeterArterial; s.speedLimitKmh = 60; }
-            else if (inner(a) && inner(b)) { s.type = RoadType.UrbanCollector; s.speedLimitKmh = 50; }
-            else if (a == 20 || b == 20) { s.type = RoadType.DowntownBoulevard; s.speedLimitKmh = 40; }
-            else { s.type = RoadType.LocalDistributor; s.speedLimitKmh = 40; }
+            // Simulator speed zones (gameplay requirement: no configured limit below 60 km/h; not real Abu Dhabi values).
+            if (outer(a) && outer(b)) { s.type = RoadType.PerimeterArterial; s.speedLimitKmh = 80; }
+            else if (inner(a) && inner(b)) { s.type = RoadType.UrbanCollector; s.speedLimitKmh = 70; }
+            else if (a == 20 || b == 20) { s.type = RoadType.DowntownBoulevard; s.speedLimitKmh = 60; }
+            else { s.type = RoadType.LocalDistributor; s.speedLimitKmh = 60; }
             segs.Add(s);
             nodePos[a] = pts[0]; nodePos[b] = pts[pts.Count - 1];
         }
@@ -198,7 +199,7 @@ public static partial class WorldBuilder
         for (int i = 0; i < segs.Count; i++)
         {
             var s = segs[i];
-            if (s.type == RoadType.PerimeterArterial || s.length < 150) continue; // no at-grade crossings on the 60 km/h perimeter
+            if (s.type == RoadType.PerimeterArterial || s.length < 150) continue; // no at-grade crossings on the 80 km/h perimeter
             float ra = nodes[s.nodeA].junctionRadius, rb = nodes[s.nodeB].junctionRadius;
             var lampAlong = new List<float>();
             for (int k = 7; k < s.points.Length - 7; k += 9) lampAlong.Add(s.along[k]);
@@ -219,9 +220,9 @@ public static partial class WorldBuilder
                 type = signal ? CrossingType.MidblockSignal : CrossingType.Zebra, segment = i, along = best, center = c, roadDir = tan,
                 acrossDir = Vector3.Cross(Vector3.up, tan), halfLength = s.halfWidth, width = 4f,
                 hasMedianRefuge = best > s.medianStart && best < s.medianEnd, medianHalfWidth = s.medianHalfWidth,
-                reason = s.type == RoadType.DowntownBoulevard ? "Downtown shops and bus stop on both footways (signal-controlled, 40 km/h)"
-                       : s.type == RoadType.UrbanCollector ? "Bus stop linking neighbourhoods across the inner ring (signal-controlled, 50 km/h)"
-                       : "Residential desire line between neighbourhoods, mosque and park (zebra on a 40 km/h road with median refuge)",
+                reason = s.type == RoadType.DowntownBoulevard ? "Downtown shops and bus stop on both footways (signal-controlled, 60 km/h zone)"
+                       : s.type == RoadType.UrbanCollector ? "Bus stop linking neighbourhoods across the inner ring (signal-controlled, 70 km/h zone)"
+                       : "Residential desire line between neighbourhoods, mosque and park (zebra on a 60 km/h local road with median refuge)",
             };
             if (signal)
             {
@@ -482,7 +483,7 @@ public static partial class WorldBuilder
         mgr.AddComponent<LaneDisciplineMonitor>();
         var dash = sim.GetComponentInChildren<PatrolDashboard>(true);
         speed.dashboard = dash;
-        CockpitRuleDisplays(sim, dash, ins, lampMats);
+        // Speed limit and warnings are shown in the XR HUD (VRHud), not on the cluster.
         sim.maxSpeed = cfg.vehicleMaxSpeedKmh;
         EditorUtility.SetDirty(sim);
 
@@ -491,7 +492,7 @@ public static partial class WorldBuilder
         AssetDatabase.SaveAssets();
         EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
 
-        log.AppendLine($"Segments {segs.Count} (perimeter 60, inner ring 50, boulevards 40, local 40 km/h), nodes {nodeCount}");
+        log.AppendLine($"Segments {segs.Count} (perimeter 80, inner ring 70, boulevards 60, local 60 km/h; minimum 60 by design), nodes {nodeCount}");
         log.AppendLine($"Signalised junctions {nodes.Count(x => x.control == NodeControl.Signal)}, stop-controlled T junctions {nodes.Count(x => x.control == NodeControl.StopOnMinor)}, uncontrolled bends {nodes.Count(x => x.control == NodeControl.None)}");
         log.AppendLine($"Approaches {approaches.Count} (signal {approaches.Count(a => a.control == ApproachControl.Signal)}, stop {approaches.Count(a => a.control == ApproachControl.Stop)}); signal heads {signalHeads}; stop signs {stopSigns}; turn arrows {arrows}");
         log.AppendLine($"Crossings {crossings.Count}: junction-signal {crossings.Count(c => c.type == CrossingType.JunctionSignal)}, mid-block signal {crossings.Count(c => c.type == CrossingType.MidblockSignal)}, zebra {crossings.Count(c => c.type == CrossingType.Zebra)}; pedestrians {pedCount}; zebra warning signs {zebraSigns}");
@@ -504,11 +505,11 @@ public static partial class WorldBuilder
 @"VERIFIED (reported by Abu Dhabi Police / federal law coverage): posted speed limit is the enforced limit in Abu Dhabi (20 km/h buffer removed Aug 2018);
 drivers must give way to pedestrians at designated crossings (Dh500, 6 black points); residential limits 20-40 km/h, school zones 30 km/h.
 GUIDANCE (driver-training material, not statute): amber = stop if it is safe to do so; STOP sign = complete stop at the line, then proceed when clear.
-DESIGN ASSUMPTIONS (training scenario, not claimed as actual Abu Dhabi values): speed limits per road class (perimeter 60, inner ring 50,
-downtown boulevards 40, local distributors 40); split-phase signals (one approach at a time) with vehicle actuation and an exclusive pedestrian
+DESIGN ASSUMPTIONS (training scenario, not claimed as actual Abu Dhabi values): simplified simulator speed zones per road class, minimum 60 km/h
+(perimeter 80, inner ring 70, downtown boulevards 60, local distributors 60); split-phase signals (one approach at a time) with vehicle actuation and an exclusive pedestrian
 phase; amber 3.0/3.5/4.0 s for 40/50/60 km/h; all-red 2 s; no turn on red (unverified for the UAE, so every signalled movement waits for green);
-stop signs on minor arms of T junctions; mid-block crossings signalised on 40-50 km/h multi-lane roads and zebra only on 40 km/h local roads;
-no at-grade crossings on the 60 km/h perimeter; penalty points are educational values, not official UAE test weights.";
+stop signs on minor arms of T junctions; mid-block crossings signalised on boulevards/inner ring and zebra only on local roads;
+no at-grade crossings on the perimeter; player-aware signals (gameplay): a waiting player is served within 5 s unless pedestrians are crossing; penalty points are educational values, not official UAE test weights.";
 
     // ---------------------------------------------------------------- geometry helpers
     static void FlatStrip(MB b, Vector3 c, Vector3 fwd, Vector3 right, float halfLen, float halfWid, Color col, float y = .078f)
@@ -730,12 +731,12 @@ no at-grade crossings on the 60 km/h perimeter; penalty points are educational v
                 b.Tri(new Vector3(0, 0, -.025f), new Vector3(Mathf.Cos(a1), Mathf.Sin(a1), 0) * .41f + new Vector3(0, 0, -.025f), new Vector3(Mathf.Cos(a0), Mathf.Sin(a0), 0) * .41f + new Vector3(0, 0, -.025f), new Color(.75f, .05f, .07f), .3f);
             }
             b.Box(Vector3.zero, new Vector3(.9f, .9f, .02f), new Color(.5f, .5f, .5f), .2f, 2);
+            StrokeText(b, "STOP", new Vector3(0, .085f, -.032f), .17f, .021f, new Color(.98f, .98f, .98f), false);
         });
         var holder = new GameObject("Stop sign"); holder.transform.SetParent(parent, false); holder.transform.position = pos;
-        // English and Arabic (قف) legends, as on UAE stop signs; Arabic is pre-shaped presentation forms in visual order.
-        var en = SignText(holder.transform, pos, travel, 2.38f, "STOP", Color.white, .016f, .04f);
+        // Arabic legend as on UAE stop signs (pre-shaped presentation forms, readable to ~60 m); English legend is baked into the plate.
         var ar = SignText(holder.transform, pos, travel, 2.13f, "ﻒﻗ", Color.white, .02f, .04f);
-        LodText(holder, en, ar);
+        LodText(holder, ar);
     }
 
     static GameObject SpeedSign(Transform parent, Vector3 pos, Vector3 travel, int limit, MB f)
@@ -745,12 +746,14 @@ no at-grade crossings on the 60 km/h perimeter; penalty points are educational v
             Disc(b, new Vector3(0, 0, -.02f), .45f, new Color(.78f, .06f, .08f), 24);
             Disc(b, new Vector3(0, 0, -.025f), .355f, new Color(.97f, .97f, .97f), 24);
             Disc(b, new Vector3(0, 0, .0f), .45f, new Color(.5f, .5f, .5f), 12, true); // rear face
+            // Legend baked into the plate geometry (always visible at any distance, no extra draw calls):
+            // Western digits with Arabic-Indic digits underneath, as on UAE speed-limit signs.
+            string digits = limit.ToString();
+            float h = digits.Length > 2 ? .24f : .29f;
+            StrokeText(b, digits, new Vector3(0, .07f, -.032f), h, h * .115f, new Color(.04f, .04f, .04f), false);
+            StrokeText(b, digits, new Vector3(0, -.205f, -.032f), .1f, .0125f, new Color(.04f, .04f, .04f), true);
         });
         var holder = new GameObject($"Speed limit {limit}"); holder.transform.SetParent(parent, false); holder.transform.position = pos;
-        var en = SignText(holder.transform, pos, travel, 2.55f, limit.ToString(), new Color(.05f, .05f, .05f), .021f, .04f);
-        string arabic = new string(limit.ToString().Select(ch => (char)('٠' + (ch - '0'))).ToArray());
-        var ar = SignText(holder.transform, pos, travel, 2.3f, arabic, new Color(.05f, .05f, .05f), .011f, .04f);
-        LodText(holder, en, ar);
         return holder;
     }
 
@@ -769,7 +772,7 @@ no at-grade crossings on the 60 km/h perimeter; penalty points are educational v
     }
 
     // Low-poly pedestrian bodies: Emirati kandura, abaya, casual and work clothing; shared meshes.
-    class PedMesh { public Mesh body, leg, arm; }
+    class PedMesh { public Mesh body, leg, arm, skirt; }
     static List<PedMesh> PedestrianMeshes(Material mat)
     {
         var styles = new[]
@@ -785,14 +788,23 @@ no at-grade crossings on the 60 km/h perimeter; penalty points are educational v
         foreach (var (top, legs, skin, hair, robe) in styles)
         {
             var b = new MB();
-            b.Box(new Vector3(0, robe ? 1.0f : 1.22f, 0), new Vector3(.42f, robe ? .95f : .52f, .25f), top, .1f, 63);
-            if (robe) b.Cyl(new Vector3(0, .1f, 0), .55f, .27f, .22f, 8, top, .1f, false);
+            // Robed styles: upper robe only (hip to shoulder); the skirt is a separate cloth mesh with GPU sway.
+            b.Box(new Vector3(0, robe ? 1.215f : 1.22f, 0), new Vector3(.42f, robe ? .53f : .52f, .25f), top, .1f, 63);
             b.Blob(new Vector3(0, 1.62f, 0), new Vector3(.11f, .13f, .12f), 8, 5, skin, skin, new WorldBuilder.Rng(3), 0);
             b.Dome(new Vector3(0, 1.66f, 0), .125f, robe ? 1.1f : .7f, 8, 3, hair);
-            var leg = new MB(); leg.Box(new Vector3(0, -.42f, 0), new Vector3(.14f, .84f, .16f), legs, .05f, 63);
-            leg.Box(new Vector3(0, -.86f, .04f), new Vector3(.13f, .07f, .26f), new Color(.1f, .08f, .07f), .1f, 63);
+            var leg = new MB();
+            if (robe)
+            {   // feet and sandals only: the robe reaches the ankles, so there is no shin geometry to poke through it
+                leg.Box(new Vector3(0, -.80f, .01f), new Vector3(.075f, .08f, .08f), skin, .05f, 63);
+                leg.Box(new Vector3(0, -.865f, .045f), new Vector3(.11f, .05f, .25f), new Color(.32f, .22f, .14f), .15f, 63);
+            }
+            else
+            {
+                leg.Box(new Vector3(0, -.42f, 0), new Vector3(.14f, .84f, .16f), legs, .05f, 63);
+                leg.Box(new Vector3(0, -.86f, .04f), new Vector3(.13f, .07f, .26f), new Color(.1f, .08f, .07f), .1f, 63);
+            }
             var arm = new MB(); arm.Box(new Vector3(0, -.3f, 0), new Vector3(.1f, .6f, .11f), robe ? top : skin, .05f, 63);
-            list.Add(new PedMesh { body = SaveMesh(b, "Pedestrian body"), leg = SaveMesh(leg, "Pedestrian leg"), arm = SaveMesh(arm, "Pedestrian arm") });
+            list.Add(new PedMesh { body = SaveMesh(b, "Pedestrian body"), leg = SaveMesh(leg, "Pedestrian leg"), arm = SaveMesh(arm, "Pedestrian arm"), skirt = robe ? RobeSkirt(top) : null });
         }
         return list;
     }
@@ -808,9 +820,16 @@ no at-grade crossings on the 60 km/h perimeter; penalty points are educational v
             var mr = t.gameObject.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.Off;
             return t;
         }
-        Part("Body", pm.body, Vector3.zero);
+        var bodyT = Part("Body", pm.body, Vector3.zero);
         var agent = go.AddComponent<PedestrianAgent>();
+        agent.body = bodyT;
         agent.legL = Part("Leg L", pm.leg, new Vector3(-.1f, .9f, 0)); agent.legR = Part("Leg R", pm.leg, new Vector3(.1f, .9f, 0));
+        if (pm.skirt)
+        {
+            var sk = Part("Robe skirt", pm.skirt, Vector3.zero);
+            var mr = sk.GetComponent<MeshRenderer>(); mr.sharedMaterial = ClothMaterial(); mr.shadowCastingMode = ShadowCastingMode.On;
+            agent.skirt = mr; agent.legSwingDeg = 20f; agent.stride = 7.6f;
+        }
         agent.armL = Part("Arm L", pm.arm, new Vector3(-.27f, 1.45f, 0)); agent.armR = Part("Arm R", pm.arm, new Vector3(.27f, 1.45f, 0));
         return agent;
     }

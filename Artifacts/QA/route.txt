@@ -1,0 +1,7 @@
+Five-instruction route built from the real network:
+1. Turn right at the junction [Turn] node 20 approach -1 crossing -1 exit seg 21 route segs 24,21 resume (5, 0, -95)
+2. Stop at the red light [StopAtRedLight] node 12 approach 11 crossing -1 exit seg -1 route segs 21,4 resume (38, 0, -8)
+3. Give way at the crossing [YieldAtCrossing] node -1 approach -1 crossing 32 exit seg -1 route segs 4 resume (239, 0, -6)
+4. Stop sign, then turn left [StopSignTurn] node 0 approach 0 crossing -1 exit seg 0 route segs 4,0 resume (340, 0, -6)
+5. Stop at the destination [ReachDestination] node -1 approach -1 crossing -1 exit seg -1 route segs 0 resume (438, 0, 30)
+Destination (434.9, 0.0, 119.1) (outer lane, 118 m north of the stop-sign junction).

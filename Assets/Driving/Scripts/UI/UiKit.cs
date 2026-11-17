@@ -1,0 +1,176 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace DesertDrive
+{
+    // Shared look for every XR overlay and menu: one palette, one font, one panel style.
+    // Overlay materials draw after the scene with depth testing off (always readable, never z-fights with the cockpit);
+    // all overlay content sits beyond the windscreen so its stereo depth stays plausible.
+    public static class UiKit
+    {
+        public static readonly Color Panel = new Color(.045f, .07f, .11f, .86f);
+        public static readonly Color PanelEdge = new Color(1f, 1f, 1f, .10f);
+        public static readonly Color Text = new Color(.95f, .96f, .98f, 1f);
+        public static readonly Color TextDim = new Color(.70f, .75f, .82f, 1f);
+        public static readonly Color Accent = new Color(.85f, .70f, .42f, 1f);     // desert sand
+        public static readonly Color Button = new Color(.13f, .17f, .24f, .95f);
+        public static readonly Color ButtonHot = new Color(.85f, .70f, .42f, 1f);
+        public static readonly Color High = new Color(1f, .36f, .31f, 1f);
+        public static readonly Color Medium = new Color(1f, .70f, .24f, 1f);
+        public static readonly Color Low = new Color(.36f, .78f, .96f, 1f);
+        public static readonly Color Success = new Color(.30f, .84f, .52f, 1f);
+
+        public const int UiLayer = 5;           // built-in "UI" layer; excluded from mirror cameras
+        static Material panelMat, textMat;
+        public static Material PanelMaterial
+        {
+            get
+            {
+                if (!panelMat) panelMat = Resources.Load<Material>("UI/UIOverlayPanel");
+                return panelMat;
+            }
+        }
+        public static Material TextMaterial
+        {
+            get
+            {
+                if (!textMat) textMat = Resources.Load<Material>("UI/UIOverlayText");
+                return textMat;
+            }
+        }
+        static TMP_FontAsset font;
+        public static TMP_FontAsset Font
+        {
+            get
+            {
+                if (!font) font = Resources.Load<TMP_FontAsset>("UI/UIFont");
+                if (!font) font = TMP_Settings.defaultFontAsset;
+                return font;
+            }
+        }
+
+        static readonly Dictionary<string, Mesh> meshCache = new Dictionary<string, Mesh>();
+
+        // Rounded rectangle (centre origin, XY plane, facing -Z) with a soft 1-vertex-ring edge for anti-aliasing.
+        public static Mesh RoundedRect(float w, float h, float r, int seg = 6)
+        {
+            string key = $"rr{w:0.###}_{h:0.###}_{r:0.###}_{seg}";
+            if (meshCache.TryGetValue(key, out var cached) && cached) return cached;
+            var outline = new List<Vector2>();
+            r = Mathf.Min(r, Mathf.Min(w, h) * .5f);
+            Vector2[] centres = { new Vector2(w / 2 - r, h / 2 - r), new Vector2(-w / 2 + r, h / 2 - r), new Vector2(-w / 2 + r, -h / 2 + r), new Vector2(w / 2 - r, -h / 2 + r) };
+            for (int c = 0; c < 4; c++)
+                for (int i = 0; i <= seg; i++)
+                {
+                    float a = (c * 90 + i * 90f / seg) * Mathf.Deg2Rad;
+                    outline.Add(centres[c] + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r);
+                }
+            return Fan(key, outline, Mathf.Min(w, h) * .012f);
+        }
+
+        public static Mesh Disc(float radius, int seg = 48)
+        {
+            string key = $"disc{radius:0.####}_{seg}";
+            if (meshCache.TryGetValue(key, out var cached) && cached) return cached;
+            var outline = new List<Vector2>();
+            for (int i = 0; i < seg; i++) { float a = i * Mathf.PI * 2 / seg; outline.Add(new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius); }
+            return Fan(key, outline, radius * .03f);
+        }
+
+        public static Mesh Ring(float inner, float outer, int seg = 64)
+        {
+            string key = $"ring{inner:0.####}_{outer:0.####}_{seg}";
+            if (meshCache.TryGetValue(key, out var cached) && cached) return cached;
+            var v = new List<Vector3>(); var col = new List<Color>(); var t = new List<int>();
+            float f = (outer - inner) * .08f;
+            float[] radii = { inner - f, inner + f, outer - f, outer + f };
+            float[] alpha = { 0, 1, 1, 0 };
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = i * Mathf.PI * 2 / seg;
+                var d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0);
+                for (int k = 0; k < 4; k++) { v.Add(d * radii[k]); col.Add(new Color(1, 1, 1, alpha[k])); }
+                if (i == seg) continue;
+                for (int k = 0; k < 3; k++)
+                {
+                    int a0 = i * 4 + k, b0 = (i + 1) * 4 + k;
+                    t.AddRange(new[] { a0, b0, a0 + 1, a0 + 1, b0, b0 + 1 });
+                }
+            }
+            var m = new Mesh { name = key }; m.SetVertices(v); m.SetColors(col); m.SetTriangles(t, 0); m.RecalculateBounds();
+            meshCache[key] = m;
+            return m;
+        }
+
+        static Mesh Fan(string key, List<Vector2> outline, float feather)
+        {
+            var v = new List<Vector3> { Vector3.zero }; var col = new List<Color> { Color.white }; var t = new List<int>();
+            int n = outline.Count;
+            Vector2 centroid = Vector2.zero; foreach (var p in outline) centroid += p; centroid /= n;
+            foreach (var p in outline) { v.Add(p); col.Add(Color.white); }
+            foreach (var p in outline) { Vector2 d = (p - centroid).normalized; v.Add(p + d * feather); col.Add(new Color(1, 1, 1, 0)); }
+            for (int i = 0; i < n; i++)
+            {
+                int a = 1 + i, b = 1 + (i + 1) % n;
+                t.AddRange(new[] { 0, b, a });
+                int oa = 1 + n + i, ob = 1 + n + (i + 1) % n;
+                t.AddRange(new[] { a, b, ob, a, ob, oa });
+            }
+            var m = new Mesh { name = key }; m.SetVertices(v); m.SetColors(col); m.SetTriangles(t, 0); m.RecalculateBounds();
+            meshCache[key] = m;
+            return m;
+        }
+
+        public static MeshRenderer Shape(Transform parent, string name, Mesh mesh, Color color, Vector3 localPos, int order)
+        {
+            var go = new GameObject(name) { layer = UiLayer };
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = PanelMaterial;
+            mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            mr.lightProbeUsage = LightProbeUsage.Off; mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            mr.sortingOrder = order;
+            SetColor(mr, color);
+            return mr;
+        }
+
+        static MaterialPropertyBlock block;
+        public static void SetColor(Renderer r, Color c)
+        {
+            if (block == null) block = new MaterialPropertyBlock();
+            r.GetPropertyBlock(block);
+            block.SetColor("_Color", c);
+            r.SetPropertyBlock(block);
+        }
+
+        // World-space text: 'height' is the cap-to-baseline line height in metres.
+        public static TextMeshPro Label(Transform parent, string name, string text, float height, Color color, Vector3 localPos, float width, TextAlignmentOptions align = TextAlignmentOptions.Center, FontStyles style = FontStyles.Normal, int order = 10)
+        {
+            var go = new GameObject(name) { layer = UiLayer };
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            var t = go.AddComponent<TextMeshPro>();
+            t.font = Font;
+            if (TextMaterial) t.fontSharedMaterial = TextMaterial;
+            t.text = text;
+            t.fontSize = height * 10f / .72f;   // TMP 3D: font size 10 -> ~1 m line; cap height ~0.72 of that
+            t.color = color;
+            t.alignment = align;
+            t.fontStyle = style;
+            t.enableWordWrapping = true;
+            t.overflowMode = TextOverflowModes.Overflow;
+            t.rectTransform.sizeDelta = new Vector2(width, height * 3f);
+            t.sortingOrder = order;
+            var mr = go.GetComponent<MeshRenderer>();
+            mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            mr.lightProbeUsage = LightProbeUsage.Off; mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            return t;
+        }
+
+        public static Color WithAlpha(Color c, float a) { c.a *= a; return c; }
+    }
+}

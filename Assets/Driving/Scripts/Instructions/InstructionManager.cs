@@ -1,0 +1,373 @@
+using System.Collections.Generic;
+using System.Text;
+using DesertDrive.RoadRules;
+using UnityEngine;
+
+namespace DesertDrive
+{
+    // Runs the five scored instructions sequentially. Each instruction is Pending until it resolves once to
+    // Successful (1 point) or Failed (0 points); the session passes with >= passThreshold successes.
+    // Ordinary rule warnings stay separate: only the violation categories an instruction explicitly checks
+    // (red light for the signal stop, stop sign for the stop-sign turn, yielding for the crossing) affect it.
+    [DefaultExecutionOrder(-30)]
+    public class InstructionManager : MonoBehaviour
+    {
+        public static InstructionManager Instance { get; private set; }
+        public InstructionRoute route;
+        public DrivingSimulator simulator;
+        public AudioSource voice;
+        public GameObject destinationMarker;
+        public float offRouteSeconds = 2.5f;
+        public float betweenSteps = 2.2f;
+
+        public int Current { get; private set; } = -1;
+        public InstructionResult[] Results { get; private set; } = new InstructionResult[0];
+        public string[] Reasons { get; private set; } = new string[0];
+        public int Repositions { get; private set; }
+        public bool Finished { get; private set; }
+
+        enum Phase { Idle, Intro, Active, Between, Done }
+        Phase phase = Phase.Idle;
+        float phaseUntil, stepStart, offRouteTime;
+        RoadNetwork net;
+        readonly List<ViolationRecord> stepViolations = new List<ViolationRecord>();
+
+        // per-step tracking
+        bool enteredJunction, stoppedAtLine, sawRed, crossingArmed, crossingPassed;
+        float prevPast = -999;
+        float startDistance;
+
+        void Awake()
+        {
+            Instance = this;
+            if (!simulator) simulator = FindFirstObjectByType<DrivingSimulator>();
+            if (!voice) { voice = gameObject.AddComponent<AudioSource>(); voice.playOnAwake = false; voice.spatialBlend = 0; }
+            int n = route ? route.steps.Length : 0;
+            Results = new InstructionResult[n]; Reasons = new string[n];
+        }
+
+        void Start()
+        {
+            net = RoadNetwork.Instance;
+            if (DrivingViolationManager.Instance) DrivingViolationManager.Instance.Recorded += r => { if (phase == Phase.Active) stepViolations.Add(r); };
+            ShowMarker(false);
+        }
+
+        public void ResetAll()
+        {
+            CleanupStep();
+            int n = route ? route.steps.Length : 0;
+            Results = new InstructionResult[n]; Reasons = new string[n];
+            Current = -1; Repositions = 0; Finished = false; phase = Phase.Idle;
+            stepViolations.Clear();
+            if (voice) voice.Stop();
+            ShowMarker(false);
+        }
+
+        public void Begin()
+        {
+            ResetAll();
+            if (!route || route.steps.Length == 0) return;
+            phase = Phase.Intro;
+            float len = Play(route.introVoiceId);
+            if (VRHud.Instance) VRHud.Instance.ShowWarning(route.introText, HudTone.Info, Mathf.Max(4f, len));
+            phaseUntil = Time.time + Mathf.Max(3.5f, len + .4f);
+        }
+
+        float Play(string id)
+        {
+            var clip = Resources.Load<AudioClip>("Voice/Instructions/" + id);
+            if (!clip || !voice) return 0;
+            if (simulator && simulator.voice) simulator.voice.Stop();
+            voice.Stop(); voice.clip = clip; voice.Play();
+            return clip.length;
+        }
+
+        public bool Speaking => voice && voice.isPlaying;
+
+        void Activate(int i)
+        {
+            Current = i; phase = Phase.Active;
+            var s = route.steps[i];
+            stepStart = Time.time; offRouteTime = 0;
+            enteredJunction = stoppedAtLine = sawRed = crossingArmed = crossingPassed = false;
+            prevPast = -999;
+            stepViolations.Clear();
+            startDistance = TargetDistance(s);
+            Play(s.voiceId);
+            PushProgress();
+            if (VRHud.Instance) VRHud.Instance.ShowWarning(s.prompt, HudTone.Info, 5f);
+            switch (s.kind)
+            {
+                case InstructionKind.StopAtRedLight:
+                    var co = CoordinatorFor(s.approach);
+                    if (co) co.ScriptRedForPlayer(s.approach);
+                    break;
+                case InstructionKind.ReachDestination:
+                    ShowMarker(true, s.destination);
+                    break;
+            }
+        }
+
+        void CleanupStep()
+        {
+            if (Current >= 0 && route && Current < route.steps.Length)
+            {
+                var s = route.steps[Current];
+                if (s.kind == InstructionKind.StopAtRedLight) { var co = CoordinatorFor(s.approach); if (co) co.ClearScriptedRed(); }
+                if (s.kind == InstructionKind.YieldAtCrossing) { var pc = CrossingFor(s.crossing); if (pc) pc.EndScript(); }
+            }
+            ShowMarker(false);
+        }
+
+        void Resolve(bool success, string reason)
+        {
+            if (phase != Phase.Active || Results[Current] != InstructionResult.Pending) return;
+            var s = route.steps[Current];
+            Results[Current] = success ? InstructionResult.Successful : InstructionResult.Failed;
+            Reasons[Current] = reason;
+            CleanupStep();
+            Play(success ? "instr_success" : "instr_fail");
+            if (VRHud.Instance) VRHud.Instance.ShowWarning((success ? "Instruction complete: " : "Instruction failed: ") + reason, success ? HudTone.Success : HudTone.Medium, 3.5f);
+            PushProgress();
+            Debug.Log($"[Instructions] {Current + 1}. {s.title}: {(success ? "SUCCESS" : "FAILED")} - {reason}");
+            phase = Phase.Between;
+            phaseUntil = Time.time + betweenSteps;
+        }
+
+        void Update()
+        {
+            if (!route || !simulator || phase == Phase.Idle || phase == Phase.Done) return;
+            if (simulator.State != SessionState.Driving) return;
+            if (!net) net = RoadNetwork.Instance;
+            switch (phase)
+            {
+                case Phase.Intro:
+                    if (Time.time >= phaseUntil) Activate(0);
+                    break;
+                case Phase.Between:
+                    if (Time.time < phaseUntil || Speaking) break;
+                    if (Current + 1 < route.steps.Length)
+                    {
+                        // A failed step may have left the car off the route; the next step must stay completable.
+                        if (!OnRouteFor(route.steps[Current + 1])) Reposition(route.steps[Current + 1]);
+                        Activate(Current + 1);
+                    }
+                    else Finish();
+                    break;
+                case Phase.Active:
+                    Evaluate(route.steps[Current]);
+                    if (phase == Phase.Active) GuardRoute(route.steps[Current]);
+                    break;
+            }
+        }
+
+        // ------------------------------------------------------------------ evaluation
+        void Evaluate(InstructionStep s)
+        {
+            var P = net.Player;
+            if (Time.time - stepStart > s.timeLimit) { Resolve(false, "the instruction was not completed in time."); return; }
+            switch (s.kind)
+            {
+                case InstructionKind.Turn:
+                {
+                    var node = net.data.nodes[s.node];
+                    float d = Flat(P.position - node.position).magnitude;
+                    if (d < node.junctionRadius) enteredJunction = true;
+                    if (enteredJunction && d > node.junctionRadius + 3)
+                    {
+                        var loc = net.PlayerLocation;
+                        bool away = Vector3.Dot(P.velocity, Flat(P.position - node.position)) > 0;
+                        if (loc.valid && loc.segment == s.exitSegment && away) Resolve(true, s.successText);
+                        else Resolve(false, s.failText);
+                    }
+                    break;
+                }
+                case InstructionKind.StopAtRedLight:
+                {
+                    var a = net.data.approaches[s.approach];
+                    var co = CoordinatorFor(s.approach);
+                    RoadNetwork.ApproachFrame(a, P.front, out float past, out _);
+                    bool inLanes = net.PlayerInApproachLanes(a, 2f);
+                    var st = co ? co.StateForApproach(s.approach) : SignalState.Green;
+                    if (inLanes && past < 0 && past > -40 && st != SignalState.Green) sawRed = true;
+                    if (inLanes && past < .5f && past > -25 && P.speedKmh < 1.5f && st == SignalState.Red) stoppedAtLine = true;
+                    if (inLanes && prevPast > -900 && prevPast < 0 && past >= 0)
+                    {
+                        if (st == SignalState.Red) Resolve(false, "the car crossed the stop line on red.");
+                        else if (stoppedAtLine) Resolve(true, s.successText);
+                        else if (!sawRed) Resolve(true, "the light was green; you proceeded safely.");
+                        else Resolve(false, "the car did not stop completely at the red light.");
+                    }
+                    prevPast = inLanes ? past : -999;
+                    break;
+                }
+                case InstructionKind.YieldAtCrossing:
+                {
+                    var c = net.data.crossings[s.crossing];
+                    var pc = CrossingFor(s.crossing);
+                    Vector3 rel = Flat(P.front - c.center);
+                    float along = Vector3.Dot(rel, c.roadDir);
+                    float lat = Vector3.Dot(rel, c.acrossDir);
+                    bool onRoad = Mathf.Abs(lat) < c.halfLength + 2;
+                    float toward = Vector3.Dot(P.velocity, -Mathf.Sign(along) * c.roadDir);
+                    float gap = Mathf.Abs(along) - c.width * .5f;
+                    // Arm the scripted pedestrian when the car is a few seconds away.
+                    if (!crossingArmed && onRoad && gap > 0 && gap < Mathf.Max(28f, P.speedMs * 3.2f) && toward > .5f && pc)
+                    {
+                        crossingArmed = true;
+                        pc.ScriptCrossingFor(P.front, Mathf.Sign(lat));
+                        if (InstructorWarningManager.Instance) InstructorWarningManager.Instance.Warn("ped_ahead", "Pedestrian crossing ahead.", WarningPriority.Low, 20);
+                    }
+                    foreach (var v in stepViolations)
+                        if (v.category == ViolationCategory.FailToYield || v.category == ViolationCategory.PedestrianContact) { Resolve(false, "you did not give way to the pedestrian."); return; }
+                    if (crossingArmed && onRoad && gap > 6 && Vector3.Dot(Flat(P.front - c.center), Flat(P.forward)) > 0) crossingPassed = true;
+                    if (crossingPassed) Resolve(true, s.successText);
+                    break;
+                }
+                case InstructionKind.StopSignTurn:
+                {
+                    var a = net.data.approaches[s.approach];
+                    RoadNetwork.ApproachFrame(a, P.front, out float past, out _);
+                    if (net.PlayerInApproachLanes(a, 2f) && past < .6f && past > -14 && P.speedKmh <= 1.0f) stoppedAtLine = true;
+                    foreach (var v in stepViolations)
+                        if (v.category == ViolationCategory.StopSign) { Resolve(false, "you did not come to a complete stop at the stop sign."); return; }
+                    var node = net.data.nodes[s.node];
+                    float d = Flat(P.position - node.position).magnitude;
+                    if (d < node.junctionRadius) enteredJunction = true;
+                    if (enteredJunction && d > node.junctionRadius + 3)
+                    {
+                        var loc = net.PlayerLocation;
+                        bool away = Vector3.Dot(P.velocity, Flat(P.position - node.position)) > 0;
+                        if (!stoppedAtLine) Resolve(false, "you did not stop at the stop sign.");
+                        else if (loc.valid && loc.segment == s.exitSegment && away) Resolve(true, s.successText);
+                        else Resolve(false, s.failText);
+                    }
+                    break;
+                }
+                case InstructionKind.ReachDestination:
+                {
+                    Vector3 toDest = Flat(s.destination - P.position);
+                    if (toDest.magnitude < s.destinationRadius && P.speedKmh < 1.0f) { Resolve(true, s.successText); break; }
+                    // Passed it: the destination is well behind the car.
+                    if (toDest.magnitude > s.destinationRadius + 25 && Vector3.Dot(toDest, P.forward) < 0 && TargetDistance(s) > 20)
+                        Resolve(false, s.failText);
+                    break;
+                }
+            }
+        }
+
+        // Off-route recovery: outside junctions, on a segment that is not part of this instruction for a while.
+        void GuardRoute(InstructionStep s)
+        {
+            if (OnRouteFor(s)) { offRouteTime = 0; return; }
+            offRouteTime += Time.deltaTime;
+            if (offRouteTime < offRouteSeconds) return;
+            offRouteTime = 0;
+            if (s.kind == InstructionKind.Turn || s.kind == InstructionKind.StopSignTurn)
+            {
+                // Took a different exit: this is the instruction's own failure condition.
+                if (enteredJunction) { Resolve(false, s.failText); return; }
+            }
+            Reposition(s);
+        }
+
+        bool OnRouteFor(InstructionStep s)
+        {
+            var loc = net.PlayerLocation;
+            if (!loc.valid) return false;
+            if (loc.inJunction) return true;
+            if (s.routeSegments == null || s.routeSegments.Length == 0) return true;
+            foreach (int seg in s.routeSegments) if (seg == loc.segment) return true;
+            return false;
+        }
+
+        void Reposition(InstructionStep s)
+        {
+            Repositions++;
+            if (simulator && simulator.Car) simulator.Car.ResetTo(s.resumePosition, Quaternion.LookRotation(Flat(s.resumeForward).normalized, Vector3.up));
+            if (simulator && simulator.Car) simulator.Car.handbrake = false;
+            Play("instr_reroute");
+            if (VRHud.Instance) VRHud.Instance.ShowWarning("Back on route. Continue with the current instruction.", HudTone.Low, 3.5f);
+            prevPast = -999; enteredJunction = false;
+        }
+
+        float TargetDistance(InstructionStep s)
+        {
+            if (!net) return 0;
+            Vector3 t = s.kind == InstructionKind.ReachDestination ? s.destination
+                : s.kind == InstructionKind.YieldAtCrossing ? net.data.crossings[s.crossing].center
+                : s.node >= 0 ? net.data.nodes[s.node].position
+                : s.approach >= 0 ? net.data.approaches[s.approach].stopPoint : net.Player.position;
+            return Flat(t - net.Player.position).magnitude;
+        }
+
+        void Finish()
+        {
+            phase = Phase.Done; Finished = true; Current = -1;
+            int ok = 0, failed = 0;
+            foreach (var r in Results) { if (r == InstructionResult.Successful) ok++; else failed++; }
+            bool passed = ok >= route.passThreshold;
+            PushProgress();
+            Play(passed ? "results_pass" : "results_fail");
+            if (simulator) simulator.FinishSession(Summary(ok, failed, passed), passed);
+        }
+
+        public string Summary(int ok, int failed, bool passed)
+        {
+            var sb = new StringBuilder();
+            sb.Append($"<b>{ok} of {route.steps.Length}</b> instructions successful  ·  {failed} failed  ·  pass mark {route.passThreshold}\n\n");
+            for (int i = 0; i < route.steps.Length; i++)
+            {
+                bool good = Results[i] == InstructionResult.Successful;
+                sb.Append(good ? "<color=#4DD685>✔</color>  " : "<color=#FF5C4F>✘</color>  ");
+                sb.Append($"<b>{i + 1}. {route.steps[i].title}</b>  <color=#B3BFD1>{Reasons[i]}</color>\n");
+            }
+            sb.Append("\n");
+            sb.Append(passed ? "Well done: safe, controlled driving." : "Review the failed instructions and try again.");
+            string rules = DrivingSimulator.ReportProvider != null ? DrivingSimulator.ReportProvider() : "";
+            if (!string.IsNullOrEmpty(rules)) sb.Append("\n<size=80%><color=#B3BFD1>" + rules.Replace("\n", "  ") + "</color></size>");
+            return sb.ToString();
+        }
+
+        void PushProgress()
+        {
+            if (!VRHud.Instance || !route) return;
+            var states = new int[route.steps.Length];
+            for (int i = 0; i < states.Length; i++) states[i] = Results[i] == InstructionResult.Successful ? 1 : Results[i] == InstructionResult.Failed ? 2 : 0;
+            int cur = phase == Phase.Done || Finished ? -1 : Mathf.Max(0, Current);
+            string obj = cur >= 0 && Current >= 0 ? route.steps[Current].prompt : "";
+            VRHud.Instance.SetProgress(cur, route.steps.Length, obj, states);
+        }
+
+        void ShowMarker(bool on, Vector3 at = default)
+        {
+            if (!destinationMarker) return;
+            destinationMarker.SetActive(on);
+            if (on) destinationMarker.transform.position = new Vector3(at.x, destinationMarker.transform.position.y, at.z);
+        }
+
+        // ------------------------------------------------------------------ lookups
+        readonly Dictionary<int, IntersectionSignalCoordinator> coordCache = new Dictionary<int, IntersectionSignalCoordinator>();
+        IntersectionSignalCoordinator CoordinatorFor(int approach)
+        {
+            if (coordCache.TryGetValue(approach, out var c) && c) return c;
+            foreach (var co in FindObjectsByType<IntersectionSignalCoordinator>(FindObjectsSortMode.None))
+                foreach (int a in co.approaches) if (a == approach) { coordCache[approach] = co; return co; }
+            return null;
+        }
+
+        PedestrianCrossingController CrossingFor(int crossing)
+        {
+            foreach (var pc in FindObjectsByType<PedestrianCrossingController>(FindObjectsSortMode.None)) if (pc.crossing == crossing) return pc;
+            return null;
+        }
+
+        static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
+
+        // ---- self-test hooks
+        public void TestResolve(bool success) { if (phase == Phase.Active) Resolve(success, success ? "test pass" : "test fail"); }
+        public void TestSkipWaits() { phaseUntil = 0; if (voice) voice.Stop(); }
+        public string PhaseName => phase.ToString();
+    }
+}
