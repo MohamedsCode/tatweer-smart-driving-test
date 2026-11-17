@@ -68446,7 +68446,7 @@ TextMesh:
 
     <  RESIDENCES'
   m_OffsetZ: 0
-  m_CharacterSize: 0.28
+  m_CharacterSize: 0.12
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 0
@@ -207610,7 +207610,7 @@ TextMesh:
 
     CITY CENTRE'
   m_OffsetZ: 0
-  m_CharacterSize: 0.28
+  m_CharacterSize: 0.12
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 0

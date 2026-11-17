@@ -240,6 +240,8 @@ public static partial class WorldBuilder
                 m.SetColor("_BaseColor", new Color(.02f, .30f, .17f)); m.SetFloat("_Smoothness", .35f);
                 EditorUtility.SetDirty(m);
             }
+            // Legacy lettering was ~2x wider than the 6 m panel; fit it inside the border.
+            foreach (var tm in t.GetComponentsInChildren<TextMesh>(true)) { tm.characterSize = .12f; EditorUtility.SetDirty(tm); }
             Vector3 size = t.lossyScale, c = t.position;
             Vector3 right = t.right, fwd = t.forward;
             float bottom = c.y - size.y / 2;
