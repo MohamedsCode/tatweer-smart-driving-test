@@ -15,12 +15,13 @@ public static partial class WorldBuilder
             {
                 PlayModePump.Active = false;
                 PlayerSettings.runInBackground = false;
-                foreach (var n in new[] { "QA physics test", "QA session test", "QA signal test", "Road rules self-test", "QA voice test", "QA controls test", "QA brake probe" }) { var t = GameObject.Find(n); if (t) Object.DestroyImmediate(t); }
+                foreach (var n in new[] { "QA physics test", "QA session test", "QA signal test", "Road rules self-test", "QA voice test", "QA controls test", "QA brake probe", "QA immersion test" }) { var t = GameObject.Find(n); if (t) Object.DestroyImmediate(t); }
                 SaveSceneNow();
                 return "Test objects removed, scene saved.";
             }
             case "qa-physics-world": return QaPhysicsWorld();
             case "qa-controls-test-start": return StartTest<DesertDrive.ControlsTutorialTest>("QA controls test", "Artifacts/QA/controls-test.txt");
+            case "qa-immersion-test-start": return StartTest<DesertDrive.ImmersionTest>("QA immersion test", "Artifacts/QA/immersion-test.txt");
             case "qa-brake-probe": return StartTest<DesertDrive.BrakeProbe>("QA brake probe", "Artifacts/QA/brake-probe.txt");
             case "qa-voice-test-start": return StartTest<DesertDrive.VoicePlaybackTest>("QA voice test", "Artifacts/QA/voice-playback.txt");
             case "qa-session-test-start": return StartTest<DesertDrive.SessionFlowTest>("QA session test", "Artifacts/QA/session-test.txt");

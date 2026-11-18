@@ -46,9 +46,12 @@ namespace DesertDrive
         bool running, paused;
         float blink, steer, lastCollision = -10, recenterHold, lastRecoveryPrompt = -99, gearHold;
         bool gripBefore, throttleArmed;
+        float wheelReleasedAt = -99;
         public const float StickDeadzone = .12f;
         public SteeringMode Steering { get; private set; } = SteeringMode.Thumbstick;
         public bool TutorialDone { get; set; }
+        public float SteerValue => steer;                 // current steering (-1..1) before the driving gate
+        public float? PhysicalSteer { get; set; }         // set by SteeringWheelGrab while the wheel is held
         Quaternion neutral;
         Vector3 start; Quaternion startRotation;
         Vector3 eyeLocal, seatOffset;
@@ -72,7 +75,9 @@ namespace DesertDrive
         void Start()
         {
             SetDeviceTrackingOrigin();
-            EnterWelcome();
+            // Branded intro first (skippable), then the welcome menu.
+            if (IntroSequence.Instance && IntroSequence.Instance.playOnStart) { ResetSession(); IntroSequence.Instance.Play(EnterWelcome); }
+            else EnterWelcome();
         }
 
         // ------------------------------------------------------------------ session flow
@@ -155,7 +160,16 @@ namespace DesertDrive
             Car.handbrake = true;     // brakes the car smoothly to a stop and holds it
             PlayerPrefs.SetInt("LastScore", score); PlayerPrefs.Save();
             if (VRHud.Instance) VRHud.Instance.SetDrivingOverlayVisible(false);
-            if (VRMenu.Instance) VRMenu.Instance.ShowResults(summary, passed);
+            StartCoroutine(ShowResultsWhenStopped(summary, passed));
+        }
+
+        // Bring the car to a safe stop first, then present the assessment card.
+        System.Collections.IEnumerator ShowResultsWhenStopped(string summary, bool passed)
+        {
+            float t0 = Time.time;
+            while (Car.SpeedKmh > .5f && Time.time - t0 < 4f) yield return null;
+            yield return new WaitForSeconds(.4f);
+            if (State == SessionState.Results && VRMenu.Instance) VRMenu.Instance.ShowResults(summary, passed);
         }
 
         void ResetSession()
@@ -299,9 +313,15 @@ namespace DesertDrive
             target = Mathf.Clamp(target, -1, 1);
             // Speed-sensitive response: quick at parking speeds, calmer at speed; always returns to centre when released.
             float speedT = Mathf.Clamp01(speedKmh / 100f);
-            bool turningIn = Mathf.Abs(target) > Mathf.Abs(steer) && (steer == 0 || Mathf.Sign(target) == Mathf.Sign(steer));
-            float rate = turningIn ? Mathf.Lerp(3.4f, 1.7f, speedT) : Mathf.Lerp(4.5f, 3.0f, speedT);
-            steer = Mathf.MoveTowards(steer, Mathf.Abs(target) < .02f ? 0 : target, Time.deltaTime * rate);
+            if (PhysicalSteer.HasValue) { steer = Mathf.Clamp(PhysicalSteer.Value, -1, 1); wheelReleasedAt = Time.time; }   // hands on the wheel take priority
+            else
+            {
+                bool turningIn = Mathf.Abs(target) > Mathf.Abs(steer) && (steer == 0 || Mathf.Sign(target) == Mathf.Sign(steer));
+                float rate = turningIn ? Mathf.Lerp(3.4f, 1.7f, speedT) : Mathf.Lerp(4.5f, 3.0f, speedT);
+                // just let go of the wheel: unwind gently, like a real wheel self-centring
+                if (Time.time - wheelReleasedAt < 1.2f && !turningIn) rate = Mathf.Min(rate, 1.6f);
+                steer = Mathf.MoveTowards(steer, Mathf.Abs(target) < .02f ? 0 : target, Time.deltaTime * rate);
+            }
 
             // ---- pedals (analog). After a session starts, the throttle is ignored until the trigger has been released once.
             float rt = inp.RightTrigger, lt = inp.LeftTrigger;
@@ -327,7 +347,8 @@ namespace DesertDrive
                 Car.throttle = driving ? rt : 0;
                 Car.brake = driving ? lt : 1;
             }
-            if (wheel) wheel.localRotation = Quaternion.Euler(0, 0, -Car.steerInput * steeringWheelLockDeg);
+            // The real wheel shows the steering input; in the welcome/tutorial state it moves while the car stays parked.
+            if (wheel) wheel.localRotation = Quaternion.Euler(0, 0, -(driving ? Car.steerInput : State == SessionState.Welcome ? steer : 0) * steeringWheelLockDeg);
             blink += Time.deltaTime;
 
             if (driving && Car.NeedsRecovery && Time.time - lastRecoveryPrompt > 6)
@@ -347,6 +368,13 @@ namespace DesertDrive
         {
             if (State != SessionState.Driving || kmh < collisionWarningKmh || Time.time - lastCollision < 3) return;
             lastCollision = Time.time;
+            // An AI car that drives into the (nearly) stationary player is the AI's fault: no penalty.
+            var ai = c.collider ? c.collider.GetComponentInParent<TrafficCar>() : null;
+            if (ai && Car.SpeedKmh < 5f && ai.SpeedMs > .5f)
+            {
+                if (VRHud.Instance) VRHud.Instance.ShowInfo("Another vehicle touched your car. No penalty.", 3f);
+                return;
+            }
             score = Mathf.Max(0, score - 5); mistakes++;
             var ins = RoadRules.InstructorWarningManager.Instance;
             if (ins) ins.Warn("collision", "Collision! Slow down and keep a safe distance.", RoadRules.WarningPriority.High, 3);

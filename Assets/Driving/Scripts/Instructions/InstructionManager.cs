@@ -33,7 +33,7 @@ namespace DesertDrive
         readonly List<ViolationRecord> stepViolations = new List<ViolationRecord>();
 
         // per-step tracking
-        bool enteredJunction, stoppedAtLine, sawRed, crossingArmed, crossingPassed;
+        bool enteredJunction, stoppedAtLine, sawRed, crossingArmed, crossingPassed, crossingPrepared;
         float prevPast = -999;
         float startDistance;
 
@@ -90,7 +90,7 @@ namespace DesertDrive
             Current = i; phase = Phase.Active;
             var s = route.steps[i];
             stepStart = Time.time; offRouteTime = 0;
-            enteredJunction = stoppedAtLine = sawRed = crossingArmed = crossingPassed = false;
+            enteredJunction = stoppedAtLine = sawRed = crossingArmed = crossingPassed = crossingPrepared = false;
             prevPast = -999;
             stepViolations.Clear();
             startDistance = TargetDistance(s);
@@ -128,6 +128,7 @@ namespace DesertDrive
             Reasons[Current] = reason;
             CleanupStep();
             Play(success ? "instr_success" : "instr_fail");
+            if (success && HapticsManager.Instance) HapticsManager.Instance.PulseBoth(HapticsManager.Kind.Success);
             if (VRHud.Instance) VRHud.Instance.ShowWarning((success ? "Instruction complete: " : "Instruction failed: ") + reason, success ? HudTone.Success : HudTone.Medium, 3.5f);
             PushProgress();
             Debug.Log($"[Instructions] {Current + 1}. {s.title}: {(success ? "SUCCESS" : "FAILED")} - {reason}");
@@ -212,11 +213,17 @@ namespace DesertDrive
                     bool onRoad = Mathf.Abs(lat) < c.halfLength + 2;
                     float toward = Vector3.Dot(P.velocity, -Mathf.Sign(along) * c.roadDir);
                     float gap = Mathf.Abs(along) - c.width * .5f;
-                    // Arm the scripted pedestrian when the car is a few seconds away.
-                    if (!crossingArmed && onRoad && gap > 0 && gap < Mathf.Max(28f, P.speedMs * 3.2f) && toward > .5f && pc)
+                    // Controlled scenario: a pedestrian is visibly waiting at the kerb from ~90 m out, then steps onto the
+                    // crossing while the car still has about 3.5 s (at least 30 m) to slow down and stop.
+                    if (!crossingPrepared && onRoad && gap > 0 && gap < 90f && toward > .3f && pc)
+                    {
+                        crossingPrepared = true;
+                        pc.ScriptPrepare(Mathf.Sign(lat));
+                    }
+                    if (crossingPrepared && !crossingArmed && onRoad && gap > 0 && gap < Mathf.Max(30f, P.speedMs * 3.5f) && pc)
                     {
                         crossingArmed = true;
-                        pc.ScriptCrossingFor(P.front, Mathf.Sign(lat));
+                        pc.ScriptGo();
                         if (InstructorWarningManager.Instance) InstructorWarningManager.Instance.Warn("ped_ahead", "Pedestrian crossing ahead.", WarningPriority.Low, 20);
                     }
                     foreach (var v in stepViolations)

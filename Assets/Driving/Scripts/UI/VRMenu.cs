@@ -57,11 +57,26 @@ namespace DesertDrive
                  .019f, UiKit.TextDim, new Vector2(.225f, .015f), .42f, FontStyles.Normal, TextAlignmentOptions.TopLeft);
             Button("Start Driving", () => simulator.StartFromWelcome(), new Vector2(0, -.15f), .42f, .072f, true);
             Button("Controller Tutorial", () => simulator.ReplayTutorial(), new Vector2(-.2f, -.235f), .34f, .054f);
-            Button(SteeringLabel(), () => { simulator.ToggleSteeringMode(); ShowWelcome(); focus = 2; Refresh(); }, new Vector2(.2f, -.235f), .34f, .054f);
+            Button("Settings", () => ShowSettings(false), new Vector2(.2f, -.235f), .34f, .054f);
             Button("Recenter Seat", () => simulator.Recenter(), new Vector2(-.27f, -.305f), .25f, .05f);
             Button("Seat Up", () => simulator.AdjustSeat(new Vector3(0, .02f, 0)), new Vector2(0, -.305f), .2f, .05f);
             Button("Seat Down", () => simulator.AdjustSeat(new Vector3(0, -.02f, 0)), new Vector2(.24f, -.305f), .2f, .05f);
             focus = 0; Refresh();
+        }
+
+        // Comfort and accessibility settings (persisted in PlayerPrefs).
+        public void ShowSettings(bool fromPause)
+        {
+            Begin("Settings", .7f, .6f);
+            Text("SETTINGS", .036f, UiKit.Accent, new Vector2(0, .225f), .6f, FontStyles.Bold);
+            var grab = SteeringWheelGrab.Instance; var hap = HapticsManager.Instance; var amb = AmbientAudio.Instance;
+            int f = focus;
+            Button(SteeringLabel(), () => { simulator.ToggleSteeringMode(); ShowSettings(fromPause); focus = 0; Refresh(); }, new Vector2(0, .14f), .5f, .058f);
+            Button("Wheel Reach Assist: " + (grab && grab.reachAssist ? "On" : "Off"), () => { if (grab) grab.SetReachAssist(!grab.reachAssist); ShowSettings(fromPause); focus = 1; Refresh(); }, new Vector2(0, .065f), .5f, .058f);
+            Button("Controller Vibration: " + (hap == null || hap.Enabled ? "On" : "Off"), () => { if (hap) hap.SetEnabled(!hap.Enabled); ShowSettings(fromPause); focus = 2; Refresh(); }, new Vector2(0, -.01f), .5f, .058f);
+            Button("City Ambience: " + (amb ? amb.LevelName : "Normal"), () => { if (amb) amb.CycleLevel(); ShowSettings(fromPause); focus = 3; Refresh(); }, new Vector2(0, -.085f), .5f, .058f);
+            Button("Back", () => { if (fromPause) ShowPause(); else ShowWelcome(); }, new Vector2(0, -.18f), .3f, .062f, true);
+            Text("Reach Assist widens the area where you can grab the steering wheel.", .014f, UiKit.TextDim, new Vector2(0, -.245f), .62f);
         }
 
         public void ShowPause(string message = null)
@@ -74,19 +89,106 @@ namespace DesertDrive
             Button("New User", () => simulator.NewUser(), new Vector2(.15f, -.06f), .28f, .06f);
             Button("Recenter Seat", () => simulator.Recenter(), new Vector2(-.15f, -.145f), .28f, .06f);
             Button("Reset Car to Road", () => { simulator.ResetVehicleToRoad(); simulator.ResumeSession(); }, new Vector2(.15f, -.145f), .28f, .06f);
-            Button(SteeringLabel(), () => { simulator.ToggleSteeringMode(); ShowPause(message); focus = 5; Refresh(); }, new Vector2(0, -.205f), .4f, .045f);
+            Button("Settings", () => ShowSettings(true), new Vector2(0, -.205f), .4f, .045f);
             focus = 0; Refresh();
         }
 
+        // ---- driving assessment card (animated reveal: card, score ring, badge, instruction rows)
+        MeshRenderer resRing; TextMeshPro resScore, resBadge; MeshRenderer resBadgeBg; Transform resCard;
+        readonly System.Collections.Generic.List<Transform> resRows = new System.Collections.Generic.List<Transform>();
+        float resT; int resOk, resTotal; bool resPassed; Mesh resArc;
+
         public void ShowResults(string summary, bool passed)
         {
-            Begin("Results", .9f, .72f);
-            Text("DRIVE COMPLETE", .028f, UiKit.TextDim, new Vector2(0, .29f), .8f, FontStyles.Bold);
-            Text(passed ? "SUCCESS" : "UNSUCCESSFUL", .058f, passed ? UiKit.Success : UiKit.High, new Vector2(0, .225f), .8f, FontStyles.Bold);
-            Text(summary, .02f, UiKit.Text, new Vector2(0, .14f), .8f, FontStyles.Normal, TextAlignmentOptions.Top);
-            Button("Restart Drive", () => simulator.RestartSession(), new Vector2(-.17f, -.285f), .3f, .068f, true);
-            Button("New User", () => simulator.NewUser(), new Vector2(.17f, -.285f), .3f, .068f);
+            var im = InstructionManager.Instance;
+            resTotal = im && im.route ? im.route.steps.Length : 5;
+            resOk = 0; if (im) foreach (var r in im.Results) if (r == InstructionResult.Successful) resOk++;
+            resPassed = passed; resT = 0; resRows.Clear();
+            Begin("Results", 1.0f, .8f);
+            resCard = panel;
+            Text(UiKit.BrandCompany + "  " + UiKit.BrandTitle, .014f, UiKit.TextDim, new Vector2(-.27f, .36f), .5f, FontStyles.Bold, TextAlignmentOptions.Left);
+            Text("Driving Assessment Report", .03f, UiKit.Text, new Vector2(-.14f, .315f), .7f, FontStyles.Bold, TextAlignmentOptions.Left);
+            Text(System.DateTime.Now.ToString("d MMMM yyyy  HH:mm"), .014f, UiKit.TextDim, new Vector2(.3f, .36f), .36f, FontStyles.Normal, TextAlignmentOptions.Right);
+            // score ring (left column)
+            Vector2 rc = new Vector2(-.3f, .09f);
+            UiKit.Shape(panel, "Ring track", UiKit.Ring(.1f, .118f, 72), new Color(.16f, .2f, .27f, 1), new Vector3(rc.x, rc.y, -.001f), 3);
+            resArc = new Mesh { name = "Score arc" };
+            resRing = UiKit.Shape(panel, "Ring fill", resArc, passed ? UiKit.Success : UiKit.High, new Vector3(rc.x, rc.y, -.002f), 4);
+            resScore = Text("0/" + resTotal, .05f, UiKit.Text, new Vector2(rc.x, rc.y + .012f), .22f, FontStyles.Bold);
+            Text("instructions", .014f, UiKit.TextDim, new Vector2(rc.x, rc.y - .035f), .22f);
+            resBadgeBg = UiKit.Shape(panel, "Badge", UiKit.RoundedRect(.3f, .055f, .027f), passed ? UiKit.Success : UiKit.High, new Vector3(rc.x, rc.y - .17f, -.002f), 4);
+            resBadge = Text(passed ? "PASSED" : "NOT PASSED", .026f, new Color(.05f, .07f, .09f), new Vector2(rc.x, rc.y - .172f), .3f, FontStyles.Bold);
+            resBadgeBg.transform.localScale = Vector3.zero; resBadge.alpha = 0;
+            int failed = resTotal - resOk;
+            Text($"<color=#4DD685>{resOk}</color> completed     <color=#FF5C4F>{failed}</color> failed", .016f, UiKit.TextDim, new Vector2(rc.x, rc.y - .225f), .3f, FontStyles.Bold);
+            // instruction rows (right column)
+            for (int i = 0; i < resTotal; i++)
+            {
+                bool ok = im && im.Results[i] == InstructionResult.Successful;
+                var row = new GameObject("Row " + i).transform; row.SetParent(panel, false); row.localPosition = new Vector3(.06f, .23f - i * .085f, 0);
+                UiKit.Shape(row, "Row bg", UiKit.RoundedRect(.56f, .072f, .016f), new Color(.08f, .11f, .16f, 1), new Vector3(.22f, 0, -.001f), 3);
+                UiKit.Shape(row, "Icon", UiKit.Disc(.018f), ok ? UiKit.Success : UiKit.High, new Vector3(-.03f, 0, -.002f), 4);
+                UiKit.Shape(row, "Icon mark", ok ? UiKit.Tick(.03f) : UiKit.Cross(.026f), new Color(.05f, .07f, .09f), new Vector3(-.03f, 0, -.003f), 5);
+                string title = im && im.route ? im.route.steps[i].title : "Instruction " + (i + 1);
+                string reason = im ? im.Reasons[i] : "";
+                UiKit.Label(row, "Title", $"{i + 1}.  {title}", .017f, UiKit.Text, new Vector3(.23f, .012f, -.003f), .48f, TextAlignmentOptions.Left, FontStyles.Bold, 6);
+                UiKit.Label(row, "Reason", Capitalise(reason), .0125f, UiKit.TextDim, new Vector3(.23f, -.015f, -.003f), .48f, TextAlignmentOptions.Left, FontStyles.Normal, 6);
+                row.localScale = Vector3.zero;
+                resRows.Add(row);
+            }
+            // personalised feedback
+            string fb;
+            if (resOk == resTotal) fb = "Excellent drive - every instruction completed safely. Well done!";
+            else if (passed) fb = "Well done - you passed. Next time, focus on: " + FirstFailed(im) + ".";
+            else fb = "Not passed this time. Practise: " + string.Join(", ", AllFailed(im)) + " - then try again.";
+            Text(fb, .017f, UiKit.Text, new Vector2(0, -.215f), .9f, FontStyles.Normal);
+            Button("Restart Drive", () => simulator.RestartSession(), new Vector2(-.17f, -.31f), .3f, .066f, true);
+            Button("New User", () => simulator.NewUser(), new Vector2(.17f, -.31f), .3f, .066f);
+            panel.localScale = Vector3.one * .92f;
             focus = 0; Refresh();
+            UpdateArc(0);
+        }
+
+        static string Capitalise(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1);
+        static string FirstFailed(InstructionManager im)
+        {
+            if (im) for (int i = 0; i < im.Results.Length; i++) if (im.Results[i] != InstructionResult.Successful) return im.route.steps[i].title.ToLower();
+            return "smooth control";
+        }
+        static System.Collections.Generic.IEnumerable<string> AllFailed(InstructionManager im)
+        {
+            if (im) for (int i = 0; i < im.Results.Length; i++) if (im.Results[i] != InstructionResult.Successful) yield return im.route.steps[i].title.ToLower();
+        }
+
+        void UpdateArc(float fraction)
+        {
+            if (!resArc) return;
+            const float r0 = .1f, r1 = .118f; int seg = Mathf.Max(1, Mathf.CeilToInt(72 * fraction));
+            var v = new System.Collections.Generic.List<Vector3>(); var c = new System.Collections.Generic.List<Color>(); var t = new System.Collections.Generic.List<int>();
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = Mathf.PI / 2 - fraction * Mathf.PI * 2 * i / seg;      // clockwise from 12 o'clock
+                var d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0);
+                v.Add(d * r0); v.Add(d * r1); c.Add(Color.white); c.Add(Color.white);
+                if (i < seg) { int k = i * 2; t.AddRange(new[] { k, k + 2, k + 1, k + 1, k + 2, k + 3 }); }
+            }
+            resArc.Clear(); resArc.SetVertices(v); resArc.SetColors(c); resArc.SetTriangles(t, 0); resArc.RecalculateBounds();
+        }
+
+        // card reveal animation (unscaled time, subtle)
+        void AnimateResults()
+        {
+            if (CurrentPanel != "Results" || !resCard) return;
+            resT += Time.unscaledDeltaTime;
+            float e(float start, float len) => Mathf.SmoothStep(0, 1, Mathf.Clamp01((resT - start) / len));
+            resCard.localScale = Vector3.one * Mathf.Lerp(.92f, 1f, e(0, .35f));
+            float fill = e(.4f, 1.2f) * resOk / Mathf.Max(1, resTotal);
+            UpdateArc(Mathf.Max(.0001f, fill));
+            resScore.text = Mathf.RoundToInt(fill * resTotal) + "/" + resTotal;
+            float b = e(1.7f, .3f);
+            resBadgeBg.transform.localScale = new Vector3(b, b, 1) * (1 + .08f * Mathf.Sin(Mathf.Clamp01((resT - 1.7f) / .3f) * Mathf.PI));
+            resBadge.alpha = b;
+            for (int i = 0; i < resRows.Count; i++) { float r = e(.5f + i * .18f, .3f); resRows[i].localScale = new Vector3(1, r, 1); }
         }
 
         string SteeringLabel() => simulator && simulator.Steering == SteeringMode.Tilt ? "Steering: Controller Tilt" : "Steering: Thumbstick";
@@ -172,6 +274,7 @@ namespace DesertDrive
         void Update()
         {
             if (!panel) return;
+            AnimateResults();
             int prevHover = hover;
             hover = -1;
             bool click = false;
@@ -230,7 +333,12 @@ namespace DesertDrive
 
             if (hover != prevHover) { if (hover >= 0) focus = hover; Refresh(); }
             int target = click ? hover : act ? focus : -1;
-            if (target >= 0 && target < buttons.Count) { var action = buttons[target].action; action?.Invoke(); }
+            if (target >= 0 && target < buttons.Count)
+            {
+                var action = buttons[target].action;
+                if (HapticsManager.Instance) HapticsManager.Instance.PulseBoth(HapticsManager.Kind.UiSelect);
+                action?.Invoke();
+            }
         }
 
         void MoveFocus(int d) { if (buttons.Count == 0) return; focus = (focus + d + buttons.Count) % buttons.Count; hover = -1; Refresh(); }

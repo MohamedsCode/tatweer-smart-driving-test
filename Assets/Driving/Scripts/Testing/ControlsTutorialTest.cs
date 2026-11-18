@@ -28,6 +28,8 @@ namespace DesertDrive
         IEnumerator Start()
         {
             yield return new WaitForSeconds(1f);
+            if (DesertDrive.IntroSequence.Instance) DesertDrive.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
+            yield return null;
             sim = FindFirstObjectByType<DrivingSimulator>(); tut = ControllerTutorial.Instance; car = sim.Car;
             kb = InputSystem.AddDevice<Keyboard>("ControlsTestKeyboard");
             foreach (var pc in FindObjectsByType<RoadRules.PedestrianCrossingController>(FindObjectsSortMode.None)) pc.TestHoldAll(99999);

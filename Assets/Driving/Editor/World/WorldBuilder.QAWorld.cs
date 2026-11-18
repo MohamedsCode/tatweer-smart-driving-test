@@ -19,6 +19,8 @@ public static partial class WorldBuilder
             case "qa-voice-install": return QaVoiceInstall();
             case "qa-voice-verify": return QaVoiceVerify();
             case "qa-tutorial-install": return QaTutorialInstall();
+            case "qa-immersion-install": return QaImmersionInstall();
+            case "qa-traffic-install": return QaTrafficInstall();
             default: return null;
         }
     }
@@ -248,5 +250,114 @@ public static partial class WorldBuilder
         EditorUtility.SetDirty(tut);
         SaveSceneNow();
         return $"Controller tutorial installed on XR Experience: Quest 2 Touch models (L/R), texture 1024 ASTC 6x6, wheel mesh {(wheelMf ? wheelMf.sharedMesh.name : "none")}.";
+    }
+
+    // ------------------------------------------------------------------ immersion: wheel grab, haptics, audio + mixer
+    static string QaImmersionInstall()
+    {
+        var log = new StringBuilder();
+        var sim = (DrivingSimulator)FindDriver();
+        var root = GameObject.Find("XR Experience");
+        var grab = root.GetComponent<SteeringWheelGrab>() ?? root.AddComponent<SteeringWheelGrab>();
+        if (!grab) grab = root.AddComponent<SteeringWheelGrab>();
+        grab.simulator = sim; grab.column = sim.wheel.parent;
+        var hap = root.GetComponent<HapticsManager>(); if (!hap) hap = root.AddComponent<HapticsManager>(); hap.simulator = sim;
+        var amb = root.GetComponent<AmbientAudio>(); if (!amb) amb = root.AddComponent<AmbientAudio>(); amb.simulator = sim;
+
+        // audio import: mono Vorbis; long loops compressed in memory, short clips decompressed on load
+        foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Driving/Resources/Audio" }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            var imp = (AudioImporter)AssetImporter.GetAtPath(path);
+            bool longLoop = path.Contains("city_bed") || path.Contains("wind");
+            var set = new AudioImporterSampleSettings { loadType = longLoop ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad, compressionFormat = AudioCompressionFormat.Vorbis, quality = longLoop ? .35f : .5f, sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate, preloadAudioData = true };
+            imp.forceToMono = true; imp.defaultSampleSettings = set; imp.SetOverrideSampleSettings("Android", set); imp.SaveAndReimport();
+        }
+
+        // AudioMixer with priority groups (created through the editor's mixer controller).
+        const string mixerPath = "Assets/Driving/Audio/SimulatorMixer.mixer";
+        EnsureFolder("Assets/Driving/Audio");
+        var mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>(mixerPath);
+        try
+        {
+            if (!mixer)
+            {
+                var asm = typeof(Editor).Assembly;
+                var ctrl = asm.GetType("UnityEditor.Audio.AudioMixerController");
+                const System.Reflection.BindingFlags BF = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+                var m = ctrl.GetMethod("CreateMixerControllerAtPath", BF).Invoke(null, new object[] { mixerPath });
+                var master = ctrl.GetProperty("masterGroup", BF).GetValue(m);
+                var snapshot = ctrl.GetProperty("TargetSnapshot", BF)?.GetValue(m) ?? ctrl.GetProperty("startSnapshot", BF).GetValue(m);
+                var createGroup = ctrl.GetMethods(BF).First(x => x.Name == "CreateNewGroup");
+                var addChild = ctrl.GetMethods(BF).First(x => x.Name == "AddChildToParent");
+                foreach (var (name, db) in new[] { ("Voice", 0f), ("Warnings", -1.5f), ("Vehicle", -5f), ("Ambience", -9f) })
+                {
+                    var g = createGroup.Invoke(m, createGroup.GetParameters().Length == 2 ? new object[] { name, false } : new object[] { name });
+                    addChild.Invoke(m, new object[] { g, master });
+                    var setVol = g.GetType().GetMethods(BF).FirstOrDefault(x => x.Name == "SetValueForVolume");
+                    setVol?.Invoke(g, new object[] { m, snapshot, db });
+                }
+                EditorUtility.SetDirty((Object)m);
+                AssetDatabase.SaveAssets();
+                mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>(mixerPath);
+            }
+        }
+        catch (System.Exception e) { log.AppendLine("Mixer creation failed (" + e.GetBaseException().Message + "); sounds use direct volumes."); }
+        if (mixer)
+        {
+            UnityEngine.Audio.AudioMixerGroup G(string n) => mixer.FindMatchingGroups("Master/" + n).FirstOrDefault();
+            amb.voiceGroup = G("Voice"); amb.warningGroup = G("Warnings"); amb.vehicleGroup = G("Vehicle"); amb.ambienceGroup = G("Ambience");
+            log.AppendLine("Mixer " + mixerPath + ": " + string.Join(", ", mixer.FindMatchingGroups("Master").Select(g => g.name)));
+        }
+        var intro = root.GetComponent<IntroSequence>(); if (!intro) intro = root.AddComponent<IntroSequence>();
+        intro.simulator = sim; intro.head = sim.head; intro.carModel = sim.transform.Find(ModelName);
+        EditorUtility.SetDirty(intro);
+        EditorUtility.SetDirty(grab); EditorUtility.SetDirty(hap); EditorUtility.SetDirty(amb);
+        SaveSceneNow();
+        log.AppendLine("Installed SteeringWheelGrab (column " + grab.column.name + "), HapticsManager, AmbientAudio.");
+        return log.ToString();
+    }
+
+    // ------------------------------------------------------------------ AI traffic (4 cars from the city's own car generator)
+    static string QaTrafficInstall()
+    {
+        var log = new StringBuilder();
+        const string folder = "Assets/Driving/Traffic";
+        EnsureFolder(folder);
+        var old = GameObject.Find("AI Traffic"); if (old) Object.DestroyImmediate(old);
+        var root = new GameObject("AI Traffic");
+        var mgr = root.AddComponent<TrafficManager>();
+        var cityMat = AssetDatabase.FindAssets("WB_City t:Material").Select(AssetDatabase.GUIDToAssetPath).Select(AssetDatabase.LoadAssetAtPath<Material>).FirstOrDefault(m => m && m.name == "WB_City");
+        var engineClip = Resources.Load<AudioClip>("Audio/Ambience/engine");
+        var amb = Object.FindFirstObjectByType<AmbientAudio>();
+        var mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>("Assets/Driving/Audio/SimulatorMixer.mixer");
+        var vehicleGroup = mixer ? mixer.FindMatchingGroups("Master/Vehicle").FirstOrDefault() : null;
+        // pick seeds that give an SUV, a saloon, a pickup-style and another SUV
+        int[] wantTypes = { 1, 0, 2, 1 }; var seeds = new List<int>(); int seed = 11;
+        foreach (int want in wantTypes) { while (new Rng(seed).Pick(new[] { 0, 1, 1, 1, 2, 0 }) != want || seeds.Contains(seed)) seed++; seeds.Add(seed); seed++; }
+        var plan = new (int loop, bool rev, float start, float kmh)[] { (0, false, .1f, 40f), (0, true, .55f, 38f), (1, false, .3f, 50f), (1, true, .75f, 48f) };
+        var assigns = new List<TrafficManager.Assignment>();
+        for (int i = 0; i < seeds.Count; i++)
+        {
+            var g = new G(new MB(), new MB(), 0);
+            Car(g, Vector3.zero, 0, new Rng(seeds[i]));
+            var mesh = PackedMesh(g.S, "AI car " + i, false);
+            AssetDatabase.DeleteAsset($"{folder}/AICar_{i}.asset"); AssetDatabase.CreateAsset(mesh, $"{folder}/AICar_{i}.asset");
+            var go = new GameObject("AI car " + i); go.transform.SetParent(root.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = cityMat;
+            var lod = go.AddComponent<LODGroup>(); lod.SetLODs(new[] { new LOD(.012f, new Renderer[] { mr }) }); lod.RecalculateBounds();
+            var box = go.AddComponent<BoxCollider>(); box.center = mesh.bounds.center; box.size = mesh.bounds.size;
+            var rb = go.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.interpolation = RigidbodyInterpolation.Interpolate; rb.useGravity = false;
+            var car = go.AddComponent<TrafficCar>();
+            var snd = new GameObject("Engine"); snd.transform.SetParent(go.transform, false); snd.transform.localPosition = new Vector3(0, .8f, 1.6f);
+            var src = snd.AddComponent<AudioSource>(); src.clip = engineClip; src.loop = true; src.playOnAwake = true; src.spatialBlend = 1; src.minDistance = 3; src.maxDistance = 45;
+            src.rolloffMode = AudioRolloffMode.Logarithmic; src.volume = .5f; src.dopplerLevel = .3f; src.priority = 180; src.outputAudioMixerGroup = vehicleGroup;
+            assigns.Add(new TrafficManager.Assignment { car = car, loop = plan[i].loop, reverse = plan[i].rev, start = plan[i].start, cruiseKmh = plan[i].kmh });
+            log.AppendLine($"AI car {i}: seed {seeds[i]}, {mesh.vertexCount} verts, loop {(plan[i].loop == 0 ? "inner ring" : "perimeter")}{(plan[i].rev ? " (reverse)" : "")}, {plan[i].kmh} km/h");
+        }
+        mgr.cars = assigns.ToArray();
+        SaveSceneNow();
+        return log.ToString();
     }
 }

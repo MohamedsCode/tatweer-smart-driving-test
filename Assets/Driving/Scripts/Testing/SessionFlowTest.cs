@@ -33,6 +33,8 @@ namespace DesertDrive
         IEnumerator Start()
         {
             yield return new WaitForSeconds(1f);
+            if (DesertDrive.IntroSequence.Instance) DesertDrive.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
+            yield return null;
             sim = FindFirstObjectByType<DrivingSimulator>(); car = sim.Car; rb = sim.vehicle; net = RoadNetwork.Instance; data = net.data; im = InstructionManager.Instance;
             coords = FindObjectsByType<IntersectionSignalCoordinator>(FindObjectsSortMode.None);
             Directory.CreateDirectory("Artifacts/QA/ui");
@@ -42,6 +44,7 @@ namespace DesertDrive
             yield return Capture("01-welcome");
 
             // ---------------- run 1: perfect
+            sim.TutorialDone = true;                      // the controller tutorial has its own test
             yield return Press("Start Driving");
             Report("Start Driving: session running, instruction 1 active after the intro", sim.State == SessionState.Driving && sim.Running, $"state {sim.State}");
             yield return WaitIntro();
@@ -77,6 +80,7 @@ namespace DesertDrive
             // ---------------- new user
             yield return Press("New User");
             yield return new WaitForSeconds(.4f);
+            sim.TutorialDone = true;
             bool fresh = sim.State == SessionState.Welcome && VRMenu.Instance.CurrentPanel == "Welcome" && im.Results.All(r => r == InstructionResult.Pending) && sim.Score == 100 && DrivingViolationManager.Instance.records.Count == 0 && Flat(rb.position - StartPos).magnitude < .5f && !sim.Running;
             Report("New User returns to a fresh welcome state (no carry-over)", fresh, $"state {sim.State}, panel {VRMenu.Instance.CurrentPanel}, score {sim.Score}, records {DrivingViolationManager.Instance.records.Count}");
             yield return Press("Start Driving");
@@ -136,7 +140,8 @@ namespace DesertDrive
         IEnumerator WaitResults()
         {
             Pedals(0, 1, 0);
-            float t = Time.time; while (sim.State != SessionState.Results && Time.time - t < 30) yield return null;
+            float t = Time.time; while ((sim.State != SessionState.Results || VRMenu.Instance.CurrentPanel != "Results") && Time.time - t < 40) yield return null;
+            yield return new WaitForSeconds(2.5f);     // let the card's reveal animation finish
         }
 
         bool Summary(int expectOk, bool expectPass, string name)
@@ -369,14 +374,16 @@ namespace DesertDrive
         {
             var central = coords.First(c => !c.midblock && c.node == 20);
             var west = coords.First(c => !c.midblock && c.node == 16);
-            int before = redWaits.Count;
+            int before = redWaits.Count; bool passedAll = true;
             foreach (var co in new[] { central, west })
                 for (int k = 0; k < co.approaches.Length; k++)
                 {
                     var a = data.approaches[co.approaches[k]];
                     yield return ApproachAndStop(a, co, false);
+                    passedAll &= lastPassed;
                 }
-            Report("Repeated approaches at two signalised junctions (all 8 approaches): served within 5 s each time", redWaits.Count > before && redWaits.Skip(before).All(w => w <= 5.3f), $"{redWaits.Count - before} red stops, max {(redWaits.Count > before ? redWaits.Skip(before).Max() : 0):0.0} s");
+            // Player-aware lights usually turn green before the car reaches the line; any stop that does happen must be <= 5 s.
+            Report("Repeated approaches at two signalised junctions (all 8 approaches): every approach passed, any wait <= 5 s", passedAll && redWaits.Skip(before).All(w => w <= 5.3f), $"{redWaits.Count - before} red stops, max {(redWaits.Count > before ? redWaits.Skip(before).Max() : 0):0.0} s, all approaches passed {passedAll}");
             // stop, reverse 12 m, come back: no stuck red, wait counted from the final stop
             var a0 = data.approaches[central.approaches[0]];
             int b2 = redWaits.Count;
@@ -426,9 +433,10 @@ namespace DesertDrive
         }
 
         // ------------------------------------------------------------------ captures
+        // Direct render (no WaitForEndOfFrame: it never fires while PlayModePump steps the editor).
         IEnumerator Capture(string name)
         {
-            yield return new WaitForEndOfFrame();
+            yield return null;
             var cam = Camera.main; if (!cam) yield break;
             var rt = new RenderTexture(1600, 1000, 24) { antiAliasing = 4 };
             var prevT = cam.targetTexture; float prevFov = cam.fieldOfView;

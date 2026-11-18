@@ -10,12 +10,13 @@ namespace DesertDrive.RoadRules
         public PedestrianAgent[] agents;
         [System.NonSerialized] public float testSpeedScale = 1f;
 
-        enum PedMode { Waiting, Crossing, Retreat }
-        class Ped { public PedestrianAgent agent; public PedMode mode; public float side = -1; public float s; public float waitUntil; public float laneOffset; public bool held; }
+        // Stroll = walking along the footway (approaching the crossing, or carrying on after crossing).
+        enum PedMode { Waiting, Crossing, Retreat, Stroll }
+        class Ped { public PedestrianAgent agent; public PedMode mode; public float side = -1; public float s; public float waitUntil; public float laneOffset; public bool held; public float along, alongTarget, pauseUntil; }
         Ped[] peds;
         RoadNetwork net; RoadRulesConfig cfg; Crossing c;
         static int activeCount;
-        bool active, warnedAhead, warnedSlow, judgedPass, frontWasIn;
+        bool active, warnedAhead, warnedSlow, judgedPass, frontWasIn, thanked;
         float lastContact = -99;
         System.Random rnd;
         public static readonly System.Collections.Generic.List<PedestrianCrossingController> All = new System.Collections.Generic.List<PedestrianCrossingController>();
@@ -24,19 +25,31 @@ namespace DesertDrive.RoadRules
         void OnEnable() { if (!All.Contains(this)) All.Add(this); }
         void OnDestroy() { All.Remove(this); DrivingSimulator.RestartListeners -= ResetForSession; }
 
-        // Instruction hook: send one pedestrian across from the kerb on the car's side, now.
-        public void ScriptCrossingFor(Vector3 carFront, float carSide)
+        // Instruction hook, stage 1: a pedestrian is already waiting at the kerb on the car's side, in plain view
+        // well before the car arrives (no one ever appears in front of the car).
+        public void ScriptPrepare(float carSide)
         {
             if (peds == null || peds.Length == 0) return;
-            if (!active && activeCount < cfg.maxActivePedestrians + 2) { active = true; activeCount++; foreach (var q in peds) { q.mode = PedMode.Waiting; q.s = q.side * (c.halfLength + 1.3f); Place(q); q.agent.gameObject.SetActive(true); } }
+            if (!active && activeCount < cfg.maxActivePedestrians + 2) { active = true; activeCount++; foreach (var q in peds) { q.mode = PedMode.Waiting; q.s = q.side * (c.halfLength + 1.3f); q.along = 0; Place(q); q.agent.gameObject.SetActive(true); } }
             var p = peds[0];
             float side = carSide == 0 ? 1 : Mathf.Sign(carSide);
-            p.side = side; p.s = side * (c.halfLength + .6f); p.mode = PedMode.Crossing; p.held = false;
+            p.side = side; p.s = side * (c.halfLength + 1.1f); p.along = 0; p.mode = PedMode.Waiting; p.waitUntil = Time.time + 999; p.held = false;
             p.agent.gameObject.SetActive(true);
             Place(p);
             scripted = true;
-            for (int i = 1; i < peds.Length; i++) if (peds[i].mode == PedMode.Waiting) peds[i].waitUntil = Time.time + 25;
+            for (int i = 1; i < peds.Length; i++) if (peds[i].mode == PedMode.Waiting || peds[i].mode == PedMode.Stroll) peds[i].waitUntil = peds[i].pauseUntil = Time.time + 30;
         }
+
+        // Stage 2: the waiting pedestrian steps out (called with several seconds of reaction time for the driver).
+        public void ScriptGo()
+        {
+            if (peds == null || peds.Length == 0) return;
+            var p = peds[0];
+            if (p.mode == PedMode.Waiting) { p.mode = PedMode.Crossing; p.held = false; }
+        }
+
+        // Legacy single-step hook.
+        public void ScriptCrossingFor(Vector3 carFront, float carSide) { ScriptPrepare(carSide); ScriptGo(); }
         public void EndScript() { scripted = false; }
 
         void Start()
@@ -61,7 +74,7 @@ namespace DesertDrive.RoadRules
         {
             if (peds == null) return;
             lastContact = -99; scripted = false; warnedAhead = warnedSlow = judgedPass = frontWasIn = false; testSpeedScale = 1;
-            foreach (var p in peds) { p.mode = PedMode.Waiting; p.s = p.side * (c.halfLength + 1.3f); p.waitUntil = Time.time + 2 + (float)rnd.NextDouble() * 6; p.held = false; Place(p); p.agent.Animate(false, 0); }
+            foreach (var p in peds) { p.mode = PedMode.Waiting; p.s = p.side * (c.halfLength + 1.3f); p.along = 0; p.waitUntil = Time.time + 2 + (float)rnd.NextDouble() * 6; p.held = false; Place(p); p.agent.Animate(false, 0); }
         }
 
         void OnDisable() { if (active) { active = false; activeCount--; } All.Remove(this); }
@@ -76,10 +89,15 @@ namespace DesertDrive.RoadRules
 
         void Place(Ped p)
         {
-            Vector3 pos = c.center + c.acrossDir * p.s + c.roadDir * p.laneOffset;
+            Vector3 pos = c.center + c.acrossDir * p.s + c.roadDir * (p.laneOffset + p.along);
             pos.y = SurfaceY(p.s);
             p.agent.transform.position = pos;
-            float heading = p.mode == PedMode.Waiting ? -p.side : (p.mode == PedMode.Retreat ? Mathf.Sign(p.s) : -p.side);
+            if (p.mode == PedMode.Stroll && Mathf.Abs(p.alongTarget - p.along) > .05f && Time.time >= p.pauseUntil)
+            {
+                p.agent.transform.rotation = Quaternion.LookRotation(c.roadDir * Mathf.Sign(p.alongTarget - p.along), Vector3.up);
+                return;
+            }
+            float heading = p.mode == PedMode.Waiting || p.mode == PedMode.Stroll ? -p.side : (p.mode == PedMode.Retreat ? Mathf.Sign(p.s) : -p.side);
             p.agent.transform.rotation = Quaternion.LookRotation(c.acrossDir * heading, Vector3.up);
         }
 
@@ -96,12 +114,18 @@ namespace DesertDrive.RoadRules
         void UpdateActivation(float d)
         {
             bool anyCrossing = false;
-            foreach (var p in peds) if (p.mode != PedMode.Waiting) anyCrossing = true;
+            foreach (var p in peds) if (p.mode == PedMode.Crossing || p.mode == PedMode.Retreat) anyCrossing = true;
             bool want = d < cfg.pedestrianActivationRange || (active && anyCrossing) || (active && d < cfg.pedestrianActivationRange + 25);
             if (want && !active && activeCount < cfg.maxActivePedestrians)
             {
                 active = true; activeCount++;
-                foreach (var p in peds) { p.mode = PedMode.Waiting; p.s = p.side * (c.halfLength + 1.3f); Place(p); p.agent.gameObject.SetActive(true); }
+                foreach (var p in peds)
+                {
+                    p.s = p.side * (c.halfLength + 1.3f);
+                    if (rnd.NextDouble() < .5) { p.mode = PedMode.Stroll; p.along = (rnd.NextDouble() < .5 ? -1 : 1) * (5f + (float)rnd.NextDouble() * 7f); p.alongTarget = 0; p.pauseUntil = 0; }
+                    else { p.mode = PedMode.Waiting; p.along = 0; }
+                    Place(p); p.agent.gameObject.SetActive(true);
+                }
             }
             else if (!want && active)
             {
@@ -133,6 +157,20 @@ namespace DesertDrive.RoadRules
 
         void StepPed(Ped p, float dt)
         {
+            if (p.mode == PedMode.Stroll)
+            {
+                // Walk along the footway; when back at the crossing point, wait at the kerb.
+                bool walking = Time.time >= p.pauseUntil && Mathf.Abs(p.alongTarget - p.along) > .01f;
+                if (walking) p.along = Mathf.MoveTowards(p.along, p.alongTarget, cfg.pedestrianWalkSpeed * .9f * dt);
+                p.agent.Animate(walking, cfg.pedestrianWalkSpeed * .9f);
+                Place(p);
+                if (!walking && Time.time >= p.pauseUntil)
+                {
+                    if (Mathf.Abs(p.along) > .05f) { p.pauseUntil = Time.time + 3 + (float)rnd.NextDouble() * 6; p.alongTarget = 0; }
+                    else { p.along = 0; p.mode = PedMode.Waiting; p.waitUntil = Time.time + 1 + (float)rnd.NextDouble() * 3; Place(p); }
+                }
+                return;
+            }
             if (p.mode == PedMode.Waiting)
             {
                 p.agent.Animate(false, 0);
@@ -158,9 +196,11 @@ namespace DesertDrive.RoadRules
             Place(p);
             if (Mathf.Abs(p.s - target) < .01f)
             {
+                // Reached the far footway: carry on along it for a while (never vanish at the kerb).
                 p.side = Mathf.Sign(p.s);
-                p.mode = PedMode.Waiting;
-                p.waitUntil = Time.time + 5 + (float)rnd.NextDouble() * 9;
+                p.mode = PedMode.Stroll;
+                p.alongTarget = (rnd.NextDouble() < .5 ? -1 : 1) * (6f + (float)rnd.NextDouble() * 7f);
+                p.pauseUntil = Time.time + .3f;
                 Place(p);
             }
         }
@@ -179,7 +219,7 @@ namespace DesertDrive.RoadRules
             if (!p.agent.gameObject.activeSelf) { p.agent.gameObject.SetActive(true); if (!active) { active = true; activeCount++; } }
             Place(p);
         }
-        public int TestCrossingCount() { int n = 0; if (peds != null) foreach (var p in peds) if (p.mode != PedMode.Waiting && p.agent.gameObject.activeSelf) n++; return n; }
+        public int TestCrossingCount() { int n = 0; if (peds != null) foreach (var p in peds) if ((p.mode == PedMode.Crossing || p.mode == PedMode.Retreat) && p.agent.gameObject.activeSelf) n++; return n; }
 
         void JudgeDriver(float dist)
         {
@@ -189,14 +229,14 @@ namespace DesertDrive.RoadRules
             float toward = Vector3.Dot(net.Player.velocity, -Mathf.Sign(dx) * c.roadDir);
             float gap = Mathf.Abs(dx) - c.width * .5f;
             var ins = InstructorWarningManager.Instance; var vm = DrivingViolationManager.Instance;
-            if (!onThisRoad || dist > 90) { warnedAhead = warnedSlow = judgedPass = false; frontWasIn = false; return; }
+            if (!onThisRoad || dist > 90) { warnedAhead = warnedSlow = judgedPass = thanked = false; frontWasIn = false; return; }
 
             bool conflict = false, anyPeople = false;
             foreach (var p in peds)
             {
                 if (!p.agent.gameObject.activeSelf) continue;
                 anyPeople = true;
-                if (p.mode == PedMode.Waiting) continue;
+                if (p.mode == PedMode.Waiting || p.mode == PedMode.Stroll) continue;
                 bool onRoad = Mathf.Abs(p.s) <= c.halfLength + .3f;
                 bool sameCarriageway = Mathf.Sign(p.s) == Mathf.Sign(lat) || !c.hasMedianRefuge;
                 if (onRoad && (sameCarriageway || Mathf.Abs(p.s - lat) < 3.5f)) conflict = true;
@@ -207,6 +247,12 @@ namespace DesertDrive.RoadRules
                 if (!warnedAhead && anyPeople && gap < 60 && ins) warnedAhead = ins.Warn("ped_ahead", "Pedestrian crossing ahead.", WarningPriority.Low, 20);
                 if (!warnedSlow && conflict && gap < 45 && net.Player.speedKmh > 30 && ins) warnedSlow = ins.Warn("ped_slow", "Slow down and watch for pedestrians.", WarningPriority.Medium, 12);
                 if (conflict && gap < 25 && net.Player.speedKmh > 8 && ins) ins.Warn("ped_giveway", "Please give way to the pedestrian.", WarningPriority.High, 6);
+            }
+            // Safe driving recognised: stopped short of the crossing while someone is crossing in front.
+            if (!thanked && conflict && gap > 0 && gap < 20 && net.Player.speedKmh < 2f && DesertDrive.VRHud.Instance)
+            {
+                thanked = true;
+                DesertDrive.VRHud.Instance.ShowWarning("Thank you for giving way to the pedestrian.", DesertDrive.HudTone.Success, 3f);
             }
 
             // Entering the crossing band while a pedestrian is in the vehicle's path = failure to yield (once per pass).
@@ -224,7 +270,7 @@ namespace DesertDrive.RoadRules
             if (Time.time - lastContact > 6)
                 foreach (var p in peds)
                 {
-                    if (!p.agent.gameObject.activeSelf || p.mode == PedMode.Waiting) continue;
+                    if (!p.agent.gameObject.activeSelf || p.mode == PedMode.Waiting || p.mode == PedMode.Stroll) continue;
                     if (CarCovers(p.agent.transform.position + Vector3.up * .9f, .25f) && net.Player.speedKmh > 1)
                     {
                         lastContact = Time.time;

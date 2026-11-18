@@ -12,6 +12,8 @@ namespace DesertDrive
         IEnumerator Start()
         {
             yield return new WaitForSeconds(1f);
+            if (DesertDrive.IntroSequence.Instance) DesertDrive.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
+            yield return null;
             var sim = FindFirstObjectByType<DrivingSimulator>(); var car = sim.Car; var rb = sim.vehicle;
             sim.TutorialDone = true; sim.StartSession(); sim.TestSetInputOverride(true);
             if (InstructionManager.Instance) InstructionManager.Instance.ResetAll();

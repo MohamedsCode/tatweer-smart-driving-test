@@ -8,6 +8,7 @@ Shader "DesertDrive/FoliageCards"
         _Cutoff ("Alpha Cutoff", Range(0.05, 0.95)) = 0.5
         _Wrap ("Wrap Lighting", Range(0, 1)) = 0.5
         _Translucency ("Back-light Translucency", Range(0, 1)) = 0.35
+        _Wind ("Wind Sway (foliage)", Range(0, 0.3)) = 0
     }
 
     SubShader
@@ -24,7 +25,9 @@ Shader "DesertDrive/FoliageCards"
             half _Cutoff;
             half _Wrap;
             half _Translucency;
+            float _Wind;
         CBUFFER_END
+        #include "Wind.hlsl"
         ENDHLSL
 
         Pass
@@ -50,7 +53,7 @@ Shader "DesertDrive/FoliageCards"
                 Varyings o = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-                VertexPositionInputs p = GetVertexPositionInputs(input.positionOS.xyz);
+                VertexPositionInputs p = GetVertexPositionInputs(WindSway(input.positionOS.xyz, _Wind));
                 o.positionCS = p.positionCS; o.positionWS = p.positionWS;
                 o.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 o.uv = TRANSFORM_TEX(input.uv, _MainTex);
@@ -97,7 +100,7 @@ Shader "DesertDrive/FoliageCards"
             V ShadowVert(A input)
             {
                 V o; UNITY_SETUP_INSTANCE_ID(input);
-                float3 pws = TransformObjectToWorld(input.positionOS.xyz);
+                float3 pws = TransformObjectToWorld(WindSway(input.positionOS.xyz, _Wind));
                 float3 nws = TransformObjectToWorldNormal(input.normalOS);
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
                     float3 ld = normalize(_LightPosition - pws);
@@ -133,7 +136,7 @@ Shader "DesertDrive/FoliageCards"
             V DepthVert(A input)
             {
                 V o = (V)0; UNITY_SETUP_INSTANCE_ID(input); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-                o.positionCS = TransformObjectToHClip(input.positionOS.xyz); o.uv = TRANSFORM_TEX(input.uv, _MainTex);
+                o.positionCS = TransformObjectToHClip(WindSway(input.positionOS.xyz, _Wind)); o.uv = TRANSFORM_TEX(input.uv, _MainTex);
                 return o;
             }
             half DepthFrag(V i) : SV_Target { UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i); clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).a - _Cutoff); return i.positionCS.z; }

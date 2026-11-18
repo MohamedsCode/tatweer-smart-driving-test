@@ -23,6 +23,8 @@ namespace DesertDrive
         IEnumerator Start()
         {
             yield return new WaitForSecondsRealtime(1f);
+            if (DesertDrive.IntroSequence.Instance) DesertDrive.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
+            yield return null;
             var sim = FindFirstObjectByType<DrivingSimulator>();
             var im = InstructionManager.Instance;
             var ins = InstructorWarningManager.Instance;

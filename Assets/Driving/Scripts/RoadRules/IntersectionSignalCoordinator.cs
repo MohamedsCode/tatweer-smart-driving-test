@@ -101,7 +101,14 @@ namespace DesertDrive.RoadRules
             return true;
         }
 
-        bool Demand(int i) => PlayerOn(i, out _, out _);
+        float[] vehicleDemandUntil;
+        // AI traffic waiting at a stop line asks to be served (normal actuated timing; no player-style priority).
+        public void RegisterVehicleDemand(int dataApproach)
+        {
+            if (vehicleDemandUntil == null) vehicleDemandUntil = new float[approaches.Length];
+            for (int i = 0; i < approaches.Length; i++) if (approaches[i] == dataApproach) vehicleDemandUntil[i] = Time.time + 1.5f;
+        }
+        bool Demand(int i) => PlayerOn(i, out _, out _) || (vehicleDemandUntil != null && vehicleDemandUntil[i] > Time.time);
 
         void Enter(Stage s)
         {

@@ -25,6 +25,8 @@ namespace DesertDrive
         public int Step { get; private set; } = -1;    // 0 steer, 1 accelerate, 2 brake, 3 indicators, 4 summary
         public bool[] Done { get; } = new bool[4];
 
+        const string DoneMark = "<color=#4DD685>done</color>", TodoMark = "○";
+        MeshRenderer checkMark;
         static readonly string[] StepNames = { "Steering", "Accelerate", "Brake", "Indicators", "Start" };
         const float W = 1.24f, H = .76f;
 
@@ -133,6 +135,8 @@ namespace DesertDrive
             label = TopText(UiKit.Label(content, "Callout", "", .018f, UiKit.Accent, Vector3.zero, .3f, TextAlignmentOptions.Center, FontStyles.Bold, 9));
             label2 = TopText(UiKit.Label(content, "Callout 2", "", .018f, UiKit.Accent, Vector3.zero, .3f, TextAlignmentOptions.Center, FontStyles.Bold, 9));
             check = TopText(UiKit.Label(content, "Check", "", .06f, UiKit.Success, new Vector3(0, -.02f, -.08f), .3f, TextAlignmentOptions.Center, FontStyles.Bold, 10));
+            checkMark = Top(UiKit.Shape(check.transform, "Tick", UiKit.Tick(.12f), UiKit.Success, Vector3.zero, 10));
+            checkMark.gameObject.SetActive(false);
         }
 
         // URP sorts transparent-queue renderers by sorting order before render queue: keep 3D models (50) above the
@@ -168,7 +172,7 @@ namespace DesertDrive
         {
             Step = s; stepTime = 0; holdTime = 0; doneAt = -1;
             sawLeft = sawRight = sawX = sawY = false;
-            check.text = "";
+            check.text = ""; if (checkMark) checkMark.gameObject.SetActive(false);
             var menu = VRMenu.Instance;
             menu.ClearButtons();
             menu.AllowDefaultActivate = s == 4;            // A confirms only on the final step (no accidental skips)
@@ -185,7 +189,7 @@ namespace DesertDrive
             {
                 case 0:
                     title.text = "Steering";
-                    body.text = "Push the <b>right thumbstick</b> left and right to turn the steering wheel. Let go and it returns to centre.";
+                    body.text = "Push the <b>right thumbstick</b> left and right - or reach out, hold a <b>grip button</b> on the car's steering wheel and turn it. Try left and right.";
                     label.text = "Right thumbstick";
                     break;
                 case 1:
@@ -209,7 +213,7 @@ namespace DesertDrive
                     break;
                 case 4:
                     title.text = "You're ready to drive";
-                    body.text = "<b>Right stick</b> steer   ·   <b>Right trigger</b> accelerate   ·   <b>Left trigger</b> brake\n<b>X / Y</b> indicators   ·   <b>B</b> pause   ·   <b>Right stick back</b> (stopped) reverse";
+                    body.text = "<b>Right stick</b> or <b>grip the wheel</b> steer   ·   <b>Right trigger</b> accelerate   ·   <b>Left trigger</b> brake\n<b>X / Y</b> indicators   ·   <b>B</b> pause   ·   <b>Right stick back</b> (stopped) reverse";
                     status.text = "Complete 5 driving instructions. You pass with 4 or more.";
                     status.color = UiKit.TextDim;
                     menu.AddButton("Start Driving", () => Finish(true), new Vector2(0, -.17f), .42f, .072f, true);
@@ -231,7 +235,7 @@ namespace DesertDrive
             sfx.PlayOneShot(chime);
             DriverInput.Pulse(hand, .35f, .07f);
             UiKit.SetColor(highlightR, UiKit.Success); UiKit.SetColor(highlight2R, UiKit.Success);
-            check.text = "✓";
+            check.text = ""; if (checkMark) checkMark.gameObject.SetActive(true);
             status.text = Step == 0 ? "Nice steering!" : Step == 1 ? "Accelerator detected" : Step == 2 ? "Brakes detected" : "Both indicators working";
             status.color = UiKit.Success;
         }
@@ -256,12 +260,16 @@ namespace DesertDrive
             switch (Step)
             {
                 case 0:
-                    live = Mathf.Abs(sx) > DrivingSimulator.StickDeadzone;
-                    float steerVal = live ? sx : demo * .8f;
+                    var grab = SteeringWheelGrab.Instance;
+                    bool onWheel = grab && grab.Grabbed;
+                    float wheelSteer = simulator ? simulator.SteerValue : 0;
+                    live = Mathf.Abs(sx) > DrivingSimulator.StickDeadzone || onWheel;
+                    float steerVal = onWheel ? wheelSteer : live ? sx : demo * .8f;
+                    if (onWheel && wheelSteer < -.35f) sawLeft = true; if (onWheel && wheelSteer > .35f) sawRight = true;
                     Stick(rb, steerVal);
                     wheel.localRotation = Quaternion.Euler(0, 0, -steerVal * 90f);
                     if (sx < -.6f) sawLeft = true; if (sx > .6f) sawRight = true;
-                    if (doneAt < 0) { status.text = $"Left {(sawLeft ? "✓" : "○")}     Right {(sawRight ? "✓" : "○")}"; status.color = UiKit.TextDim; }
+                    if (doneAt < 0) { status.text = (onWheel ? "Hands on the wheel  -  " : grab && grab.AnyHandNear ? "Grip to hold the wheel  -  " : "") + $"Left {(sawLeft ? DoneMark : TodoMark)}     Right {(sawRight ? DoneMark : TodoMark)}"; status.color = UiKit.TextDim; }
                     if (sawLeft && sawRight) Complete(XRNode.RightHand);
                     Point(highlight, label, rb, "b_thumbstick", new Vector3(0, .13f, 0));
                     break;
@@ -285,7 +293,7 @@ namespace DesertDrive
                     bool blink = Time.unscaledTime % .8f < .4f;
                     UiKit.SetColor(arrowLR, (sawX || x) && blink ? new Color(.25f, 1f, .4f, 1) : new Color(.2f, .3f, .25f, 1));
                     UiKit.SetColor(arrowRR, (sawY || y) && blink ? new Color(.25f, 1f, .4f, 1) : new Color(.2f, .3f, .25f, 1));
-                    if (doneAt < 0) { status.text = $"X  left {(sawX ? "✓" : "○")}     Y  right {(sawY ? "✓" : "○")}"; status.color = UiKit.TextDim; }
+                    if (doneAt < 0) { status.text = $"X  left {(sawX ? DoneMark : TodoMark)}     Y  right {(sawY ? DoneMark : TodoMark)}"; status.color = UiKit.TextDim; }
                     if (sawX && sawY) Complete(XRNode.LeftHand);
                     Point(highlight, label, lb, "b_button_x", new Vector3(.17f, -.02f, 0));
                     Point(highlight2, label2, lb, "b_button_y", new Vector3(.17f, .06f, 0));

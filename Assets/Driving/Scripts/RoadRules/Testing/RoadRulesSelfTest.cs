@@ -28,6 +28,8 @@ namespace DesertDrive.RoadRules
         IEnumerator Start()
         {
             yield return new WaitForSeconds(1f);
+            if (DesertDrive.IntroSequence.Instance) DesertDrive.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
+            yield return null;
             net = RoadNetwork.Instance; sim = net.simulator; vm = DrivingViolationManager.Instance; rb = sim.vehicle; data = net.data;
             yield return KeyboardDriving();
             sim.TestForceDriving();

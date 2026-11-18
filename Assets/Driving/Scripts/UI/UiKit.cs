@@ -127,6 +127,25 @@ namespace DesertDrive
             return m;
         }
 
+        // Tick and cross drawn as geometry (the UI font has no check-mark glyphs).
+        public static Mesh Tick(float size) => Strokes("tick" + size, size, new[] { new Vector2(-.38f, .02f), new Vector2(-.1f, -.3f), new Vector2(-.1f, -.3f), new Vector2(.42f, .34f) });
+        public static Mesh Cross(float size) => Strokes("cross" + size, size, new[] { new Vector2(-.32f, -.32f), new Vector2(.32f, .32f), new Vector2(-.32f, .32f), new Vector2(.32f, -.32f) });
+        static Mesh Strokes(string key, float size, Vector2[] segs)
+        {
+            if (meshCache.TryGetValue(key, out var cached) && cached) return cached;
+            var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
+            float w = .085f * size;
+            for (int i = 0; i + 1 < segs.Length; i += 2)
+            {
+                Vector3 a = segs[i] * size, b = segs[i + 1] * size, d = (b - a).normalized, n = new Vector3(-d.y, d.x, 0) * w;
+                a -= d * w * .9f; b += d * w * .9f;
+                int s = v.Count; v.AddRange(new[] { a - n, a + n, b + n, b - n }); for (int k = 0; k < 4; k++) c.Add(Color.white);
+                t.AddRange(new[] { s, s + 1, s + 2, s, s + 2, s + 3 });
+            }
+            var m = new Mesh { name = key }; m.SetVertices(v); m.SetColors(c); m.SetTriangles(t, 0); m.RecalculateBounds();
+            meshCache[key] = m; return m;
+        }
+
         public static MeshRenderer Shape(Transform parent, string name, Mesh mesh, Color color, Vector3 localPos, int order)
         {
             var go = new GameObject(name) { layer = UiLayer };

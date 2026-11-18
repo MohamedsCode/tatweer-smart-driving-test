@@ -8,6 +8,7 @@ Shader "DesertDrive/CityVertexLit"
         _DetailMap ("Detail (R = albedo variation, GB = packed surface normal)", 2D) = "gray" {}
         _NormalStrength ("Surface Relief", Range(0, 1.5)) = 0.6
         _GroundAO ("Ground Contact Shade", Range(0, 1)) = 0.35
+        _Wind ("Wind Sway (foliage)", Range(0, 0.3)) = 0
         _DetailStrength ("Detail Strength", Range(0, 1)) = 0.35
         _Wrap ("Wrap Lighting (foliage)", Range(0, 1)) = 0
         _Specular ("Specular", Range(0, 1)) = 0.6
@@ -30,7 +31,9 @@ Shader "DesertDrive/CityVertexLit"
             half _Cull;
             half _NormalStrength;
             half _GroundAO;
+            float _Wind;
         CBUFFER_END
+        #include "Wind.hlsl"
         ENDHLSL
 
         Pass
@@ -76,7 +79,7 @@ Shader "DesertDrive/CityVertexLit"
                 Varyings output = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
-                VertexPositionInputs positions = GetVertexPositionInputs(input.positionOS.xyz);
+                VertexPositionInputs positions = GetVertexPositionInputs(WindSway(input.positionOS.xyz, _Wind));
                 output.positionCS = positions.positionCS;
                 output.positionWS = positions.positionWS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
@@ -166,7 +169,7 @@ Shader "DesertDrive/CityVertexLit"
             float4 ShadowVert(ShadowAttributes input) : SV_POSITION
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 positionWS = TransformObjectToWorld(WindSway(input.positionOS.xyz, _Wind));
                 float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
                     float3 lightDirection = normalize(_LightPosition - positionWS);
@@ -217,7 +220,7 @@ Shader "DesertDrive/CityVertexLit"
                 DepthVaryings output = (DepthVaryings)0;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
-                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.positionCS = TransformObjectToHClip(WindSway(input.positionOS.xyz, _Wind));
                 return output;
             }
 
