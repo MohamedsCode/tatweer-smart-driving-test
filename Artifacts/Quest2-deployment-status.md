@@ -46,3 +46,24 @@
 - After the failed build filled C:, recovered about 590 MiB by hashing two generated IL2CPP files, verifying identical contents, and replacing the duplicate with a hard link to the original in the same build cache. Both paths and identical contents remain available.
 - Requested user free at least 5 GB on C: before retrying the cached build. No other filesystem drive is available.
 - Headset test and rebuild checklist: `Artifacts/Quest2-testing.md`. Comfort, controls, sustained frame rate and offline execution remain untested.
+
+## Successful APK build
+- After user freed disk space, verified 8.2 GB free. Saved and closed reopened Editor through MCP, then rebuilt from cache.
+- Unity build process exit code 0; build report Succeeded, 0 errors, 3 warnings, duration 1m54.28s.
+- APK: `C:\UnityProjects\VRRR\Builds\Quest2\VRDrivingSimulator.apk`, 145,922,920 bytes (139.2 MiB).
+- SHA256: `3AA776AFD139FFA91EDFAE0DCB97CDD587C2262F9049DAE2E1DF3B2F5DD4C883`.
+- AAPT verifies package `com.desertdrive.practice`, version 0.1.0/code 1, minimum API 25, target/compile API 35, arm64-v8a, launch activity `com.unity3d.player.UnityPlayerGameActivity`, VR headtracking feature. Generated manifest includes Oculus VR category.
+- Warnings: SSAO performance cost; optional input-polling latency optimization; diagnostics crash reporting suggests enabling symbols.
+- Unity shutdown stopped its ADB server. On restart the Quest became unauthorized again. ADB install did not proceed. User asked to accept USB debugging again, optionally with Always Allow.
+- APK is successful; installation, launch, immersive session confirmation and headset tests remain pending authorization.
+
+## Deployment completed
+- User accepted USB debugging again; explicit serial used for every device operation.
+- `adb install -r` returned Success. Package installation verified through `pm path` and package metadata (arm64-v8a, version 0.1.0/code 1).
+- Resolved and launched `com.desertdrive.practice/com.unity3d.player.UnityPlayerGameActivity`; `am start -W` returned Status ok, cold launch, TotalTime 753 ms.
+- App process PID 5459 remained running during checks. OpenXR diagnostics show stereo swapchains (1440x1584 per reported view), Vulkan/Adreno 650 and transitions through READY, VISIBLE and FOCUSED: immersive VR initialization confirmed.
+- Startup logs: `Logs/Quest2-startup-logcat.txt`; metrics: `Logs/Quest2-runtime-metrics.txt`. No fatal startup crash detected during this short observation.
+- Observed runtime warnings include GraphicsEnvironment's startup NullPointerException warning, optional Vulkan function loading warnings, missing OEM sysfs information, and VehicleMirror using Camera.stereoTargetEye under URP. These did not stop launch; mirror appearance still requires headset testing.
+- Short app VrApi sample reported FPS 73/72, app time about 1.7 ms and CPU&GPU about 3.2 ms; meminfo PSS 864,681 KiB (about 844 MiB). This is a brief startup sample, not verification of sustained 72 FPS or driving performance.
+- Left app running. Did not change headset Wi-Fi. Offline code scan found no runtime network calls in Assets C# and local voice Resources; actual Wi-Fi-off relaunch, comfort, controls, mirrors and gameplay progression remain manual tests.
+- Build produced automatic serialized Android batching/URP prefilter updates in existing settings. Other working-tree changes (including recovery files and performance-test resource deletions appearing after the user reopened Unity) were left untouched and not included in the deployment documentation commit.
