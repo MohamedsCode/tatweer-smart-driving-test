@@ -46,9 +46,10 @@ namespace DesertDrive
         // ------------------------------------------------------------------ panels
         public void ShowWelcome()
         {
-            Begin("Welcome", .96f, .66f);
-            Text("DESERT DRIVE", .05f, UiKit.Accent, new Vector2(0, .255f), .9f, FontStyles.Bold);
-            Text("Abu Dhabi driving practice  ·  Nissan Patrol", .022f, UiKit.TextDim, new Vector2(0, .205f), .9f);
+            Begin("Welcome", .96f, .66f, false);
+            Text(UiKit.BrandCompany, .019f, UiKit.TextDim, new Vector2(0, .284f), .9f, FontStyles.Bold);
+            Text(UiKit.BrandTitle, .046f, UiKit.Accent, new Vector2(0, .244f), .9f, FontStyles.Bold);
+            Text(UiKit.BrandOfficial + "  ·  Abu Dhabi  ·  Nissan Patrol", .02f, UiKit.TextDim, new Vector2(0, .199f), .9f);
             Text("Complete <b>5 driving instructions</b> from your instructor.\nYou pass with <b>4 or more</b> successful instructions.", .025f, UiKit.Text, new Vector2(0, .13f), .86f);
             Text("<b>Right trigger</b>  accelerate\n<b>Left trigger</b>  brake  (hold when stopped to reverse)\n<b>Right grip + twist</b>  or  <b>left stick</b>  steer",
                  .019f, UiKit.TextDim, new Vector2(-.215f, .015f), .42f, FontStyles.Normal, TextAlignmentOptions.TopLeft);
@@ -76,7 +77,7 @@ namespace DesertDrive
 
         public void ShowResults(string summary, bool passed)
         {
-            Begin("Results", .9f, .7f);
+            Begin("Results", .9f, .72f);
             Text("DRIVE COMPLETE", .028f, UiKit.TextDim, new Vector2(0, .29f), .8f, FontStyles.Bold);
             Text(passed ? "SUCCESS" : "UNSUCCESSFUL", .058f, passed ? UiKit.Success : UiKit.High, new Vector2(0, .225f), .8f, FontStyles.Bold);
             Text(summary, .02f, UiKit.Text, new Vector2(0, .14f), .8f, FontStyles.Normal, TextAlignmentOptions.Top);
@@ -92,7 +93,7 @@ namespace DesertDrive
             laser.enabled = false; cursor.gameObject.SetActive(false);
         }
 
-        void Begin(string name, float w, float h)
+        void Begin(string name, float w, float h, bool brandFooter = true)
         {
             Hide();
             CurrentPanel = name;
@@ -102,6 +103,7 @@ namespace DesertDrive
             UiKit.Shape(panel, "Shadow", UiKit.RoundedRect(w + .03f, h + .03f, .05f), new Color(0, 0, 0, .35f), new Vector3(0, -.004f, .003f), 0);
             UiKit.Shape(panel, "Panel", UiKit.RoundedRect(w, h, .04f), UiKit.Panel, Vector3.zero, 1);
             UiKit.Shape(panel, "Accent", UiKit.RoundedRect(w * .22f, .006f, .003f), UiKit.Accent, new Vector3(0, h / 2 - .022f, -.001f), 2);
+            if (brandFooter) Text(UiKit.BrandCompany + "  " + UiKit.BrandTitle, .012f, UiKit.TextDim, new Vector2(0, -h / 2 + .022f), w * .9f, FontStyles.Bold);
         }
 
         void Place()

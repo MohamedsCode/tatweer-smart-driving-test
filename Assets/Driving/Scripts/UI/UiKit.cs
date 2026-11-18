@@ -22,6 +22,10 @@ namespace DesertDrive
         public static readonly Color Low = new Color(.36f, .78f, .96f, 1f);
         public static readonly Color Success = new Color(.30f, .84f, .52f, 1f);
 
+        // Product naming (user-facing). Internal project / class names are unchanged.
+        public const string BrandCompany = "TATWEER";
+        public const string BrandTitle = "SMART DRIVING TEST";
+        public const string BrandOfficial = "Smart Driving Test Experience";
         public const int UiLayer = 5;           // built-in "UI" layer; excluded from mirror cameras
         static Material panelMat, textMat;
         public static Material PanelMaterial
