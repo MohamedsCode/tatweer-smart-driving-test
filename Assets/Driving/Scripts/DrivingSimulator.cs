@@ -7,6 +7,7 @@ using CommonUsages = UnityEngine.XR.CommonUsages;
 namespace DesertDrive
 {
     public enum SessionState { Welcome, Driving, Paused, Results }
+    public enum SteeringMode { Thumbstick, Tilt }
 
     // Driver input and session flow (welcome -> driving -> results, pause, restart, new user).
     // Vehicle motion is owned exclusively by VehicleController; this class only writes its inputs.
@@ -43,8 +44,11 @@ namespace DesertDrive
         // Field names kept stable (editor self-test and older tools use them).
         int indicator, checkpoint, score = 100, mistakes;
         bool running, paused;
-        float blink, steer, lastCollision = -10, recenterHold, lastRecoveryPrompt = -99;
-        bool xBefore, yBefore, aBefore, bBefore, menuBefore, gripBefore;
+        float blink, steer, lastCollision = -10, recenterHold, lastRecoveryPrompt = -99, gearHold;
+        bool gripBefore, throttleArmed;
+        public const float StickDeadzone = .12f;
+        public SteeringMode Steering { get; private set; } = SteeringMode.Thumbstick;
+        public bool TutorialDone { get; set; }
         Quaternion neutral;
         Vector3 start; Quaternion startRotation;
         Vector3 eyeLocal, seatOffset;
@@ -53,6 +57,8 @@ namespace DesertDrive
 
         void Awake()
         {
+            if (!DriverInput.Instance) gameObject.AddComponent<DriverInput>();
+            Steering = PlayerPrefs.GetInt("SteeringMode", 0) == 1 ? SteeringMode.Tilt : SteeringMode.Thumbstick;
             Car = vehicle.GetComponent<VehicleController>();
             if (!Car) Car = vehicle.gameObject.AddComponent<VehicleController>();
             Car.maxSpeedKmh = maxSpeed;
@@ -77,6 +83,7 @@ namespace DesertDrive
             State = SessionState.Welcome;
             running = false;
             Car.handbrake = true;
+            if (ControllerTutorial.Instance) ControllerTutorial.Instance.Close();
             if (VRMenu.Instance) VRMenu.Instance.ShowWelcome();
             if (VRHud.Instance) VRHud.Instance.SetDrivingOverlayVisible(false);
             Say("welcome");
@@ -90,6 +97,9 @@ namespace DesertDrive
             State = SessionState.Driving;
             running = true;
             Car.handbrake = false;
+            throttleArmed = false;
+            if (DriverInput.Instance) DriverInput.Instance.ResetStates();
+            if (ControllerTutorial.Instance) ControllerTutorial.Instance.Close();
             if (VRMenu.Instance) VRMenu.Instance.Hide();
             if (VRHud.Instance) VRHud.Instance.SetDrivingOverlayVisible(true);
             SessionStarted?.Invoke();
@@ -98,10 +108,26 @@ namespace DesertDrive
 
         public void RestartSession() => StartSession();
 
+        // Welcome "Start Driving": each user's first drive goes through the controller tutorial.
+        public void StartFromWelcome()
+        {
+            if (!TutorialDone && ControllerTutorial.Instance) ControllerTutorial.Instance.Begin();
+            else StartSession();
+        }
+
+        public void ReplayTutorial() { if (ControllerTutorial.Instance) ControllerTutorial.Instance.Begin(); }
+
+        public void ToggleSteeringMode()
+        {
+            Steering = Steering == SteeringMode.Thumbstick ? SteeringMode.Tilt : SteeringMode.Thumbstick;
+            PlayerPrefs.SetInt("SteeringMode", Steering == SteeringMode.Tilt ? 1 : 0); PlayerPrefs.Save();
+        }
+
         public void NewUser()
         {
             PlayerPrefs.DeleteKey("LastScore");
             seatOffset = Vector3.zero;
+            TutorialDone = false;
             EnterWelcome();
         }
 
@@ -136,7 +162,7 @@ namespace DesertDrive
         {
             Car.handbrake = true;
             Car.ResetTo(start, startRotation);
-            indicator = 0; checkpoint = 0; score = 100; mistakes = 0; steer = 0; blink = 0;
+            indicator = 0; checkpoint = 0; score = 100; mistakes = 0; steer = 0; blink = 0; gearHold = 0;
             lastCollision = -10;
             if (voice) voice.Stop();
             RestartListeners?.Invoke();
@@ -230,49 +256,70 @@ namespace DesertDrive
         // ------------------------------------------------------------------ per-frame input
         void Update()
         {
-            var right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand); var left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
-            right.TryGetFeatureValue(CommonUsages.trigger, out float rt); left.TryGetFeatureValue(CommonUsages.trigger, out float lt);
-            right.TryGetFeatureValue(CommonUsages.gripButton, out bool grip); right.TryGetFeatureValue(CommonUsages.deviceRotation, out Quaternion rot);
-            left.TryGetFeatureValue(CommonUsages.primaryButton, out bool x); left.TryGetFeatureValue(CommonUsages.secondaryButton, out bool y);
-            right.TryGetFeatureValue(CommonUsages.primaryButton, out bool a); right.TryGetFeatureValue(CommonUsages.secondaryButton, out bool b);
-            left.TryGetFeatureValue(CommonUsages.menuButton, out bool menu);
-            left.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stickL);
-            right.TryGetFeatureValue(CommonUsages.primary2DAxisClick, out bool stickClickR);
-            var k = Keyboard.current;
-            bool kPause = k != null && (k.pKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame);
-            bool kRestart = k != null && k.rKey.wasPressedThisFrame;
-            bool kRecenter = k != null && k.fKey.wasPressedThisFrame;
-            bool kNewUser = k != null && k.nKey.wasPressedThisFrame;
-            if (k != null) { x |= k.qKey.isPressed; y |= k.eKey.isPressed; }
+            var inp = DriverInput.Instance;
+            if (!inp) return;
+            bool kRestart = inp.KeyRestart, kRecenter = inp.KeyRecenter, kNewUser = inp.KeyNewUser;
 
-            // Menus are driven by VRMenu (laser / A / Enter). Here: pause toggle, restart, recenter shortcuts.
-            if (((b && !bBefore) || (menu && !menuBefore) || kPause))
+            // Pause toggle (B / Menu / P / Esc), restart and recenter shortcuts. Menus themselves are driven by VRMenu.
+            if (inp.BPressed || inp.MenuPressed)
             {
                 if (State == SessionState.Driving) PauseSession();
                 else if (State == SessionState.Paused) ResumeSession();
             }
             if (kRestart && State != SessionState.Welcome) RestartSession();
             if (kNewUser) NewUser();
-            recenterHold = stickClickR ? recenterHold + Time.unscaledDeltaTime : 0;
+            recenterHold = inp.RightStickClick ? recenterHold + Time.unscaledDeltaTime : 0;
             if (kRecenter || recenterHold > .8f) { recenterHold = -999; Recenter(); }
-            if (!stickClickR && recenterHold < 0) recenterHold = 0;
-            bBefore = b; menuBefore = menu;
+            if (!inp.RightStickClick && recenterHold < 0) recenterHold = 0;
 
             bool driving = State == SessionState.Driving;
             if (driving)
             {
-                if (x && !xBefore) indicator = indicator == -1 ? 0 : -1;
-                if (y && !yBefore) indicator = indicator == 1 ? 0 : 1;
+                if (inp.XPressed) indicator = indicator == -1 ? 0 : -1;
+                if (inp.YPressed) indicator = indicator == 1 ? 0 : 1;
             }
-            xBefore = x; yBefore = y; aBefore = a;
 
-            if (grip && !gripBefore) neutral = rot; gripBefore = grip;
-            float target = grip ? Mathf.Clamp(-Mathf.DeltaAngle(0, (Quaternion.Inverse(neutral) * rot).eulerAngles.z) / 35 * sensitivity, -1, 1) : 0;
-            if (Mathf.Abs(stickL.x) > .15f && !grip) target = stickL.x;
-            if (k != null) { if (k.aKey.isPressed) target = -1; if (k.dKey.isPressed) target = 1; rt = Mathf.Max(rt, k.wKey.isPressed ? 1 : 0); lt = Mathf.Max(lt, k.sKey.isPressed ? 1 : 0); }
-            // Keyboard steering ramps like a hand on the wheel; analog inputs pass through with light smoothing.
-            float rate = Mathf.Abs(target) > Mathf.Abs(steer) ? 2.4f : 3.5f;
-            steer = Mathf.MoveTowards(steer, Mathf.Abs(target) < .04f ? 0 : target, Time.deltaTime * rate);
+            // ---- steering target
+            float target;
+            float speedKmh = Car ? Car.SpeedKmh : 0;
+            if (Steering == SteeringMode.Tilt && !inp.KeyboardSteer)
+            {
+                // Optional mode: hold the right grip and twist the controller like a wheel.
+                if (inp.RightGrip && !gripBefore) neutral = inp.RightRotation;
+                target = inp.RightGrip ? Mathf.Clamp(-Mathf.DeltaAngle(0, (Quaternion.Inverse(neutral) * inp.RightRotation).eulerAngles.z) / 35 * sensitivity, -1, 1) : 0;
+            }
+            else
+            {
+                // Default: right thumbstick with a small deadzone and a gentle response curve for fine control.
+                float sx = inp.RightStick.x;
+                float mag = Mathf.InverseLerp(StickDeadzone, 1f, Mathf.Abs(sx));
+                target = Mathf.Sign(sx) * Mathf.Pow(mag, 1.35f) * sensitivity;
+            }
+            gripBefore = inp.RightGrip;
+            target = Mathf.Clamp(target, -1, 1);
+            // Speed-sensitive response: quick at parking speeds, calmer at speed; always returns to centre when released.
+            float speedT = Mathf.Clamp01(speedKmh / 100f);
+            bool turningIn = Mathf.Abs(target) > Mathf.Abs(steer) && (steer == 0 || Mathf.Sign(target) == Mathf.Sign(steer));
+            float rate = turningIn ? Mathf.Lerp(3.4f, 1.7f, speedT) : Mathf.Lerp(4.5f, 3.0f, speedT);
+            steer = Mathf.MoveTowards(steer, Mathf.Abs(target) < .02f ? 0 : target, Time.deltaTime * rate);
+
+            // ---- pedals (analog). After a session starts, the throttle is ignored until the trigger has been released once.
+            float rt = inp.RightTrigger, lt = inp.LeftTrigger;
+            // (suppressed frames read as zero and must not count as a release)
+            if (!throttleArmed && rt < .1f && !inp.Suppressed) throttleArmed = true;
+            if (!throttleArmed) rt = 0;
+
+            // ---- gear: pull the right stick back (or press V) while stopped for Reverse; push it forward for Drive.
+            if (driving)
+            {
+                float sy = inp.RightStick.y;
+                if (sy < -.75f) gearHold = Mathf.Min(gearHold, 0) - Time.deltaTime;
+                else if (sy > .75f) gearHold = Mathf.Max(gearHold, 0) + Time.deltaTime;
+                else gearHold = 0;
+                if (gearHold < -.45f && Car.Gear == VehicleGear.Drive && Car.RequestGear(VehicleGear.Reverse)) GearChanged();
+                if (gearHold > .45f && Car.Gear == VehicleGear.Reverse && Car.RequestGear(VehicleGear.Drive)) GearChanged();
+                if (inp.KeyboardReverseToggle && Car.RequestGear(Car.Gear == VehicleGear.Reverse ? VehicleGear.Drive : VehicleGear.Reverse)) GearChanged();
+            }
 
             if (!testInputOverride)
             {
@@ -288,6 +335,12 @@ namespace DesertDrive
                 lastRecoveryPrompt = Time.time;
                 ResetVehicleToRoad();
             }
+        }
+
+        void GearChanged()
+        {
+            gearHold = 0;
+            if (VRHud.Instance) VRHud.Instance.ShowInfo(Car.Gear == VehicleGear.Reverse ? "Reverse gear: right trigger backs up, left trigger brakes." : "Drive gear.", 2.5f);
         }
 
         void OnImpact(float kmh, Collision c)

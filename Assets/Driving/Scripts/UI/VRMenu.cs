@@ -46,25 +46,27 @@ namespace DesertDrive
         // ------------------------------------------------------------------ panels
         public void ShowWelcome()
         {
-            Begin("Welcome", .96f, .66f, false);
+            Begin("Welcome", .96f, .72f, false);
             Text(UiKit.BrandCompany, .019f, UiKit.TextDim, new Vector2(0, .284f), .9f, FontStyles.Bold);
             Text(UiKit.BrandTitle, .046f, UiKit.Accent, new Vector2(0, .244f), .9f, FontStyles.Bold);
             Text(UiKit.BrandOfficial + "  ·  Abu Dhabi  ·  Nissan Patrol", .02f, UiKit.TextDim, new Vector2(0, .199f), .9f);
             Text("Complete <b>5 driving instructions</b> from your instructor.\nYou pass with <b>4 or more</b> successful instructions.", .025f, UiKit.Text, new Vector2(0, .13f), .86f);
-            Text("<b>Right trigger</b>  accelerate\n<b>Left trigger</b>  brake  (hold when stopped to reverse)\n<b>Right grip + twist</b>  or  <b>left stick</b>  steer",
+            Text("<b>Right thumbstick</b>  steer\n<b>Right trigger</b>  accelerate\n<b>Left trigger</b>  brake\n<b>Right stick back</b> (stopped)  reverse",
                  .019f, UiKit.TextDim, new Vector2(-.215f, .015f), .42f, FontStyles.Normal, TextAlignmentOptions.TopLeft);
             Text("<b>X / Y</b>  left / right indicator\n<b>B</b> or <b>Menu</b>  pause\n<b>Hold right stick</b>  recenter seat\nDesktop: W A S D, Q / E, P, F",
                  .019f, UiKit.TextDim, new Vector2(.225f, .015f), .42f, FontStyles.Normal, TextAlignmentOptions.TopLeft);
-            Button("Start Driving", () => simulator.StartSession(), new Vector2(0, -.17f), .42f, .075f, true);
-            Button("Recenter Seat", () => simulator.Recenter(), new Vector2(-.27f, -.27f), .25f, .058f);
-            Button("Seat Up", () => simulator.AdjustSeat(new Vector3(0, .02f, 0)), new Vector2(0, -.27f), .2f, .058f);
-            Button("Seat Down", () => simulator.AdjustSeat(new Vector3(0, -.02f, 0)), new Vector2(.24f, -.27f), .2f, .058f);
+            Button("Start Driving", () => simulator.StartFromWelcome(), new Vector2(0, -.15f), .42f, .072f, true);
+            Button("Controller Tutorial", () => simulator.ReplayTutorial(), new Vector2(-.2f, -.235f), .34f, .054f);
+            Button(SteeringLabel(), () => { simulator.ToggleSteeringMode(); ShowWelcome(); focus = 2; Refresh(); }, new Vector2(.2f, -.235f), .34f, .054f);
+            Button("Recenter Seat", () => simulator.Recenter(), new Vector2(-.27f, -.305f), .25f, .05f);
+            Button("Seat Up", () => simulator.AdjustSeat(new Vector3(0, .02f, 0)), new Vector2(0, -.305f), .2f, .05f);
+            Button("Seat Down", () => simulator.AdjustSeat(new Vector3(0, -.02f, 0)), new Vector2(.24f, -.305f), .2f, .05f);
             focus = 0; Refresh();
         }
 
         public void ShowPause(string message = null)
         {
-            Begin("Pause", .7f, .5f);
+            Begin("Pause", .7f, .56f);
             Text("PAUSED", .042f, UiKit.Accent, new Vector2(0, .19f), .6f, FontStyles.Bold);
             Text(string.IsNullOrEmpty(message) ? "Take a breath. Resume when you are ready." : message, .022f, string.IsNullOrEmpty(message) ? UiKit.TextDim : UiKit.High, new Vector2(0, .125f), .62f);
             Button("Resume", () => simulator.ResumeSession(), new Vector2(0, .035f), .4f, .068f, true);
@@ -72,6 +74,7 @@ namespace DesertDrive
             Button("New User", () => simulator.NewUser(), new Vector2(.15f, -.06f), .28f, .06f);
             Button("Recenter Seat", () => simulator.Recenter(), new Vector2(-.15f, -.145f), .28f, .06f);
             Button("Reset Car to Road", () => { simulator.ResetVehicleToRoad(); simulator.ResumeSession(); }, new Vector2(.15f, -.145f), .28f, .06f);
+            Button(SteeringLabel(), () => { simulator.ToggleSteeringMode(); ShowPause(message); focus = 5; Refresh(); }, new Vector2(0, -.205f), .4f, .045f);
             focus = 0; Refresh();
         }
 
@@ -86,10 +89,32 @@ namespace DesertDrive
             focus = 0; Refresh();
         }
 
+        string SteeringLabel() => simulator && simulator.Steering == SteeringMode.Tilt ? "Steering: Controller Tilt" : "Steering: Thumbstick";
+
+        // ---- building API used by ControllerTutorial (same look and interaction as every other panel)
+        public bool AllowDefaultActivate = true;
+        public bool LaserClickEnabled = true;         // trigger clicks via the laser      // A / X / Enter activate the focused button without the laser
+        public Transform BeginCustom(string name, float w, float h, float dist)
+        {
+            float d = distance; distance = dist;
+            Begin(name, w, h);
+            distance = d;
+            AllowDefaultActivate = true;
+            return panel;
+        }
+        public TextMeshPro AddText(string s, float h, Color c, Vector2 at, float width, FontStyles style = FontStyles.Normal, TextAlignmentOptions align = TextAlignmentOptions.Center)
+            => Text(s, h, c, at, width, style, align);
+        public void AddButton(string label, System.Action action, Vector2 at, float w, float h, bool primary = false) { Button(label, action, at, w, h, primary); focus = 0; Refresh(); }
+        public void ClearButtons()
+        {
+            foreach (var b in buttons) { if (b.bg) Destroy(b.bg.gameObject); if (b.text) Destroy(b.text.gameObject); }
+            buttons.Clear(); hover = -1; focus = 0;
+        }
+
         public void Hide()
         {
             if (panel) Destroy(panel.gameObject);
-            panel = null; buttons.Clear(); CurrentPanel = "";
+            panel = null; buttons.Clear(); CurrentPanel = ""; AllowDefaultActivate = true; LaserClickEnabled = true;
             laser.enabled = false; cursor.gameObject.SetActive(false);
         }
 
@@ -115,11 +140,12 @@ namespace DesertDrive
             panel.SetPositionAndRotation(eye + rot * Vector3.forward * distance, rot);
         }
 
-        void Text(string s, float h, Color c, Vector2 at, float width, FontStyles style = FontStyles.Normal, TextAlignmentOptions align = TextAlignmentOptions.Center)
+        TextMeshPro Text(string s, float h, Color c, Vector2 at, float width, FontStyles style = FontStyles.Normal, TextAlignmentOptions align = TextAlignmentOptions.Center)
         {
             var t = UiKit.Label(panel, "Text", s, h, c, new Vector3(at.x, at.y, -.002f), width, align, style, 5);
             t.rectTransform.sizeDelta = new Vector2(width, h * 8);
             if (align == TextAlignmentOptions.TopLeft || align == TextAlignmentOptions.Top) t.rectTransform.pivot = new Vector2(.5f, 1f);
+            return t;
         }
 
         void Button(string label, System.Action action, Vector2 at, float w, float h, bool primary = false)
@@ -167,7 +193,7 @@ namespace DesertDrive
                     if (idx >= 0) hover = idx;
                     dev.TryGetFeatureValue(CommonUsages.trigger, out float trig);
                     bool down = trig > .6f;
-                    if (down && !triggerBefore && idx >= 0) click = true;
+                    if (down && !triggerBefore && idx >= 0 && LaserClickEnabled) click = true;
                     triggerBefore = down;
                     break;
                 }
@@ -185,12 +211,12 @@ namespace DesertDrive
             }
 
             // Buttons / thumbsticks / keyboard move and activate the focus.
-            var r = InputDevices.GetDeviceAtXRNode(XRNode.RightHand); var l = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
-            r.TryGetFeatureValue(CommonUsages.primaryButton, out bool a); l.TryGetFeatureValue(CommonUsages.primaryButton, out bool x);
-            r.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 sr); l.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 sl);
+            var inp = DriverInput.Instance;
+            bool a = inp && inp.A, x = inp && inp.X;
+            Vector2 sr = inp ? inp.RightStick : Vector2.zero, sl = inp ? inp.LeftStick : Vector2.zero;
             float sy = Mathf.Abs(sr.y) > Mathf.Abs(sl.y) ? sr.y : sl.y;
             bool stick = Mathf.Abs(sy) > .6f;
-            if (stick && !stickBefore) MoveFocus(sy > 0 ? -1 : 1);
+            if (stick && !stickBefore && AllowDefaultActivate) MoveFocus(sy > 0 ? -1 : 1);
             stickBefore = stick;
             var k = Keyboard.current;
             if (k != null)
@@ -198,8 +224,8 @@ namespace DesertDrive
                 if (k.downArrowKey.wasPressedThisFrame || k.tabKey.wasPressedThisFrame || k.rightArrowKey.wasPressedThisFrame) MoveFocus(1);
                 if (k.upArrowKey.wasPressedThisFrame || k.leftArrowKey.wasPressedThisFrame) MoveFocus(-1);
             }
-            bool kb = k != null && (k.enterKey.isPressed || k.spaceKey.isPressed);
-            bool act = (a || x || kb) && !(aBefore || kbBefore);
+            bool kb = k != null && k.spaceKey.isPressed;
+            bool act = AllowDefaultActivate && (a || x || kb) && !(aBefore || kbBefore);
             aBefore = a || x; kbBefore = kb;
 
             if (hover != prevHover) { if (hover >= 0) focus = hover; Refresh(); }

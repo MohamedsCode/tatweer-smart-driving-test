@@ -191,6 +191,7 @@ namespace DesertDrive.RoadRules
             yield return new WaitForSeconds(1f);
             Report("Welcome screen: the car does not drive before Start Driving", welcome && net.Player.speedKmh < .5f && sim.State == SessionState.Welcome, $"state {sim.State}, {net.Player.speedKmh:0.0} km/h with W held");
             Keys();
+            sim.TutorialDone = true;   // controller tutorial is covered by ControlsTutorialTest
             bool pressed = VRMenu.Instance && VRMenu.Instance.TestPress("Start Driving");
             if (InstructionManager.Instance) InstructionManager.Instance.ResetAll();
             yield return new WaitForSeconds(.3f);
@@ -213,10 +214,7 @@ namespace DesertDrive.RoadRules
             for (float t = 0; t < 2.2f; t += Time.deltaTime) { minV = Mathf.Min(minV, net.Player.speedKmh); yield return null; }
             Report("S brakes to a stop", minV < 1, $"{minV:0.0} km/h minimum");
             yield return new WaitForSeconds(1.5f);
-            Report("Holding S at a standstill engages reverse and backs up slowly", sim.Car.Gear == VehicleGear.Reverse && sim.Car.SignedSpeed < -.5f && sim.Car.SpeedKmh <= 18.5f, $"gear {sim.Car.Gear}, {sim.Car.SignedSpeed * 3.6f:0.0} km/h");
-            Keys(Key.W);
-            yield return new WaitForSeconds(1.5f);
-            Report("W returns to Drive", sim.Car.Gear == VehicleGear.Drive, $"gear {sim.Car.Gear}");
+            Report("Holding the brake at a standstill keeps the car stopped (no automatic reverse)", sim.Car.Gear == VehicleGear.Drive && sim.Car.SpeedKmh < .5f, $"gear {sim.Car.Gear}, {sim.Car.SignedSpeed * 3.6f:0.0} km/h");
             Keys();
             // Top speed: start near the limit on the perimeter and hold W.
             int segI = System.Array.FindIndex(data.segments, sg => sg.type == RoadType.PerimeterArterial && sg.length > 200);

@@ -18,6 +18,7 @@ public static partial class WorldBuilder
             case "qa-seat-move": return QaSeat(true);
             case "qa-voice-install": return QaVoiceInstall();
             case "qa-voice-verify": return QaVoiceVerify();
+            case "qa-tutorial-install": return QaTutorialInstall();
             default: return null;
         }
     }
@@ -208,5 +209,44 @@ public static partial class WorldBuilder
         sb.Insert(0, $"Voice verify: {VoiceIds.Length - missing}/{VoiceIds.Length} clips load, {stray.Count} unreferenced, {total:0.0} s total speech, {bytes / 1024f:0} KB on disk." + (char)10);
         File.WriteAllText(QaDir + "/voice-verify.txt", sb.ToString());
         return sb.ToString();
+    }
+
+    // ------------------------------------------------------------------ controller tutorial (Meta Quest 2 Touch models)
+    static string QaTutorialInstall()
+    {
+        const string dir = "Assets/Driving/Tutorial/Controllers";
+        var texPath = dir + "/OculusTouchForQuest2_AlbedoRoughness.tga";
+        var ti = (TextureImporter)AssetImporter.GetAtPath(texPath);
+        ti.maxTextureSize = 1024; ti.sRGBTexture = true; ti.mipmapEnabled = true; ti.alphaSource = TextureImporterAlphaSource.None;
+        ti.textureCompression = TextureImporterCompression.Compressed;
+        ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 1024, format = TextureImporterFormat.ASTC_6x6 });
+        ti.SaveAndReimport();
+        foreach (var side in new[] { "Left", "Right" })
+        {
+            var mi = (ModelImporter)AssetImporter.GetAtPath(dir + "/OculusTouchForQuest2_" + side + ".fbx");
+            mi.materialImportMode = ModelImporterMaterialImportMode.None; mi.importAnimation = false; mi.importCameras = false; mi.importLights = false;
+            mi.SaveAndReimport();
+        }
+        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+        string matPath = dir + "/Quest2 Controller.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+        if (!mat) { mat = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(mat, matPath); }
+        mat.SetTexture("_BaseMap", tex); mat.SetColor("_BaseColor", Color.white); mat.SetFloat("_Smoothness", .45f); mat.SetFloat("_Metallic", 0);
+        mat.EnableKeyword("_EMISSION"); mat.SetTexture("_EmissionMap", tex); mat.SetColor("_EmissionColor", new Color(.32f, .32f, .32f));
+        mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; mat.enableInstancing = true;
+        EditorUtility.SetDirty(mat);
+
+        var sim = (DrivingSimulator)FindDriver();
+        var root = GameObject.Find("XR Experience");
+        var tut = root.GetComponent<ControllerTutorial>(); if (!tut) tut = root.AddComponent<ControllerTutorial>();
+        tut.simulator = sim;
+        tut.leftControllerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(dir + "/OculusTouchForQuest2_Left.fbx");
+        tut.rightControllerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(dir + "/OculusTouchForQuest2_Right.fbx");
+        tut.controllerMaterial = mat;
+        var wheelMf = sim.wheel.GetComponentInChildren<MeshFilter>();
+        if (wheelMf) { tut.steeringWheelMesh = wheelMf.sharedMesh; tut.steeringWheelMaterial = wheelMf.GetComponent<MeshRenderer>().sharedMaterial; }
+        EditorUtility.SetDirty(tut);
+        SaveSceneNow();
+        return $"Controller tutorial installed on XR Experience: Quest 2 Touch models (L/R), texture 1024 ASTC 6x6, wheel mesh {(wheelMf ? wheelMf.sharedMesh.name : "none")}.";
     }
 }

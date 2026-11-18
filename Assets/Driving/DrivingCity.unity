@@ -128499,6 +128499,7 @@ GameObject:
   - component: {fileID: 789624276}
   - component: {fileID: 789624275}
   - component: {fileID: 789624274}
+  - component: {fileID: 789624279}
   m_Layer: 0
   m_Name: XR Experience
   m_TagString: Untagged
@@ -128636,6 +128637,8 @@ MonoBehaviour:
   simulator: {fileID: 1086883677}
   head: {fileID: 742391895}
   distance: 1.25
+  AllowDefaultActivate: 1
+  LaserClickEnabled: 1
 --- !u!114 &789624277
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -128673,6 +128676,26 @@ Transform:
   - {fileID: 1399715600}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &789624279
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 789624273}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9de36b1fbc07299428c7bbc2ab344cc0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DesertDrive.ControllerTutorial
+  simulator: {fileID: 1086883677}
+  leftControllerPrefab: {fileID: 919132149155446097, guid: 2aa01d6ab635f0d47ae44999baf8a045, type: 3}
+  rightControllerPrefab: {fileID: 919132149155446097, guid: 9671fe950a6ddea4ba32c385297c1bc8, type: 3}
+  controllerMaterial: {fileID: 2100000, guid: 988aa28dd59e38644add6fbbb2f32757, type: 2}
+  steeringWheelMesh: {fileID: 4300000, guid: c439e8a079f48484f85725350553600a, type: 2}
+  steeringWheelMaterial: {fileID: 2100000, guid: 529b3957c7cfdd24f965a40bf7136856, type: 2}
+  distance: 1.7
+  controllerScale: 3
 --- !u!1 &790421925
 GameObject:
   m_ObjectHideFlags: 0

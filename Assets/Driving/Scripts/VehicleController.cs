@@ -73,7 +73,7 @@ namespace DesertDrive
         public event Action<float, Collision> Impact;         // impact speed (km/h) along the contact normal
 
         Rigidbody rb;
-        float brakePressure, stuckTime, reverseHold, contactUntil;
+        float brakePressure, stuckTime, contactUntil;
         readonly RaycastHit[] hits = new RaycastHit[6];
         int groundedWheels;
 
@@ -90,6 +90,14 @@ namespace DesertDrive
 
         public void SetGear(VehicleGear g) { Gear = g; }
 
+        // Driver-selected gear (Drive / Reverse). Only accepted at (near) standstill and not while parked.
+        public bool RequestGear(VehicleGear g)
+        {
+            if (g == VehicleGear.Park || Gear == VehicleGear.Park || Mathf.Abs(SignedSpeed) > .6f) return false;
+            Gear = g;
+            return true;
+        }
+
         // Hard reset of all motion state (session start/restart, recovery).
         public void ResetTo(Vector3 position, Quaternion rotation)
         {
@@ -99,7 +107,7 @@ namespace DesertDrive
             rb.isKinematic = false;
             rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero;
             steerInput = throttle = brake = 0; brakePressure = 0;
-            stuckTime = 0; reverseHold = 0; NeedsRecovery = false; SignedSpeed = 0; LastImpactKmh = 0;
+            stuckTime = 0; NeedsRecovery = false; SignedSpeed = 0; LastImpactKmh = 0;
             Gear = handbrake ? VehicleGear.Park : VehicleGear.Drive;
         }
 
@@ -124,10 +132,9 @@ namespace DesertDrive
 
             if (handbrake) Gear = VehicleGear.Park;
             else if (Gear == VehicleGear.Park) Gear = VehicleGear.Drive;
-            ShiftLogic(vLong, dt);
-
-            float accelPedal = throttle, brakePedal = brake;
-            if (Gear == VehicleGear.Reverse) { accelPedal = brake; brakePedal = throttle; } // S drives backwards, W brakes
+            // Right trigger = accelerator (forward in Drive, backward in Reverse), left trigger = brake in every gear.
+            // Braking takes priority: any brake input cuts the throttle.
+            float accelPedal = brake > .05f ? 0f : throttle, brakePedal = brake;
             if (Gear == VehicleGear.Park) { accelPedal = 0; brakePedal = 1; }
             brakePressure = Mathf.MoveTowards(brakePressure, brakePedal, brakeBuildRate * dt);
 
@@ -159,7 +166,12 @@ namespace DesertDrive
                 float latChange = -vLat * Mathf.Min(1, lateralStiffness * dt);
                 float maxLat = tyreMu * 9.81f * dt * Mathf.Clamp01(groundedWheels / 4f + .25f);
                 latChange = Mathf.Clamp(latChange, -maxLat, maxLat);
-                rb.AddForce(fwd * (newLong - vLong) + right * latChange, ForceMode.VelocityChange);
+                // Standstill hold (no creeping on the frictionless chassis). Applied INSTEAD of the velocity change:
+                // queuing a velocity change and then zeroing the velocity in the same step made the car oscillate
+                // at +-0.19 m/s (0.7 km/h) indefinitely.
+                bool hold = accelPedal < .05f && Mathf.Abs(newLong) < .05f && Mathf.Abs(vLat) < .3f && brakePressure > .05f;
+                if (hold) { var lv = rb.linearVelocity; rb.linearVelocity = new Vector3(0, lv.y, 0); }
+                else rb.AddForce(fwd * (newLong - vLong) + right * latChange, ForceMode.VelocityChange);
 
                 // ---- yaw from the tyres
                 float delta = UpdateSteerAngle(vLong) * Mathf.Deg2Rad;
@@ -170,19 +182,14 @@ namespace DesertDrive
                 float yawAccel = Mathf.Clamp((targetYaw - yaw) * yawResponse, -maxYawAccel, maxYawAccel);
                 rb.AddTorque(Vector3.up * yawAccel, ForceMode.Acceleration);
 
-                // ---- parked / standstill hold (no creeping on the frictionless chassis)
-                if (accelPedal < .05f && Mathf.Abs(newLong) < .05f && Mathf.Abs(vLat) < .3f && brakePressure > .05f)
-                {
-                    var lv = rb.linearVelocity; rb.linearVelocity = new Vector3(0, lv.y, 0);
-                    rb.angularVelocity = new Vector3(0, rb.angularVelocity.y * .5f, 0);
-                }
+                if (hold) rb.angularVelocity = new Vector3(0, rb.angularVelocity.y * .5f, 0);
             }
             else UpdateSteerAngle(vLong);
 
             // ---- safeguards against abnormal states
             var av = rb.angularVelocity;
             if (Mathf.Abs(av.y) > maxYawRate) rb.angularVelocity = new Vector3(0, Mathf.Sign(av.y) * maxYawRate, 0);
-            bool pushing = (throttle > .5f || (Gear == VehicleGear.Reverse && brake > .5f)) && speedAbs < .8f && Time.time < contactUntil;
+            bool pushing = throttle > .5f && brake < .05f && speedAbs < .8f && Time.time < contactUntil;
             stuckTime = pushing ? stuckTime + dt : Mathf.Max(0, stuckTime - dt * 2);
             NeedsRecovery = stuckTime > stuckSeconds;
         }
@@ -192,19 +199,6 @@ namespace DesertDrive
             float scale = 1f / (1f + (vLong / highSpeedSteerRef) * (vLong / highSpeedSteerRef));
             WheelSteerAngle = steerInput * maxSteerDeg * Mathf.Max(scale, .18f);
             return WheelSteerAngle;
-        }
-
-        // Automatic D/R selection: hold the brake at a standstill to engage reverse, accelerate to return to drive.
-        void ShiftLogic(float vLong, float dt)
-        {
-            if (Gear == VehicleGear.Park) { reverseHold = 0; return; }
-            bool still = Mathf.Abs(vLong) < .3f;
-            if (Gear == VehicleGear.Drive)
-            {
-                reverseHold = still && brake > .5f && throttle < .05f ? reverseHold + dt : 0;
-                if (reverseHold > .6f) { Gear = VehicleGear.Reverse; reverseHold = 0; }
-            }
-            else if (Gear == VehicleGear.Reverse && throttle > .3f && vLong > -.5f) Gear = VehicleGear.Drive;
         }
 
         void Suspension(float dt)
