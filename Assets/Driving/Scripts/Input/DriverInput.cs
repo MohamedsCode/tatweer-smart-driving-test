@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.XR;
 using CommonUsages = UnityEngine.XR.CommonUsages;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Single source of controller input for driving, menus and the tutorial.
     // Each control is read through the Input System (OpenXR Touch profile bindings, the project's active input

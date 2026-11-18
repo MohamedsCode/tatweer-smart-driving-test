@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace DesertDrive.RoadRules
+namespace Tatweer.RoadRules
 {
     // One stop-controlled approach. The driver must come to a complete stop (within a small physics
     // noise tolerance) before the stop line. One assessment per pass; no arbitrary waiting time.

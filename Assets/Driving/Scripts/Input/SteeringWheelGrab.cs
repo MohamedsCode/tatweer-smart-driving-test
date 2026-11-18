@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.XR;
 using CommonUsages = UnityEngine.XR.CommonUsages;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Physical steering: reach toward the Patrol's wheel, hold either grip button and turn it, one- or two-handed.
     // Steering follows each hand's angle around the wheel axis RELATIVE to where it grabbed, so grabbing or

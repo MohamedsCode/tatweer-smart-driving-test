@@ -32,7 +32,7 @@ public static partial class WorldBuilder
                 var old = GameObject.Find("Road rules self-test"); if (old) Object.DestroyImmediate(old);
                 if (File.Exists("Artifacts/RoadRules/selftest.txt")) File.Delete("Artifacts/RoadRules/selftest.txt");
                 PlayerSettings.runInBackground = true;
-                new GameObject("Road rules self-test").AddComponent<DesertDrive.RoadRules.RoadRulesSelfTest>();
+                new GameObject("Road rules self-test").AddComponent<Tatweer.RoadRules.RoadRulesSelfTest>();
                 PlayModePump.Active = true;
                 return "Self-test object added; enter play mode to run (frames are pumped by PlayModePump).";
             }
@@ -49,7 +49,7 @@ public static partial class WorldBuilder
             {
                 if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android) throw new System.InvalidOperationException("Active target is " + EditorUserBuildSettings.activeBuildTarget);
                 Directory.CreateDirectory("Builds/Android");
-                var opts = new BuildPlayerOptions { scenes = new[] { "Assets/Driving/DrivingCity.unity" }, locationPathName = "Builds/Android/DesertDrive.apk", target = BuildTarget.Android, options = BuildOptions.None };
+                var opts = new BuildPlayerOptions { scenes = new[] { "Assets/Driving/DrivingCity.unity" }, locationPathName = "Builds/Android/TatweerSmartDrivingTest.apk", target = BuildTarget.Android, options = BuildOptions.None };
                 var report = UnityEditor.BuildPipeline.BuildPlayer(opts);
                 var sb = new System.Text.StringBuilder();
                 sb.AppendLine($"Result {report.summary.result}, size {report.summary.totalSize / (1024f * 1024f):0.0} MB, time {report.summary.totalTime}, errors {report.summary.totalErrors}, warnings {report.summary.totalWarnings}");

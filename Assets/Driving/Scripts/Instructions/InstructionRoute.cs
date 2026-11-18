@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace DesertDrive
+namespace Tatweer
 {
     public enum InstructionKind
     {
@@ -43,7 +43,7 @@ namespace DesertDrive
 
     // Data-driven five-instruction drive. Built from the real road network by the editor tool
     // (WorldBuilder op "qa-route") and editable in the Inspector.
-    [CreateAssetMenu(menuName = "Desert Drive/Instruction Route")]
+    [CreateAssetMenu(menuName = "TATWEER/Instruction Route")]
     public class InstructionRoute : ScriptableObject
     {
         public string introText = "Welcome. I will give you five driving instructions. Complete at least four to pass.";

@@ -34,10 +34,10 @@ public static partial class WorldBuilder
         }
     }
 
-    [MenuItem("Desert Drive/World/Build Abu Dhabi World Dressing")]
+    [MenuItem("TATWEER/World/Build Abu Dhabi World Dressing")]
     static void MenuBuild() => Debug.Log(Build());
 
-    [MenuItem("Desert Drive/World/Capture Review Views")]
+    [MenuItem("TATWEER/World/Capture Review Views")]
     static void MenuCapture() => Debug.Log(Capture());
 
     // ------------------------------------------------------------------ random
@@ -784,8 +784,8 @@ public static partial class WorldBuilder
         ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 256, format = TextureImporterFormat.ASTC_6x6 });
         ti.SaveAndReimport();
         string matPath = Folder + "/WB_LeafCards.mat";
-        var shader = Shader.Find("DesertDrive/FoliageCards");
-        if (!shader) throw new InvalidOperationException("Shader DesertDrive/FoliageCards missing or failed to compile.");
+        var shader = Shader.Find("Tatweer/FoliageCards");
+        if (!shader) throw new InvalidOperationException("Shader Tatweer/FoliageCards missing or failed to compile.");
         var m = AssetDatabase.LoadAssetAtPath<Material>(matPath);
         if (!m) { m = new Material(shader); AssetDatabase.CreateAsset(m, matPath); }
         m.shader = shader;
@@ -799,8 +799,8 @@ public static partial class WorldBuilder
     static Material CityMaterial(string name, Texture2D detail, float strength, float tile, float wrap, CullMode cull)
     {
         string path = Folder + "/" + name + ".mat";
-        var shader = Shader.Find("DesertDrive/CityVertexLit");
-        if (!shader) throw new InvalidOperationException("Shader DesertDrive/CityVertexLit missing or failed to compile.");
+        var shader = Shader.Find("Tatweer/CityVertexLit");
+        if (!shader) throw new InvalidOperationException("Shader Tatweer/CityVertexLit missing or failed to compile.");
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (!m) { m = new Material(shader); AssetDatabase.CreateAsset(m, path); }
         m.shader = shader;
@@ -952,7 +952,7 @@ public static partial class WorldBuilder
         InitGrid();
 
         var root = new GameObject(RootName).transform;
-        crossingData = AssetDatabase.LoadAssetAtPath<DesertDrive.RoadRules.RoadNetworkData>("Assets/Driving/RoadRules/RoadNetwork.asset");
+        crossingData = AssetDatabase.LoadAssetAtPath<Tatweer.RoadRules.RoadNetworkData>("Assets/Driving/RoadRules/RoadNetwork.asset");
         PlaceBusStops();
         PlaceLandmarks();
         PlaceFrontage();

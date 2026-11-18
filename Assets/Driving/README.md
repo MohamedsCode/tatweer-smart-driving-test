@@ -1,4 +1,4 @@
-# Desert Drive — implementation status
+# TATWEER Smart Driving Test — implementation status
 
 Open Assets/Driving/DrivingCity.unity. This is an initial prototype, NOT the completed requested simulator.
 
@@ -17,5 +17,5 @@ Incomplete: accurate Nissan geometry, analog gauges, wheel rolling, indicator so
 - Quality assets remain the project's URP defaults and require Quest tuning.
 
 ## Android
-Build Assets/Driving/DrivingCity.unity with Android, IL2CPP and ARM64. OpenXR Android loader, Meta Quest feature and Oculus Touch profile are enabled. Development build output requested at Builds/Android/DesertDrive.apk. Build outcome is tracked separately in BUILD_STATUS.txt.
-When an APK is available and developer mode is enabled on a connected Quest, install using `adb install -r Builds/Android/DesertDrive.apk`. Physical device verification must cover tracking, controller input, comfort, 72 FPS, audio, offline restart, persistence and full route completion.
+Build Assets/Driving/DrivingCity.unity with Android, IL2CPP and ARM64. OpenXR Android loader, Meta Quest feature and Oculus Touch profile are enabled. Development build output requested at Builds/Android/TatweerSmartDrivingTest.apk. Build outcome is tracked separately in BUILD_STATUS.txt.
+When an APK is available and developer mode is enabled on a connected Quest, install using `adb install -r Builds/Android/TatweerSmartDrivingTest.apk`. Physical device verification must cover tracking, controller input, comfort, 72 FPS, audio, offline restart, persistence and full route completion.

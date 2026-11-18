@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Quest budget for mirrors: at most ONE mirror camera renders per frame, chosen by weighted round robin
     // (door mirrors priority 2, interior mirror 1 -> each door mirror ~29 Hz, interior ~14 Hz at 72 fps).

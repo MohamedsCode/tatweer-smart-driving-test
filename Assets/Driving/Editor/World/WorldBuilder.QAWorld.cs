@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using DesertDrive;
+using Tatweer;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -21,6 +21,7 @@ public static partial class WorldBuilder
             case "qa-tutorial-install": return QaTutorialInstall();
             case "qa-immersion-install": return QaImmersionInstall();
             case "qa-traffic-install": return QaTrafficInstall();
+            case "qa-branding-install": return QaBrandingInstall();
             default: return null;
         }
     }
@@ -333,9 +334,9 @@ public static partial class WorldBuilder
         var mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>("Assets/Driving/Audio/SimulatorMixer.mixer");
         var vehicleGroup = mixer ? mixer.FindMatchingGroups("Master/Vehicle").FirstOrDefault() : null;
         // pick seeds that give an SUV, a saloon, a pickup-style and another SUV
-        int[] wantTypes = { 1, 0, 2, 1 }; var seeds = new List<int>(); int seed = 11;
+        int[] wantTypes = { 1, 0 }; var seeds = new List<int>(); int seed = 11;   // kept deliberately low: one car per loop
         foreach (int want in wantTypes) { while (new Rng(seed).Pick(new[] { 0, 1, 1, 1, 2, 0 }) != want || seeds.Contains(seed)) seed++; seeds.Add(seed); seed++; }
-        var plan = new (int loop, bool rev, float start, float kmh)[] { (0, false, .1f, 40f), (0, true, .55f, 38f), (1, false, .3f, 50f), (1, true, .75f, 48f) };
+        var plan = new (int loop, bool rev, float start, float kmh)[] { (0, false, .1f, 38f), (1, false, .3f, 45f) };
         var assigns = new List<TrafficManager.Assignment>();
         for (int i = 0; i < seeds.Count; i++)
         {
@@ -350,6 +351,7 @@ public static partial class WorldBuilder
             var box = go.AddComponent<BoxCollider>(); box.center = mesh.bounds.center; box.size = mesh.bounds.size;
             var rb = go.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.interpolation = RigidbodyInterpolation.Interpolate; rb.useGravity = false;
             var car = go.AddComponent<TrafficCar>();
+            car.halfLength = mesh.bounds.extents.z; car.halfWidth = mesh.bounds.extents.x;
             var snd = new GameObject("Engine"); snd.transform.SetParent(go.transform, false); snd.transform.localPosition = new Vector3(0, .8f, 1.6f);
             var src = snd.AddComponent<AudioSource>(); src.clip = engineClip; src.loop = true; src.playOnAwake = true; src.spatialBlend = 1; src.minDistance = 3; src.maxDistance = 45;
             src.rolloffMode = AudioRolloffMode.Logarithmic; src.volume = .5f; src.dopplerLevel = .3f; src.priority = 180; src.outputAudioMixerGroup = vehicleGroup;
@@ -359,5 +361,36 @@ public static partial class WorldBuilder
         mgr.cars = assigns.ToArray();
         SaveSceneNow();
         return log.ToString();
+    }
+
+    // ------------------------------------------------------------------ TATWEER logo: UI material, splash screen, app icon
+    static string QaBrandingInstall()
+    {
+        const string logoPath = "Assets/Driving/Branding/TatweerLogo.png", iconPath = "Assets/Driving/Branding/TatweerIcon.png";
+        var ti = (TextureImporter)AssetImporter.GetAtPath(logoPath);
+        ti.textureType = TextureImporterType.Sprite; ti.spriteImportMode = SpriteImportMode.Single; ti.alphaIsTransparency = true;
+        ti.mipmapEnabled = true; ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Trilinear; ti.maxTextureSize = 1024;
+        ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 1024, format = TextureImporterFormat.ASTC_4x4 });
+        ti.SaveAndReimport();
+        var ii = (TextureImporter)AssetImporter.GetAtPath(iconPath);
+        ii.textureType = TextureImporterType.Default; ii.mipmapEnabled = false; ii.maxTextureSize = 512; ii.npotScale = TextureImporterNPOTScale.None; ii.SaveAndReimport();
+        var logo = AssetDatabase.LoadAssetAtPath<Texture2D>(logoPath);
+        var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(iconPath);
+        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(logoPath);
+
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(UiResources + "/UILogo.mat");
+        if (!mat) { mat = new Material(Shader.Find("Tatweer/UIOverlay")); AssetDatabase.CreateAsset(mat, UiResources + "/UILogo.mat"); }
+        mat.shader = Shader.Find("Tatweer/UIOverlay"); mat.mainTexture = logo; mat.SetTexture("_MainTex", logo); mat.renderQueue = 4005; mat.enableInstancing = true;
+        EditorUtility.SetDirty(mat);
+
+        PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown, new[] { icon });
+        PlayerSettings.SplashScreen.show = true;
+        PlayerSettings.SplashScreen.backgroundColor = new Color(.035f, .05f, .075f);
+        PlayerSettings.SplashScreen.unityLogoStyle = PlayerSettings.SplashScreen.UnityLogoStyle.LightOnDark;
+        PlayerSettings.SplashScreen.drawMode = PlayerSettings.SplashScreen.DrawMode.UnityLogoBelow;
+        if (sprite) PlayerSettings.SplashScreen.logos = new[] { PlayerSettings.SplashScreenLogo.Create(2.5f, sprite) };
+        AssetDatabase.SaveAssets();
+        EditorApplication.ExecuteMenuItem("File/Save Project");
+        return $"Logo {logo.width}x{logo.height} (ASTC 4x4 on Android), UI material UILogo, app icon {icon.width}x{icon.height}, splash logo {(sprite ? "set" : "missing")}.";
     }
 }

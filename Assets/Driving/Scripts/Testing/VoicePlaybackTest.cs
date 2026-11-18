@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using DesertDrive.RoadRules;
+using Tatweer.RoadRules;
 using UnityEngine;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Editor-only: plays the real session's voice sequence (welcome, intro, five instruction prompts with
     // success/fail feedback, results) and checks every expected clip actually plays, in order, with no
@@ -23,13 +23,14 @@ namespace DesertDrive
         IEnumerator Start()
         {
             yield return new WaitForSecondsRealtime(1f);
-            if (DesertDrive.IntroSequence.Instance) DesertDrive.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
+            if (Tatweer.IntroSequence.Instance) Tatweer.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
             yield return null;
             var sim = FindFirstObjectByType<DrivingSimulator>();
             var im = InstructionManager.Instance;
             var ins = InstructorWarningManager.Instance;
             sources = new[] { sim.voice, im.voice, ins.voice };
             Report("Welcome prompt plays on launch", played.Contains("welcome") || (sim.voice.clip && sim.voice.clip.name == "welcome"), sim.voice.clip ? sim.voice.clip.name : "none");
+            sim.TutorialDone = true;                      // tutorial covered by ControlsTutorialTest
             VRMenu.Instance.TestPress("Start Driving");
             sim.TestSetInputOverride(true); sim.Car.brake = 1;
             float t0 = Time.realtimeSinceStartup;

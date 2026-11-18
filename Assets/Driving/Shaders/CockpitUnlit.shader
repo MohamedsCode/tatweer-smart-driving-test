@@ -1,6 +1,6 @@
 // Self-lit instrument markings (vertex colour * _Color), depth-tested like normal geometry.
 // Used for dial faces, tick marks, needles and the centre display so the cluster is evenly illuminated.
-Shader "DesertDrive/CockpitUnlit"
+Shader "Tatweer/CockpitUnlit"
 {
     Properties
     {

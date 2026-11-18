@@ -18,7 +18,7 @@ import soundfile as sf
 
 CLIPS = {
     # session
-    "welcome": "Welcome to Desert Drive. Select Start Driving when you are ready.",
+    "welcome": "Welcome to the Tatweer Smart Driving Test. Select Start Driving when you are ready.",
     # instructions (InstructionRoute + InstructionManager)
     "Instructions/intro": "Welcome. I will give you five driving instructions. Complete at least four to pass.",
     "Instructions/instr1": "Drive to the central junction, and turn right.",

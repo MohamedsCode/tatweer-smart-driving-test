@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using DesertDrive.RoadRules;
+using Tatweer.RoadRules;
 using UnityEngine;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Editor-only end-to-end session test. An autopilot drives the REAL vehicle through its inputs along the
     // five-instruction route (pure pursuit + speed control), obeying or deliberately breaking rules per run:
@@ -33,7 +33,7 @@ namespace DesertDrive
         IEnumerator Start()
         {
             yield return new WaitForSeconds(1f);
-            if (DesertDrive.IntroSequence.Instance) DesertDrive.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
+            if (Tatweer.IntroSequence.Instance) Tatweer.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
             yield return null;
             sim = FindFirstObjectByType<DrivingSimulator>(); car = sim.Car; rb = sim.vehicle; net = RoadNetwork.Instance; data = net.data; im = InstructionManager.Instance;
             coords = FindObjectsByType<IntersectionSignalCoordinator>(FindObjectsSortMode.None);
@@ -311,7 +311,7 @@ namespace DesertDrive
                     var co = coords.First(c => c.approaches.Contains(leg.approach));
                     var st = co.StateForApproach(leg.approach);
                     if (leg.ignore) return false;
-                    if (st == SignalState.Green) { if (redStopAt >= 0) { (waitExempt ? exemptWaits : redWaits).Add(Time.time - redStopAt); redStopAt = -1; } return false; }
+                    if (st == SignalState.Green) { if (redStopAt >= 0) { redWaits.Add(Time.time - redStopAt); if (waitExempt) exemptWaits.Add(Time.time - redStopAt); redStopAt = -1; } return false; }
                     float v = car.SpeedKmh / 3.6f;
                     if (st == SignalState.Amber && dist < v * v / (2 * 3.4f)) return false;   // too close to stop safely
                     if (redStopAt < 0 && car.SpeedKmh < 1f && dist < 3) { redStopAt = Time.time; waitExempt = co.PedState != PedSignalState.DontWalk; }
@@ -389,6 +389,20 @@ namespace DesertDrive
             int b2 = redWaits.Count;
             yield return ApproachAndStop(a0, central, true);
             Report("Stop, reverse and re-approach: light not stuck, car proceeds; any wait from the final stop <= 5 s", lastPassed && redWaits.Skip(b2).All(w => w <= 5.3f), $"passed line {lastPassed}, waits [{string.Join(", ", redWaits.Skip(b2).Select(w => w.ToString("0.0")))}]");
+            // pedestrian phase already running when the player stops: still served within 5 s
+            var mid = coords.FirstOrDefault(c => c.midblock && c.approaches.Any(x => data.approaches[x].segment == Seg(20, 12)));
+            if (mid)
+            {
+                var ma = data.approaches[mid.approaches[0]];
+                car.ResetTo(new Vector3(0, StartPos.y, 300), Quaternion.identity); car.handbrake = false;     // far away: pedestrians may call
+                yield return new WaitForSeconds(.3f);
+                mid.RequestPedestrian();
+                float tw = Time.time; while (mid.PedState != PedSignalState.Walk && Time.time - tw < 30) yield return null;
+                bool walkRunning = mid.PedState == PedSignalState.Walk;
+                int bp = redWaits.Count;
+                yield return ApproachAndStop(ma, mid, false, 22f);
+                Report("Pedestrian phase running when the player stops: green within 5 s anyway (pedestrians hurry, yield rules still apply)", walkRunning && lastPassed && redWaits.Skip(bp).All(w => w <= 5.3f), $"walk was running {walkRunning}, waits [{string.Join(", ", redWaits.Skip(bp).Select(w => w.ToString("0.0")))}]");
+            }
             // restart resets signal state (no scripted holds / latched requests carried over)
             central.ScriptRedForPlayer(central.approaches[1]);
             sim.RestartSession(); sim.TestSetInputOverride(true); im.ResetAll();
@@ -396,16 +410,16 @@ namespace DesertDrive
             Report("Restart resets signal coordinators (no scripted red / latched request survives)", central.PlayerRequestApproach < 0 && central.PlayerWaitSeconds == 0, $"request {central.PlayerRequestApproach}");
         }
 
-        IEnumerator ApproachAndStop(Approach a, IntersectionSignalCoordinator co, bool reverse)
+        IEnumerator ApproachAndStop(Approach a, IntersectionSignalCoordinator co, bool reverse, float startDist = 70f)
         {
-            Vector3 p = a.stopPoint + a.rightDir * a.carriageWidth * .3f - a.travelDir * 70;
+            Vector3 p = a.stopPoint + a.rightDir * a.carriageWidth * .3f - a.travelDir * startDist;
             car.ResetTo(new Vector3(p.x, StartPos.y, p.z), Quaternion.LookRotation(a.travelDir, Vector3.up)); car.handbrake = false;
             yield return new WaitForSeconds(.3f);
             // wait (parked) until this approach is red so the stop is meaningful
             float t0 = Time.time; while (co.StateForApproach(System.Array.IndexOf(data.approaches, a)) == SignalState.Green && Time.time - t0 < 30) { Pedals(0, 1, 0); yield return null; }
             int ai = System.Array.IndexOf(data.approaches, a);
             var leg = new Leg { gate = Gate.Signal, approach = ai, cruise = 40 };
-            for (int k = 0; k <= 30; k++) leg.pts.Add(Flat(p + a.travelDir * (k * 3f)));
+            for (int k = 0; k <= 40; k++) leg.pts.Add(Flat(p + a.travelDir * (k * 3f)));
             bool reversed = false; int li = 0; float tStart = Time.time;
             while (li == 0 && Time.time - tStart < 40)
             {
@@ -415,7 +429,7 @@ namespace DesertDrive
                 {
                     // back up ~12 m (hold brake at standstill to engage reverse), then pull forward again
                     redStopAt = -1; reversed = true;
-                    float tr = Time.time; while (Time.time - tr < 6 && Vector3.Dot(Flat(rb.position - p), a.travelDir) > 70 - 14) { Pedals(0, 1, 0); yield return null; }
+                    float tr = Time.time; while (Time.time - tr < 6 && Vector3.Dot(Flat(rb.position - p), a.travelDir) > startDist - 14) { Pedals(0, 1, 0); yield return null; }
                     Pedals(.4f, 0, 0); yield return new WaitForSeconds(1f);
                     continue;
                 }

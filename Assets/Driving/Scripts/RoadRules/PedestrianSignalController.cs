@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace DesertDrive.RoadRules
+namespace Tatweer.RoadRules
 {
     // Pedestrian signal: sub-meshes [standing red figure, walking green figure].
     public class PedestrianSignalController : MonoBehaviour

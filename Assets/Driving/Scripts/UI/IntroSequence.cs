@@ -2,7 +2,7 @@ using System;
 using TMPro;
 using UnityEngine;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Brief branded introduction (~7 s, skippable with A / B / trigger / Enter): calm dark surround, company mark,
     // title, a softly lit miniature of the white Patrol, then a fade into the welcome menu. Built from existing
@@ -20,7 +20,8 @@ namespace DesertDrive
         public bool Playing { get; private set; }
         Transform root, dome, content, mini;
         MeshRenderer domeR, lineR;
-        TextMeshPro brand, title, sub, skip;
+        TextMeshPro title, sub, skip;
+        MeshRenderer logo; Material logoMat;
         float t; Action onDone; bool skipping; float skipT;
         AudioSource sfx;
 
@@ -57,13 +58,14 @@ namespace DesertDrive
                 var x = UiKit.Label(content, "Intro text", s, h, c, new Vector3(0, y, 0), 1.6f, TextAlignmentOptions.Center, st, 60);
                 if (textTop) x.fontSharedMaterial = textTop; x.alpha = 0; return x;
             }
-            brand = T(UiKit.BrandCompany, .11f, UiKit.Accent, .34f, FontStyles.Bold);
-            brand.characterSpacing = 18;
-            lineR = UiKit.Shape(content, "Line", UiKit.RoundedRect(.6f, .006f, .003f), UiKit.Accent, new Vector3(0, .25f, 0), 59);
+            logoMat = new Material(UiKit.LogoMaterial) { renderQueue = 4040 };
+            logo = UiKit.Logo(content, .42f, new Vector3(0, .36f, 0), 60, logoMat);
+            UiKit.SetColor(logo, new Color(1, 1, 1, 0));
+            lineR = UiKit.Shape(content, "Line", UiKit.RoundedRect(.6f, .006f, .003f), UiKit.Accent, new Vector3(0, .205f, 0), 59);
             lineR.sharedMaterial = new Material(UiKit.PanelMaterial) { renderQueue = 4030 };
             lineR.transform.localScale = new Vector3(0, 1, 1);
-            title = T(UiKit.BrandOfficial, .07f, UiKit.Text, .16f, FontStyles.Bold);
-            sub = T("Abu Dhabi  ·  Nissan Patrol", .03f, UiKit.TextDim, .085f, FontStyles.Normal);
+            title = T(UiKit.BrandOfficial, .07f, UiKit.Text, .13f, FontStyles.Bold);
+            sub = T("Abu Dhabi  ·  Nissan Patrol", .03f, UiKit.TextDim, .06f, FontStyles.Normal);
             skip = T("Press any button to skip", .02f, UiKit.TextDim, -.42f, FontStyles.Normal);
 
             // miniature Patrol, lit by a soft key light; drawn after the surround (queue + sorting order above it)
@@ -101,7 +103,7 @@ namespace DesertDrive
             float outFade = skipping ? Mathf.Clamp01(skipT / .45f) : a(duration - 1.1f, 1.1f);
             if (skipping) skipT += dt;
             float vis = 1 - outFade;
-            brand.alpha = a(.5f, 1.0f) * vis;
+            UiKit.SetColor(logo, new Color(1, 1, 1, a(.5f, 1.0f) * vis));
             lineR.transform.localScale = new Vector3(a(1.2f, 1.0f), 1, 1);
             UiKit.SetColor(lineR, UiKit.WithAlpha(UiKit.Accent, vis));
             title.alpha = a(1.9f, .9f) * vis;

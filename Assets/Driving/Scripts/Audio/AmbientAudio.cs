@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.Audio;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Quiet city ambience and vehicle sound. Priority (AudioMixer groups, highest first): instructor voice,
     // warnings, vehicle, ambience. Ambience and vehicle sounds duck automatically while any voice is speaking so

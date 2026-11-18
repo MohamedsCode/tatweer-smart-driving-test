@@ -1,6 +1,6 @@
 // Alpha-tested leaf cards for close-range tree canopies on Quest 2 (used only at LOD0).
 // Vertex colour tints a grayscale leaf-cluster atlas; normals are spherical around the canopy for soft volume shading.
-Shader "DesertDrive/FoliageCards"
+Shader "Tatweer/FoliageCards"
 {
     Properties
     {

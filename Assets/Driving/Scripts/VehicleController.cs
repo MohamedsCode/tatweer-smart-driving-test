@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace DesertDrive
+namespace Tatweer
 {
     public enum VehicleGear { Park, Drive, Reverse }
 

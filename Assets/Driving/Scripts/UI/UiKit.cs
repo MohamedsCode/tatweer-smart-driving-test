@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Shared look for every XR overlay and menu: one palette, one font, one panel style.
     // Overlay materials draw after the scene with depth testing off (always readable, never z-fights with the cockpit);
@@ -14,9 +14,13 @@ namespace DesertDrive
         public static readonly Color PanelEdge = new Color(1f, 1f, 1f, .10f);
         public static readonly Color Text = new Color(.95f, .96f, .98f, 1f);
         public static readonly Color TextDim = new Color(.70f, .75f, .82f, 1f);
-        public static readonly Color Accent = new Color(.85f, .70f, .42f, 1f);     // desert sand
+        // TATWEER brand colours (sampled from the supplied logo): light blue #009BDE, deep blue #0055B8, grey #6D6E71.
+        public static readonly Color BrandLightBlue = new Color(0f, .608f, .871f, 1f);
+        public static readonly Color BrandBlue = new Color(0f, .333f, .722f, 1f);
+        public static readonly Color BrandGrey = new Color(.427f, .431f, .443f, 1f);
+        public static readonly Color Accent = new Color(0f, .608f, .871f, 1f);       // brand light blue
         public static readonly Color Button = new Color(.13f, .17f, .24f, .95f);
-        public static readonly Color ButtonHot = new Color(.85f, .70f, .42f, 1f);
+        public static readonly Color ButtonHot = new Color(0f, .608f, .871f, 1f);
         public static readonly Color High = new Color(1f, .36f, .31f, 1f);
         public static readonly Color Medium = new Color(1f, .70f, .24f, 1f);
         public static readonly Color Low = new Color(.36f, .78f, .96f, 1f);
@@ -27,7 +31,27 @@ namespace DesertDrive
         public const string BrandTitle = "SMART DRIVING TEST";
         public const string BrandOfficial = "Smart Driving Test Experience";
         public const int UiLayer = 5;           // built-in "UI" layer; excluded from mirror cameras
-        static Material panelMat, textMat;
+        static Material panelMat, textMat, logoMat;
+        public static Material LogoMaterial
+        {
+            get { if (!logoMat) logoMat = Resources.Load<Material>("UI/UILogo"); return logoMat; }
+        }
+
+        // The company logo as a textured quad (original proportions; height follows the texture aspect).
+        public static MeshRenderer Logo(Transform parent, float width, Vector3 localPos, int order, Material material = null)
+        {
+            var mat = material ? material : LogoMaterial;
+            var tex = mat ? mat.mainTexture : null;
+            float h = tex ? width * tex.height / tex.width : width * .63f;
+            var m = new Mesh { name = "Logo quad" };
+            m.SetVertices(new List<Vector3> { new Vector3(-width / 2, -h / 2, 0), new Vector3(-width / 2, h / 2, 0), new Vector3(width / 2, h / 2, 0), new Vector3(width / 2, -h / 2, 0) });
+            m.SetUVs(0, new List<Vector2> { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) });
+            m.SetColors(new List<Color> { Color.white, Color.white, Color.white, Color.white });
+            m.SetTriangles(new List<int> { 0, 1, 2, 0, 2, 3 }, 0); m.RecalculateBounds();
+            var r = Shape(parent, "Company logo", m, Color.white, localPos, order);
+            r.sharedMaterial = mat;
+            return r;
+        }
         public static Material PanelMaterial
         {
             get

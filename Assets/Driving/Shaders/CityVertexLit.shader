@@ -1,7 +1,7 @@
 // Lightweight URP shader for combined city geometry on Quest 2.
 // Albedo comes from vertex colour (rgb); vertex alpha is glossiness (0 = matte plaster, 1 = glass).
 // One material therefore draws an entire city cell in one call, with unlimited colour variety.
-Shader "DesertDrive/CityVertexLit"
+Shader "Tatweer/CityVertexLit"
 {
     Properties
     {

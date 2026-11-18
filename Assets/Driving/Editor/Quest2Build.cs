@@ -10,7 +10,7 @@ public static class Quest2Build
 {
     public const string Output = "Builds/Quest2/VRDrivingSimulator.apk";
 
-    [MenuItem("Desert Drive/Build Quest 2 Development APK")]
+    [MenuItem("TATWEER/Build Quest 2 Development APK")]
     public static void Build()
     {
         var module = Path.Combine(EditorApplication.applicationContentsPath,

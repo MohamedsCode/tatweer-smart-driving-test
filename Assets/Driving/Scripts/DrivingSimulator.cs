@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.XR;
 using CommonUsages = UnityEngine.XR.CommonUsages;
 
-namespace DesertDrive
+namespace Tatweer
 {
     public enum SessionState { Welcome, Driving, Paused, Results }
     public enum SteeringMode { Thumbstick, Tilt }

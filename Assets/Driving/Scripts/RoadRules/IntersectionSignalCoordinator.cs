@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace DesertDrive.RoadRules
+namespace Tatweer.RoadRules
 {
     public enum SignalState { Green, Amber, Red }
     public enum PedSignalState { DontWalk, Walk, FlashingDontWalk }
@@ -174,14 +174,22 @@ namespace DesertDrive.RoadRules
                 // Player priority: end a conflicting green right away.
                 if (playerRequest >= 0 && stage == Stage.Green && (midblock || served != playerRequest)) { playerChange = true; Enter(Stage.Amber); }
                 // Pedestrian walk with the player waiting: stop calling new walkers (clearance still runs in full).
-                if (playerRequest >= 0 && stage == Stage.PedWalk && timer > 2f && !AnyoneOnCrossing()) timer = stageLength;
-                if (stage == Stage.PedClear && timer > 3f && !AnyoneOnCrossing()) timer = stageLength;   // dynamic clearance
-                if (timer >= stageLength) Advance();
-                if (playerStoppedAt >= 0 && Time.time - playerStoppedAt > maxPlayerWait + .5f && StateForLocal(playerRequest >= 0 ? playerRequest : 0) == SignalState.Red && stage != Stage.PedClear && stage != Stage.PedWalk)
+                float waited = playerStoppedAt >= 0 ? Time.time - playerStoppedAt : -1f;
+                // A pedestrian phase never holds a waiting player: the WALK ends at once (no new walkers) and the
+                // clearance is cut so all-red + green arrive within maxPlayerWait. Pedestrians still on the road
+                // hurry across, and the driver must still give way to them (yield rules stay active).
+                if (playerRequest >= 0 && stage == Stage.PedWalk && (timer > 1f || waited >= 0)) { playerChange = true; timer = stageLength; }
+                if (stage == Stage.PedClear)
                 {
-                    Debug.LogWarning($"[Signals] {name}: player waited {Time.time - playerStoppedAt:0.0}s (> {maxPlayerWait}s) at stage {stage}; forcing service.");
-                    playerStoppedAt = Time.time;
-                    if (stage == Stage.Green) { playerChange = true; Enter(Stage.Amber); }
+                    if (timer > 3f && !AnyoneOnCrossing()) timer = stageLength;                   // dynamic clearance
+                    if (playerRequest >= 0 && waited >= maxPlayerWait - playerAllRed - .25f) { playerChange = true; timer = stageLength; }
+                }
+                if (timer >= stageLength) Advance();
+                // Absolute cap (gameplay rule): the waiting player's light is never red for more than maxPlayerWait.
+                if (waited >= maxPlayerWait - .2f && playerRequest >= 0 && StateForLocal(playerRequest) == SignalState.Red)
+                {
+                    Debug.Log($"[Signals] {name}: 5 s cap reached at stage {stage}; serving the waiting player now.");
+                    served = playerRequest; playerChange = false; pedDemand = false; Enter(Stage.Green);
                 }
             }
             Push();

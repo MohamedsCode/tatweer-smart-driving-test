@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using DesertDrive.RoadRules;
+using Tatweer.RoadRules;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 // Editor validation of every traffic-control object against the road geometry and metadata.
 public static partial class WorldBuilder
 {
-    [MenuItem("Desert Drive/Road Rules/Validate Road Rules")]
+    [MenuItem("TATWEER/Road Rules/Validate Road Rules")]
     static void MenuRulesValidate() => Debug.Log(RulesValidate());
 
     static string RulesValidate()

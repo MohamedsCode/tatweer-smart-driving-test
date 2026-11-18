@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace DesertDrive.RoadRules
+namespace Tatweer.RoadRules
 {
     // Visual 3-aspect signal head. Lamps are sub-meshes [red, amber, green]; state changes swap shared materials only.
     public class TrafficLightController : MonoBehaviour

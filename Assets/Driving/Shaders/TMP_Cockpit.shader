@@ -3,7 +3,7 @@
 // - No Glow Option
 // - Softness is applied on both side of the outline
 
-Shader "DesertDrive/TMP Cockpit" {
+Shader "Tatweer/TMP Cockpit" {
 
 Properties {
 	_FaceColor          ("Face Color", Color) = (1,1,1,1)

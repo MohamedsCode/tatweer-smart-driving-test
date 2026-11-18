@@ -9,7 +9,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 
-namespace DesertDrive.RoadRules
+namespace Tatweer.RoadRules
 {
     // Editor-only scenario tests. Drives the real vehicle (velocity/heading overrides after DrivingSimulator's
     // FixedUpdate) through each rule situation and checks what DrivingViolationManager records.
@@ -28,7 +28,7 @@ namespace DesertDrive.RoadRules
         IEnumerator Start()
         {
             yield return new WaitForSeconds(1f);
-            if (DesertDrive.IntroSequence.Instance) DesertDrive.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
+            if (Tatweer.IntroSequence.Instance) Tatweer.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
             yield return null;
             net = RoadNetwork.Instance; sim = net.simulator; vm = DrivingViolationManager.Instance; rb = sim.vehicle; data = net.data;
             yield return KeyboardDriving();
@@ -187,7 +187,8 @@ namespace DesertDrive.RoadRules
         {
             var kb = InputSystem.AddDevice<Keyboard>("SelfTestKeyboard");
             kb.MakeCurrent();
-            void Keys(params Key[] keys) { kb.MakeCurrent(); InputSystem.QueueStateEvent(kb, new KeyboardState(keys)); }
+            void Keys(params Key[] keys) { heldKeys = keys; kb.MakeCurrent(); InputSystem.QueueStateEvent(kb, new KeyboardState(keys)); }
+            keyboard = kb;
             bool welcome = sim.State == SessionState.Welcome && !sim.Running;
             Keys(Key.W);
             yield return new WaitForSeconds(1f);
@@ -230,9 +231,13 @@ namespace DesertDrive.RoadRules
             yield return new WaitForSeconds(5f);
             Keys();
             Report("Holding W never exceeds 120 km/h", vmax <= 120.6f && vmax > 115, $"max {vmax:0.0} km/h (limiter {sim.Car.maxSpeedKmh})");
+            heldKeys = new Key[0]; keyboard = null;
             InputSystem.RemoveDevice(kb);
             vm.ResetAll();
         }
+
+        Keyboard keyboard; Key[] heldKeys = new Key[0];
+        void LateUpdate() { if (keyboard != null && keyboard.added) { keyboard.MakeCurrent(); InputSystem.QueueStateEvent(keyboard, new KeyboardState(heldKeys)); } }
 
         void Update()
         {

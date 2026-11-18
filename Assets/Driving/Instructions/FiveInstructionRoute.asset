@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b6b1eb70265b63f418420060c045f34c, type: 3}
   m_Name: FiveInstructionRoute
-  m_EditorClassIdentifier: Assembly-CSharp::DesertDrive.InstructionRoute
+  m_EditorClassIdentifier: Assembly-CSharp::Tatweer.InstructionRoute
   introText: Welcome. I will give you five driving instructions. Complete at least
     four to pass.
   introVoiceId: intro

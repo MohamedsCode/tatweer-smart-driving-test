@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Event-based Touch controller haptics through the XR haptic impulse API (mapped to the OpenXR haptic
     // output action by the OpenXR plugin). Short, comfortable pulses with per-event cooldowns; no continuous

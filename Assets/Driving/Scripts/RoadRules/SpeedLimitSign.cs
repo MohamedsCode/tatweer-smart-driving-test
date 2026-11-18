@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace DesertDrive.RoadRules
+namespace Tatweer.RoadRules
 {
     // Regulatory speed-limit sign; holds the value it displays so the validator can compare it with the road metadata.
     public class SpeedLimitSign : MonoBehaviour

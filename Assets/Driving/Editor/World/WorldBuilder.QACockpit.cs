@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using DesertDrive;
+using Tatweer;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -51,7 +51,7 @@ public static partial class WorldBuilder
             CockpitText(screen, "Sub-brand", "NISMO", .009f, new Color(.86f, .1f, .12f), new Vector3(0, -.014f, -.004f), .2f, FontStyles.Bold);
         }
         sim.instructions = null;
-        var ins = Object.FindFirstObjectByType<DesertDrive.RoadRules.InstructorWarningManager>();
+        var ins = Object.FindFirstObjectByType<Tatweer.RoadRules.InstructorWarningManager>();
         if (ins) { ins.subtitle = null; ins.subtitleBacking = null; EditorUtility.SetDirty(ins); }
         log.AppendLine($"Removed {removed} legacy cockpit objects (floating TextMesh read-outs, old HUD, pasted mirror quads, wide rear camera).");
 
@@ -113,7 +113,7 @@ public static partial class WorldBuilder
         var font = TMP_Settings.defaultFontAsset;
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (!m) { m = new Material(font.material); AssetDatabase.CreateAsset(m, path); }
-        m.shader = Shader.Find("DesertDrive/TMP Cockpit");
+        m.shader = Shader.Find("Tatweer/TMP Cockpit");
         m.SetTexture("_MainTex", font.material.GetTexture("_MainTex"));
         m.SetFloat("_TextureWidth", font.material.GetFloat("_TextureWidth"));
         m.SetFloat("_TextureHeight", font.material.GetFloat("_TextureHeight"));
@@ -143,8 +143,8 @@ public static partial class WorldBuilder
     {
         string path = VehicleFolder + "/Materials/" + name + ".mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (!m) { m = new Material(Shader.Find("DesertDrive/CockpitUnlit")); AssetDatabase.CreateAsset(m, path); }
-        m.shader = Shader.Find("DesertDrive/CockpitUnlit");
+        if (!m) { m = new Material(Shader.Find("Tatweer/CockpitUnlit")); AssetDatabase.CreateAsset(m, path); }
+        m.shader = Shader.Find("Tatweer/CockpitUnlit");
         m.SetColor("_Color", Color.white); m.SetFloat("_OffsetUnits", offsetUnits); m.SetFloat("_OffsetFactor", offsetUnits < 0 ? -1 : 0);
         m.enableInstancing = true;
         EditorUtility.SetDirty(m);
@@ -209,8 +209,8 @@ public static partial class WorldBuilder
         var shellMat = CityMaterial("WB_Cockpit", null, 0, 1, 0, CullMode.Back);
         string gm = VehicleFolder + "/Materials/Mirrors/Mirror Glass RT.mat";
         var glassMat = AssetDatabase.LoadAssetAtPath<Material>(gm);
-        if (!glassMat) { glassMat = new Material(Shader.Find("DesertDrive/MirrorGlass")); AssetDatabase.CreateAsset(glassMat, gm); }
-        glassMat.shader = Shader.Find("DesertDrive/MirrorGlass"); glassMat.enableInstancing = true; EditorUtility.SetDirty(glassMat);
+        if (!glassMat) { glassMat = new Material(Shader.Find("Tatweer/MirrorGlass")); AssetDatabase.CreateAsset(glassMat, gm); }
+        glassMat.shader = Shader.Find("Tatweer/MirrorGlass"); glassMat.enableInstancing = true; EditorUtility.SetDirty(glassMat);
 
         // Interior mirror: centred on the source model's own interior mirror glass.
         var tris = CarTriangles(root, model);

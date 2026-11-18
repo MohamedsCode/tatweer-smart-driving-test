@@ -3,7 +3,7 @@ using System.Linq;
 using System.Text;
 using UnityEngine;
 
-namespace DesertDrive.RoadRules
+namespace Tatweer.RoadRules
 {
     public enum ViolationCategory { RedLight, AmberCouldStop, StopSign, Speeding, LaneDiscipline, WrongWay, FailToYield, PedestrianContact }
     public enum Severity { Minor, Moderate, Serious }

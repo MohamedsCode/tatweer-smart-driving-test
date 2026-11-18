@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using DesertDrive.RoadRules;
+using Tatweer.RoadRules;
 using UnityEngine;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Editor-only checks for the immersion features: intro, physical steering wheel, haptics events,
     // audio routing, AI traffic (movement, spacing, signal compliance) plus UI captures.
@@ -96,7 +96,7 @@ namespace DesertDrive
                 yield return new WaitForSeconds(.1f);
             }
             float minMoved = cars.Min(c => Vector3.Distance(c.transform.position, startPos[c]));
-            Report("AI traffic: 4 cars move along their loops and keep apart", cars.Count == 4 && minMoved > 40 && minGap > 4, $"{cars.Count} cars, least moved {minMoved:0} m, closest pair {minGap:0.0} m");
+            Report("AI traffic: 2 cars (kept deliberately low) move along their loops and keep apart", cars.Count == 2 && minMoved > 40 && minGap > 4, $"{cars.Count} cars, least moved {minMoved:0} m, closest pair {minGap:0.0} m");
             Report("AI traffic never crossed a stop line on red", redRuns == 0 && signalChecks > 0, $"{signalChecks} stop-line crossings checked, {redRuns} on red");
             yield return CaptureFrom(cars[0].transform, "ai-car");
 

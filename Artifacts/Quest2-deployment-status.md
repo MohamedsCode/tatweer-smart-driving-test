@@ -5,7 +5,7 @@
 - Running Editor verified through process inspection and Unity MCP: Unity 6000.3.28f1, `C:\Program Files\Unity\Hub\Editor\6000.3.28f1\Editor\Unity.exe`.
 - MCP endpoint: `http://127.0.0.1:8080/mcp`; instance `VRRR@edce2fe465e7a7d3`.
 - Android support failure: Hub marks modules installed, but `AndroidPlayer/UnityEditor.Android.Extensions.dll` is absent. Editor log explicitly reports the missing extension. AndroidPlayer initially contained only a partial SDK folder.
-- Settings inspected: ARM64, IL2CPP, package `com.desertdrive.practice`, Vulkan followed by GLES3, OpenXR 1.19.0, Meta Quest Support and Oculus Touch enabled, Quest 2 selected, XR initialization enabled, single-pass rendering.
+- Settings inspected: ARM64, IL2CPP, package `com.tatweer.smartdrivingtest`, Vulkan followed by GLES3, OpenXR 1.19.0, Meta Quest Support and Oculus Touch enabled, Quest 2 selected, XR initialization enabled, single-pass rendering.
 - OpenXR validation returned no blocking issues; optional ambient occlusion performance and input latency warnings remain.
 - Console had no errors after adding build automation.
 - No runtime network calls found in Assets C# scan; driving voice clips load from local Resources. Offline headset testing remains unperformed.
@@ -14,7 +14,7 @@
 ## Actions
 - Saved open scenes and project assets using Unity MCP.
 - Git checkpoint: `033f83d` (includes the existing Android build profile).
-- Added `Assets/Driving/Editor/Quest2Build.cs`; compiled successfully. Menu: Desert Drive > Build Quest 2 Development APK. Batch entry: `-executeMethod Quest2Build.Build`.
+- Added `Assets/Driving/Editor/Quest2Build.cs`; compiled successfully. Menu: TATWEER > Build Quest 2 Development APK. Batch entry: `-executeMethod Quest2Build.Build`.
 - Saved and safely closed Unity through its Editor API for module repair.
 - Ran official Unity CLI module repair with child modules. Android installer failed with `INSTALL_ERROR`; CLI reported OpenJDK and SDK parent success, but SDK platform-tools/NDK still need verification/repair.
 - Retried Android alone with Unity closed. Installer is awaiting resolution of an administrator-level dialog; user asked to report its message.
@@ -52,7 +52,7 @@
 - Unity build process exit code 0; build report Succeeded, 0 errors, 3 warnings, duration 1m54.28s.
 - APK: `C:\UnityProjects\VRRR\Builds\Quest2\VRDrivingSimulator.apk`, 145,922,920 bytes (139.2 MiB).
 - SHA256: `3AA776AFD139FFA91EDFAE0DCB97CDD587C2262F9049DAE2E1DF3B2F5DD4C883`.
-- AAPT verifies package `com.desertdrive.practice`, version 0.1.0/code 1, minimum API 25, target/compile API 35, arm64-v8a, launch activity `com.unity3d.player.UnityPlayerGameActivity`, VR headtracking feature. Generated manifest includes Oculus VR category.
+- AAPT verifies package `com.tatweer.smartdrivingtest`, version 0.1.0/code 1, minimum API 25, target/compile API 35, arm64-v8a, launch activity `com.unity3d.player.UnityPlayerGameActivity`, VR headtracking feature. Generated manifest includes Oculus VR category.
 - Warnings: SSAO performance cost; optional input-polling latency optimization; diagnostics crash reporting suggests enabling symbols.
 - Unity shutdown stopped its ADB server. On restart the Quest became unauthorized again. ADB install did not proceed. User asked to accept USB debugging again, optionally with Always Allow.
 - APK is successful; installation, launch, immersive session confirmation and headset tests remain pending authorization.
@@ -60,7 +60,7 @@
 ## Deployment completed
 - User accepted USB debugging again; explicit serial used for every device operation.
 - `adb install -r` returned Success. Package installation verified through `pm path` and package metadata (arm64-v8a, version 0.1.0/code 1).
-- Resolved and launched `com.desertdrive.practice/com.unity3d.player.UnityPlayerGameActivity`; `am start -W` returned Status ok, cold launch, TotalTime 753 ms.
+- Resolved and launched `com.tatweer.smartdrivingtest/com.unity3d.player.UnityPlayerGameActivity`; `am start -W` returned Status ok, cold launch, TotalTime 753 ms.
 - App process PID 5459 remained running during checks. OpenXR diagnostics show stereo swapchains (1440x1584 per reported view), Vulkan/Adreno 650 and transitions through READY, VISIBLE and FOCUSED: immersive VR initialization confirmed.
 - Startup logs: `Logs/Quest2-startup-logcat.txt`; metrics: `Logs/Quest2-runtime-metrics.txt`. No fatal startup crash detected during this short observation.
 - Observed runtime warnings include GraphicsEnvironment's startup NullPointerException warning, optional Vulkan function loading warnings, missing OEM sysfs information, and VehicleMirror using Camera.stereoTargetEye under URP. These did not stop launch; mirror appearance still requires headset testing.

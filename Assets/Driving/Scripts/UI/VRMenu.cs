@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.XR;
 using CommonUsages = UnityEngine.XR.CommonUsages;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Welcome / pause / results panels. Interaction: controller laser + trigger (either hand),
     // A / X to activate the highlighted button, thumbstick up/down to move the highlight,
@@ -47,8 +47,8 @@ namespace DesertDrive
         public void ShowWelcome()
         {
             Begin("Welcome", .96f, .72f, false);
-            Text(UiKit.BrandCompany, .019f, UiKit.TextDim, new Vector2(0, .284f), .9f, FontStyles.Bold);
-            Text(UiKit.BrandTitle, .046f, UiKit.Accent, new Vector2(0, .244f), .9f, FontStyles.Bold);
+            UiKit.Logo(panel, .17f, new Vector3(-.36f, .262f, -.002f), 5);
+            Text(UiKit.BrandTitle, .046f, UiKit.Accent, new Vector2(.06f, .262f), .7f, FontStyles.Bold);
             Text(UiKit.BrandOfficial + "  ·  Abu Dhabi  ·  Nissan Patrol", .02f, UiKit.TextDim, new Vector2(0, .199f), .9f);
             Text("Complete <b>5 driving instructions</b> from your instructor.\nYou pass with <b>4 or more</b> successful instructions.", .025f, UiKit.Text, new Vector2(0, .13f), .86f);
             Text("<b>Right thumbstick</b>  steer\n<b>Right trigger</b>  accelerate\n<b>Left trigger</b>  brake\n<b>Right stick back</b> (stopped)  reverse",
@@ -106,8 +106,9 @@ namespace DesertDrive
             resPassed = passed; resT = 0; resRows.Clear();
             Begin("Results", 1.0f, .8f);
             resCard = panel;
-            Text(UiKit.BrandCompany + "  " + UiKit.BrandTitle, .014f, UiKit.TextDim, new Vector2(-.27f, .36f), .5f, FontStyles.Bold, TextAlignmentOptions.Left);
-            Text("Driving Assessment Report", .03f, UiKit.Text, new Vector2(-.14f, .315f), .7f, FontStyles.Bold, TextAlignmentOptions.Left);
+            UiKit.Logo(panel, .085f, new Vector3(-.43f, .332f, -.002f), 5);
+            Text("Driving Assessment Report", .03f, UiKit.Text, new Vector2(-.02f, .335f), .7f, FontStyles.Bold, TextAlignmentOptions.Left);
+            Text(UiKit.BrandOfficial, .014f, UiKit.TextDim, new Vector2(-.02f, .3f), .7f, FontStyles.Normal, TextAlignmentOptions.Left);
             Text(System.DateTime.Now.ToString("d MMMM yyyy  HH:mm"), .014f, UiKit.TextDim, new Vector2(.3f, .36f), .36f, FontStyles.Normal, TextAlignmentOptions.Right);
             // score ring (left column)
             Vector2 rc = new Vector2(-.3f, .09f);
@@ -230,7 +231,11 @@ namespace DesertDrive
             UiKit.Shape(panel, "Shadow", UiKit.RoundedRect(w + .03f, h + .03f, .05f), new Color(0, 0, 0, .35f), new Vector3(0, -.004f, .003f), 0);
             UiKit.Shape(panel, "Panel", UiKit.RoundedRect(w, h, .04f), UiKit.Panel, Vector3.zero, 1);
             UiKit.Shape(panel, "Accent", UiKit.RoundedRect(w * .22f, .006f, .003f), UiKit.Accent, new Vector3(0, h / 2 - .022f, -.001f), 2);
-            if (brandFooter) Text(UiKit.BrandCompany + "  " + UiKit.BrandTitle, .012f, UiKit.TextDim, new Vector2(0, -h / 2 + .022f), w * .9f, FontStyles.Bold);
+            if (brandFooter)
+            {
+                UiKit.Logo(panel, .056f, new Vector3(-.09f, -h / 2 + .03f, -.002f), 5);
+                Text(UiKit.BrandTitle, .012f, UiKit.TextDim, new Vector2(.05f, -h / 2 + .024f), .3f, FontStyles.Bold);
+            }
         }
 
         void Place()

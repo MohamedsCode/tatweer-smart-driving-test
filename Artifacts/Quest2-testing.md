@@ -14,7 +14,7 @@ For offline testing, manually disable Wi-Fi in the headset after installation, c
 
 ## Rebuild
 
-In the Unity Editor, use **Desert Drive > Build Quest 2 Development APK**.
+In the Unity Editor, use **TATWEER > Build Quest 2 Development APK**.
 
 With the Editor closed, PowerShell:
 
@@ -26,4 +26,4 @@ Output: `Builds/Quest2/VRDrivingSimulator.apk`. Check `Builds/Quest2/build-resul
 
 Bundled ADB: `C:\Program Files\Unity\Hub\Editor\6000.3.28f1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK\platform-tools\adb.exe`.
 
-Verified headset serial: `1WMHHA4GY02154`. Use an explicit serial for deployment. Package: `com.desertdrive.practice`.
+Verified headset serial: `1WMHHA4GY02154`. Use an explicit serial for deployment. Package: `com.tatweer.smartdrivingtest`.

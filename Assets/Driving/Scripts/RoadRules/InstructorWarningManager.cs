@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace DesertDrive.RoadRules
+namespace Tatweer.RoadRules
 {
     public enum WarningPriority { Low = 0, Medium = 1, High = 2 }
 
@@ -43,7 +43,7 @@ namespace DesertDrive.RoadRules
 
         AudioSource RouteVoice()
         {
-            var im = DesertDrive.InstructionManager.Instance;
+            var im = Tatweer.InstructionManager.Instance;
             if (im && im.voice && im.voice.isPlaying) return im.voice;
             if (simulator && simulator.voice && simulator.voice.isPlaying) return simulator.voice;
             return null;
@@ -82,8 +82,8 @@ namespace DesertDrive.RoadRules
             LastText = text;
             if (clip) { voice.clip = clip; voice.Play(); }
             else Debug.LogWarning("[Instructor] Missing voice clip Resources/Voice/Rules/" + id + " (text only).");
-            if (DesertDrive.VRHud.Instance)
-                DesertDrive.VRHud.Instance.ShowWarning(text, priority == WarningPriority.High ? DesertDrive.HudTone.High : priority == WarningPriority.Medium ? DesertDrive.HudTone.Medium : DesertDrive.HudTone.Low, (clip ? clip.length : 2f) + 1.5f);
+            if (Tatweer.VRHud.Instance)
+                Tatweer.VRHud.Instance.ShowWarning(text, priority == WarningPriority.High ? Tatweer.HudTone.High : priority == WarningPriority.Medium ? Tatweer.HudTone.Medium : Tatweer.HudTone.Low, (clip ? clip.length : 2f) + 1.5f);
         }
 
         void Update()

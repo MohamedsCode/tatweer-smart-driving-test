@@ -4,7 +4,7 @@ using System.IO;
 using System.Text;
 using UnityEngine;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Editor-only diagnostic: accelerate, brake to rest, then log the vehicle state for several seconds.
     public class BrakeProbe : MonoBehaviour
@@ -12,7 +12,7 @@ namespace DesertDrive
         IEnumerator Start()
         {
             yield return new WaitForSeconds(1f);
-            if (DesertDrive.IntroSequence.Instance) DesertDrive.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
+            if (Tatweer.IntroSequence.Instance) Tatweer.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
             yield return null;
             var sim = FindFirstObjectByType<DrivingSimulator>(); var car = sim.Car; var rb = sim.vehicle;
             sim.TutorialDone = true; sim.StartSession(); sim.TestSetInputOverride(true);

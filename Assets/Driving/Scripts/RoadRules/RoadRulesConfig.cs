@@ -1,10 +1,10 @@
 using UnityEngine;
 
-namespace DesertDrive.RoadRules
+namespace Tatweer.RoadRules
 {
     // All thresholds, timings and EDUCATIONAL penalty values in one asset.
     // Penalty points are training values for this simulator, not official UAE test weights.
-    [CreateAssetMenu(menuName = "Desert Drive/Road Rules Config")]
+    [CreateAssetMenu(menuName = "TATWEER/Road Rules Config")]
     public class RoadRulesConfig : ScriptableObject
     {
         [Header("Vehicle")]

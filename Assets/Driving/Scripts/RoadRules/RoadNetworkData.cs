@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace DesertDrive.RoadRules
+namespace Tatweer.RoadRules
 {
     public enum RoadType { PerimeterArterial, UrbanCollector, DowntownBoulevard, LocalDistributor }
     public enum NodeControl { None, Signal, StopOnMinor }
@@ -76,7 +76,7 @@ namespace DesertDrive.RoadRules
         public int[] approaches;            // signal approaches that stop for this crossing (signals only)
     }
 
-    [CreateAssetMenu(menuName = "Desert Drive/Road Network Data")]
+    [CreateAssetMenu(menuName = "TATWEER/Road Network Data")]
     public class RoadNetworkData : ScriptableObject
     {
         public RoadSegment[] segments;

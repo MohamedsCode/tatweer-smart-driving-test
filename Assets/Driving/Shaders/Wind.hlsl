@@ -1,5 +1,5 @@
-#ifndef DESERTDRIVE_WIND_INCLUDED
-#define DESERTDRIVE_WIND_INCLUDED
+#ifndef TATWEER_WIND_INCLUDED
+#define TATWEER_WIND_INCLUDED
 // Gentle foliage sway (object-space offset). Amplitude grows with height above the ground so palm crowns and
 // tree canopies move a few centimetres while shrubs barely stir; trunks live in the solid mesh and stay still.
 float3 WindSway(float3 positionOS, float amount)

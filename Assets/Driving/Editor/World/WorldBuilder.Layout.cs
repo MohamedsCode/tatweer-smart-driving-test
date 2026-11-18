@@ -300,7 +300,7 @@ public static partial class WorldBuilder
     }
 
     // ------------------------------------------------------------------ road-rules integration (crossings from RoadNetwork.asset)
-    static DesertDrive.RoadRules.RoadNetworkData crossingData;
+    static Tatweer.RoadRules.RoadNetworkData crossingData;
     static bool NearCrossing(Vector3 p, float r)
     {
         if (crossingData == null || crossingData.crossings == null) return false;
@@ -315,7 +315,7 @@ public static partial class WorldBuilder
         if (crossingData == null) return;
         foreach (var c in crossingData.crossings)
         {
-            if (c.type != DesertDrive.RoadRules.CrossingType.MidblockSignal) continue;
+            if (c.type != Tatweer.RoadRules.CrossingType.MidblockSignal) continue;
             foreach (float sg in new[] { 1f, -1f })
             {
                 Vector3 travel = c.roadDir * sg, right = Vector3.Cross(Vector3.up, travel);

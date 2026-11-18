@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.XR;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Interactive controller onboarding shown before each user's first drive (replayable from the welcome menu).
     // Real Meta Quest 2 Touch controller models (Meta XR Core SDK, Oculus SDK License) are displayed ~1.7 m ahead;

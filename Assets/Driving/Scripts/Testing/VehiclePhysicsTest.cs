@@ -5,7 +5,7 @@ using System.IO;
 using System.Text;
 using UnityEngine;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Editor-only physics acceptance tests. Drives the REAL VehicleController through its inputs
     // (throttle / brake / steer), against temporary static obstacles on the east boulevard, and measures
@@ -22,7 +22,7 @@ namespace DesertDrive
         IEnumerator Start()
         {
             yield return new WaitForSeconds(1f);
-            if (DesertDrive.IntroSequence.Instance) DesertDrive.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
+            if (Tatweer.IntroSequence.Instance) Tatweer.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
             yield return null;
             sim = FindFirstObjectByType<DrivingSimulator>(); car = sim.Car; rb = sim.vehicle;
             sim.StartSession();

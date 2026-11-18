@@ -1,7 +1,7 @@
 // Real-time mirror glass: shows the mirror camera's render texture (UV = position on the glass, already
 // mirrored by the mesh UVs), with silvered-glass reflectance, a faint blue tint, and a soft darkening toward
 // the bezel so the image reads as being *in* the glass rather than a pasted picture.
-Shader "DesertDrive/MirrorGlass"
+Shader "Tatweer/MirrorGlass"
 {
     Properties
     {

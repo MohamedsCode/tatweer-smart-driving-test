@@ -1,7 +1,7 @@
 using TMPro;
 using UnityEngine;
 
-namespace DesertDrive
+namespace Tatweer
 {
     public enum HudTone { Info, Success, Low, Medium, High }
 

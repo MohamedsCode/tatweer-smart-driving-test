@@ -578,7 +578,7 @@ public static class SceneryEnrichment
     private static string ProtectedSnapshot()
     {
         var builder = new StringBuilder();
-        var driver = Object.FindFirstObjectByType<DesertDrive.DrivingSimulator>();
+        var driver = Object.FindFirstObjectByType<Tatweer.DrivingSimulator>();
         if (!driver) throw new InvalidOperationException("Driving simulator is missing.");
         foreach (Component component in driver.GetComponentsInChildren<Component>(true))
             if (component) builder.Append(EditorJsonUtility.ToJson(component));
@@ -591,7 +591,7 @@ public static class SceneryEnrichment
             return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(builder.ToString())));
     }
 
-    [MenuItem("Desert Drive/Enrich Existing Scenery")]
+    [MenuItem("TATWEER/Enrich Existing Scenery")]
     public static void Build()
     {
         string protectedBefore = ProtectedSnapshot();

@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cc4e3268b51a3cb41a261820c245e6e9, type: 3}
   m_Name: RoadNetwork
-  m_EditorClassIdentifier: Assembly-CSharp::DesertDrive.RoadRules.RoadNetworkData
+  m_EditorClassIdentifier: Assembly-CSharp::Tatweer.RoadRules.RoadNetworkData
   segments:
   - name: Road 0 to 1
     nodeA: 0

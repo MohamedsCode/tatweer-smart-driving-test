@@ -13,7 +13,7 @@ public static partial class WorldBuilder
 {
     static string PerfEstimate()
     {
-        var sim = (DesertDrive.DrivingSimulator)FindDriver();
+        var sim = (Tatweer.DrivingSimulator)FindDriver();
         int mobile = System.Array.IndexOf(QualitySettings.names, "Mobile");
         float lodBias = 1f, shadowDist = 40f;
         if (mobile >= 0)

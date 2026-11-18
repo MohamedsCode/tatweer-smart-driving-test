@@ -10,21 +10,22 @@ public static partial class WorldBuilder
     {
         switch (op)
         {
-            case "qa-physics-test-start": return StartTest<DesertDrive.VehiclePhysicsTest>("QA physics test", "Artifacts/QA/physics-test.txt");
+            case "qa-physics-test-start": return StartTest<Tatweer.VehiclePhysicsTest>("QA physics test", "Artifacts/QA/physics-test.txt");
             case "qa-test-cleanup":
             {
                 PlayModePump.Active = false;
                 PlayerSettings.runInBackground = false;
-                foreach (var n in new[] { "QA physics test", "QA session test", "QA signal test", "Road rules self-test", "QA voice test", "QA controls test", "QA brake probe", "QA immersion test" }) { var t = GameObject.Find(n); if (t) Object.DestroyImmediate(t); }
+                foreach (var n in new[] { "QA physics test", "QA session test", "QA signal test", "Road rules self-test", "QA voice test", "QA controls test", "QA brake probe", "QA immersion test", "QA AI safety test" }) { var t = GameObject.Find(n); if (t) Object.DestroyImmediate(t); }
                 SaveSceneNow();
                 return "Test objects removed, scene saved.";
             }
             case "qa-physics-world": return QaPhysicsWorld();
-            case "qa-controls-test-start": return StartTest<DesertDrive.ControlsTutorialTest>("QA controls test", "Artifacts/QA/controls-test.txt");
-            case "qa-immersion-test-start": return StartTest<DesertDrive.ImmersionTest>("QA immersion test", "Artifacts/QA/immersion-test.txt");
-            case "qa-brake-probe": return StartTest<DesertDrive.BrakeProbe>("QA brake probe", "Artifacts/QA/brake-probe.txt");
-            case "qa-voice-test-start": return StartTest<DesertDrive.VoicePlaybackTest>("QA voice test", "Artifacts/QA/voice-playback.txt");
-            case "qa-session-test-start": return StartTest<DesertDrive.SessionFlowTest>("QA session test", "Artifacts/QA/session-test.txt");
+            case "qa-controls-test-start": return StartTest<Tatweer.ControlsTutorialTest>("QA controls test", "Artifacts/QA/controls-test.txt");
+            case "qa-immersion-test-start": return StartTest<Tatweer.ImmersionTest>("QA immersion test", "Artifacts/QA/immersion-test.txt");
+            case "qa-ai-safety-test-start": return StartTest<Tatweer.AiSafetyTest>("QA AI safety test", "Artifacts/QA/ai-safety-test.txt");
+            case "qa-brake-probe": return StartTest<Tatweer.BrakeProbe>("QA brake probe", "Artifacts/QA/brake-probe.txt");
+            case "qa-voice-test-start": return StartTest<Tatweer.VoicePlaybackTest>("QA voice test", "Artifacts/QA/voice-playback.txt");
+            case "qa-session-test-start": return StartTest<Tatweer.SessionFlowTest>("QA session test", "Artifacts/QA/session-test.txt");
             default: return QaOp5(op);
         }
     }
@@ -68,7 +69,7 @@ public static partial class WorldBuilder
             n++; tris += copy.triangles.Length / 3;
         }
         log.AppendLine($"Raised-surface colliders: {n} static mesh colliders, {tris:N0} triangles (footways, kerbs, medians, junction corners).");
-        var sim = (DesertDrive.DrivingSimulator)FindDriver();
+        var sim = (Tatweer.DrivingSimulator)FindDriver();
         var chassis = sim.transform.Find("Chassis");
         if (chassis)
         {

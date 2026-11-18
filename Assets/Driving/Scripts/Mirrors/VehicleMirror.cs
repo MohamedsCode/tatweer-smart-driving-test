@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // One real planar mirror. The glass is a rectangle in this transform's local XY plane (normal = -Z faces the
     // driver, local +X = driver's right, +Y = up), sized glassSize. Each render places a camera at the driver's

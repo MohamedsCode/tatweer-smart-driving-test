@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ccd249c6f0e28bf4ab8f0d00ac01511a, type: 3}
   m_Name: RoadRulesConfig
-  m_EditorClassIdentifier: Assembly-CSharp::DesertDrive.RoadRules.RoadRulesConfig
+  m_EditorClassIdentifier: Assembly-CSharp::Tatweer.RoadRules.RoadRulesConfig
   vehicleMaxSpeedKmh: 120
   vehicleHalfLength: 2.55
   vehicleHalfWidth: 1

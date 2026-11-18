@@ -1,8 +1,8 @@
 using System.IO;
 using System.Linq;
 using System.Text;
-using DesertDrive;
-using DesertDrive.RoadRules;
+using Tatweer;
+using Tatweer.RoadRules;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
@@ -104,8 +104,8 @@ public static partial class WorldBuilder
 
         // Overlay materials loaded at runtime from Resources (keeps their shaders in the build).
         var panel = AssetDatabase.LoadAssetAtPath<Material>(UiResources + "/UIOverlayPanel.mat");
-        if (!panel) { panel = new Material(Shader.Find("DesertDrive/UIOverlay")); AssetDatabase.CreateAsset(panel, UiResources + "/UIOverlayPanel.mat"); }
-        panel.shader = Shader.Find("DesertDrive/UIOverlay"); panel.enableInstancing = true; panel.renderQueue = 4000;
+        if (!panel) { panel = new Material(Shader.Find("Tatweer/UIOverlay")); AssetDatabase.CreateAsset(panel, UiResources + "/UIOverlayPanel.mat"); }
+        panel.shader = Shader.Find("Tatweer/UIOverlay"); panel.enableInstancing = true; panel.renderQueue = 4000;
         var font = TMP_Settings.defaultFontAsset;
         var text = AssetDatabase.LoadAssetAtPath<Material>(UiResources + "/UIOverlayText.mat");
         if (!text) { text = new Material(font.material); AssetDatabase.CreateAsset(text, UiResources + "/UIOverlayText.mat"); }

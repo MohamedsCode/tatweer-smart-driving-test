@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Text;
-using DesertDrive.RoadRules;
+using Tatweer.RoadRules;
 using UnityEngine;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Runs the five scored instructions sequentially. Each instruction is Pending until it resolves once to
     // Successful (1 point) or Failed (0 points); the session passes with >= passThreshold successes.

@@ -1,9 +1,9 @@
 using UnityEngine;
 
-namespace DesertDrive.RoadRules
+namespace Tatweer.RoadRules
 {
     // Lightweight pedestrian: procedural low-poly body with swinging limbs, no NavMesh, no colliders.
-    // Robed styles (kandura, abaya) have a separate skirt mesh animated on the GPU (DesertDrive/ClothSway)
+    // Robed styles (kandura, abaya) have a separate skirt mesh animated on the GPU (Tatweer/ClothSway)
     // and feet-only legs with a shorter stride, so the legs never cut through the cloth.
     public class PedestrianAgent : MonoBehaviour
     {

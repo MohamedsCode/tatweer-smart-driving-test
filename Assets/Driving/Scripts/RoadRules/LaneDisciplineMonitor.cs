@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace DesertDrive.RoadRules
+namespace Tatweer.RoadRules
 {
     // Lane discipline from real lane geometry (signed offset in the road's own frame, along curved centrelines).
     // Right-hand traffic: the legal carriageway is on the right of the direction of travel.

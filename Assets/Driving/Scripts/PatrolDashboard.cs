@@ -1,7 +1,7 @@
 using TMPro;
 using UnityEngine;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Live instrument cluster: analog tachometer + speedometer (needles), central display with digital km/h,
     // gear (P / R / D + automatic gear number) and indicator arrows with an audible relay. Reads the vehicle's

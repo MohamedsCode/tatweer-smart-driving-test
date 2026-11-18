@@ -7,7 +7,7 @@ using UnityEngine;
 [InitializeOnLoad]
 public static class PlayModePump
 {
-    const string Key = "DesertDrive.PlayModePump";
+    const string Key = "Tatweer.PlayModePump";
     public static bool Active { get => SessionState.GetBool(Key, false); set => SessionState.SetBool(Key, value); }
     // Real-time pacing: only step when game time has fallen behind the wall clock (audio tests need this).
     public static bool RealTime { get => SessionState.GetBool(Key + ".rt", false); set => SessionState.SetBool(Key + ".rt", value); }

@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Efficient functional mirrors for Quest: ONE wide, low-resolution rear camera rendered every Nth frame
     // into a small render texture. The interior mirror and both door mirrors display different horizontal

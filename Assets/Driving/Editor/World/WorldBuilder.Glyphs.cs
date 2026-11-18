@@ -92,7 +92,7 @@ public static partial class WorldBuilder
         }
     }
 
-    // Ankle-length robe skirt (hip -> hem), slightly flared; animated by DesertDrive/ClothSway.
+    // Ankle-length robe skirt (hip -> hem), slightly flared; animated by Tatweer/ClothSway.
     static Mesh RobeSkirt(Color col)
     {
         const int rings = 9, seg = 18;
@@ -128,8 +128,8 @@ public static partial class WorldBuilder
     {
         string path = RulesFolder + "/Cloth Sway.mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (!m) { m = new Material(Shader.Find("DesertDrive/ClothSway")); AssetDatabase.CreateAsset(m, path); }
-        m.shader = Shader.Find("DesertDrive/ClothSway");
+        if (!m) { m = new Material(Shader.Find("Tatweer/ClothSway")); AssetDatabase.CreateAsset(m, path); }
+        m.shader = Shader.Find("Tatweer/ClothSway");
         m.enableInstancing = true;
         EditorUtility.SetDirty(m);
         return m;

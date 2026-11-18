@@ -2,7 +2,7 @@
 // Per-pedestrian MaterialPropertyBlock: _Walk = (stride phase, amount 0..1, hip y, hem y), _Stride = (leg swing rad, leg length, speed, 0).
 // Each side of the skirt follows the leg under it (front panel pushed by the forward knee/shin), the hem trails
 // behind with walking speed and flutters slightly, so legs never cut through the cloth.
-Shader "DesertDrive/ClothSway"
+Shader "Tatweer/ClothSway"
 {
     Properties
     {

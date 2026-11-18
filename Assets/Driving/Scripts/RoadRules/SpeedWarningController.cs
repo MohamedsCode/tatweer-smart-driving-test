@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace DesertDrive.RoadRules
+namespace Tatweer.RoadRules
 {
     // Two-level overspeed feedback against the posted limit of the road segment the vehicle occupies.
     // The debounce only filters measurement noise; it is not a tolerance above the limit.

@@ -1,2 +1,10 @@
-Result Unknown, size 0.0 MB, time 00:00:00, errors 0, warnings 0
+Result Succeeded, size 1207.2 MB, time 00:07:19.9206408, errors 0, warnings 6
 Scripting backend IL2CPP, architectures ARM64, graphics Vulkan,OpenGLES3, minSdk AndroidApiLevel25
+  packed .asset: 201.3 MB
+  packed .shader: 6.7 MB
+  packed .png: 6.4 MB
+  packed : 1.7 MB
+  packed .ttf: 0.4 MB
+  packed .ogg: 0.4 MB
+  packed .cs: 0.3 MB
+  packed .tga: 0.3 MB

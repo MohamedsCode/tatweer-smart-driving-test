@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Editor-only test of the controller tutorial and the driving controls, driven through a virtual keyboard
     // that feeds the same DriverInput values as the Touch controllers (right stick X = A/D, right trigger = W,
@@ -28,7 +28,7 @@ namespace DesertDrive
         IEnumerator Start()
         {
             yield return new WaitForSeconds(1f);
-            if (DesertDrive.IntroSequence.Instance) DesertDrive.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
+            if (Tatweer.IntroSequence.Instance) Tatweer.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
             yield return null;
             sim = FindFirstObjectByType<DrivingSimulator>(); tut = ControllerTutorial.Instance; car = sim.Car;
             kb = InputSystem.AddDevice<Keyboard>("ControlsTestKeyboard");

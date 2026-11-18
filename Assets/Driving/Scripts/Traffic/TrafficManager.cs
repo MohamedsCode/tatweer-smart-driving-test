@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
-using DesertDrive.RoadRules;
+using Tatweer.RoadRules;
 using UnityEngine;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Builds the few fixed AI traffic loops from the road network (lane polylines + junction curves + stop
     // lines) once at start and hands them to the TrafficCar instances. Loops use the inner ring and the
@@ -31,8 +31,8 @@ namespace DesertDrive
             {
                 if (!a.car) continue;
                 var nodes = Loops[a.loop].ToArray(); if (a.reverse) System.Array.Reverse(nodes);
-                Build(net.data, coords, nodes, out var pts, out var along, out var gates);
-                a.car.path = pts; a.car.pathAlong = along; a.car.gates = gates;
+                Build(net.data, coords, nodes, out var pts, out var along, out var gates, out var junctions);
+                a.car.path = pts; a.car.pathAlong = along; a.car.gates = gates; a.car.junctions = junctions;
                 a.car.startAlong = a.start * along[along.Count - 1];
                 a.car.cruiseKmh = a.cruiseKmh;
             }
@@ -40,9 +40,10 @@ namespace DesertDrive
 
         static int Seg(RoadNetworkData d, int a, int b) => System.Array.FindIndex(d.segments, s => (s.nodeA == a && s.nodeB == b) || (s.nodeA == b && s.nodeB == a));
 
-        void Build(RoadNetworkData d, IntersectionSignalCoordinator[] coords, int[] nodes, out List<Vector3> pts, out List<float> along, out List<TrafficCar.Gate> gates)
+        void Build(RoadNetworkData d, IntersectionSignalCoordinator[] coords, int[] nodes, out List<Vector3> pts, out List<float> along, out List<TrafficCar.Gate> gates, out List<TrafficCar.Junction> junctions)
         {
             pts = new List<Vector3>();
+            var jIdx = new List<(int node, int entry, int exit)>();
             var segRanges = new List<(int seg, bool aToB, int from, int to)>();
             for (int i = 0; i < nodes.Length; i++)
             {
@@ -54,14 +55,17 @@ namespace DesertDrive
                 var lane = new List<Vector3>();
                 for (float x = r0; x <= s.length - r1 + .01f; x += 3f) lane.Add(LanePoint(s, aToB, x));
                 if (lane.Count < 2) continue;
+                int entry = pts.Count - 1;
                 if (pts.Count > 0) AddCurve(pts, lane);
                 int start = pts.Count;
+                if (entry >= 0) jIdx.Add((a, entry, start));
                 pts.AddRange(lane);
                 segRanges.Add((si, aToB, start, pts.Count - 1));
             }
             if (pts.Count > 2)
             {
                 var first = new List<Vector3>(pts.GetRange(0, Mathf.Min(3, pts.Count)));
+                jIdx.Add((nodes[0], pts.Count - 1, -1));
                 AddCurve(pts, first);                                     // close the loop through the first junction
                 pts.RemoveAt(pts.Count - 1);
             }
@@ -69,6 +73,9 @@ namespace DesertDrive
             for (int i = 1; i < pts.Count; i++) along.Add(along[i - 1] + Vector3.Distance(pts[i - 1], pts[i]));
             along.Add(along[along.Count - 1] + Vector3.Distance(pts[pts.Count - 1], pts[0]));
             pts.Add(pts[0]);
+            junctions = new List<TrafficCar.Junction>();
+            foreach (var (node, entry, exit) in jIdx)
+                junctions.Add(new TrafficCar.Junction { node = node, entryAlong = along[entry] - 4f, exitAlong = exit >= 0 ? along[exit] : along[along.Count - 1], centre = d.nodes[node].position, radius = Mathf.Max(8f, d.nodes[node].junctionRadius) });
             // signal stop lines on our direction of travel (junctions and mid-block pedestrian signals)
             gates = new List<TrafficCar.Gate>();
             for (int ai = 0; ai < d.approaches.Length; ai++)

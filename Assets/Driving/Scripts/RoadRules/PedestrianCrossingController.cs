@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace DesertDrive.RoadRules
+namespace Tatweer.RoadRules
 {
     // One pedestrian crossing: drives its pedestrians and judges whether the driver yields.
     public class PedestrianCrossingController : MonoBehaviour
@@ -188,6 +188,8 @@ namespace DesertDrive.RoadRules
             float dir = p.mode == PedMode.Crossing ? -p.side : Mathf.Sign(p.s);
             float target = p.mode == PedMode.Crossing ? -p.side * (c.halfLength + 1.3f) : Mathf.Sign(p.s) * (c.halfLength + 1.3f);
             float speed = cfg.pedestrianWalkSpeed * testSpeedScale;
+            // Signal turned for the vehicles while still crossing: finish crossing briskly.
+            if (signal && p.mode == PedMode.Crossing && signal.PedState == PedSignalState.DontWalk) speed *= 2.2f;
             // Never step into the vehicle: hold while the car occupies the next couple of metres of the path.
             Vector3 ahead = c.center + c.acrossDir * (p.s + dir * 1.6f) + c.roadDir * p.laneOffset;
             p.held = CarCovers(ahead, .4f) || CarCovers(p.agent.transform.position, .2f);
@@ -249,10 +251,10 @@ namespace DesertDrive.RoadRules
                 if (conflict && gap < 25 && net.Player.speedKmh > 8 && ins) ins.Warn("ped_giveway", "Please give way to the pedestrian.", WarningPriority.High, 6);
             }
             // Safe driving recognised: stopped short of the crossing while someone is crossing in front.
-            if (!thanked && conflict && gap > 0 && gap < 20 && net.Player.speedKmh < 2f && DesertDrive.VRHud.Instance)
+            if (!thanked && conflict && gap > 0 && gap < 20 && net.Player.speedKmh < 2f && Tatweer.VRHud.Instance)
             {
                 thanked = true;
-                DesertDrive.VRHud.Instance.ShowWarning("Thank you for giving way to the pedestrian.", DesertDrive.HudTone.Success, 3f);
+                Tatweer.VRHud.Instance.ShowWarning("Thank you for giving way to the pedestrian.", Tatweer.HudTone.Success, 3f);
             }
 
             // Entering the crossing band while a pedestrian is in the vehicle's path = failure to yield (once per pass).
