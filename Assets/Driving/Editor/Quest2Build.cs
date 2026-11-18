@@ -17,7 +17,8 @@ public static class Quest2Build
             "PlaybackEngines/AndroidPlayer/UnityEditor.Android.Extensions.dll");
         if (!File.Exists(module))
             throw new BuildFailedException("Android Build Support is incomplete: " + module);
-        if (!UnityEditor.SceneManagement.EditorSceneManager.SaveOpenScenes())
+        // Batch startup may have an untitled empty scene; build only saved scene assets.
+        if (!Application.isBatchMode && !UnityEditor.SceneManagement.EditorSceneManager.SaveOpenScenes())
             throw new BuildFailedException("Could not save open scenes.");
         AssetDatabase.SaveAssets();
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
