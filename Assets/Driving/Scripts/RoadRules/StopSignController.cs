@@ -28,13 +28,13 @@ namespace Tatweer.RoadRules
 
             if (past < 0)
             {
-                if (!warnedAhead && past > -70 && ins) warnedAhead = ins.Warn("stop_ahead", "Stop sign ahead.", WarningPriority.Low, 12);
+                if (!warnedAhead && past > -70 && ins) warnedAhead = ins.Warn("stop_ahead", "Stop sign ahead", WarningPriority.Low, 12);
                 if (past > -cfg.stopZoneLength)
                 {
                     minSpeedKmh = Mathf.Min(minSpeedKmh, kmh);
                     if (kmh <= cfg.stopSpeedToleranceKmh) stopped = true;
-                    if (!stopped && !warnedStop && past > -9 && kmh > 6 && ins) warnedStop = ins.Warn("stop_complete", "Please come to a complete stop.", WarningPriority.Medium, 8);
-                    if (stopped && !saidGood && ins) saidGood = ins.Warn("stop_good", "Good. You can continue when safe.", WarningPriority.Low, 6);
+                    if (!stopped && !warnedStop && past > -9 && kmh > 6 && ins) warnedStop = ins.Warn("stop_complete", "Come to a full stop", WarningPriority.Medium, 8);
+                    if (stopped && !saidGood && ins) saidGood = ins.Warn("stop_good", "Good stop", WarningPriority.Low, 6);
                 }
             }
 
@@ -47,7 +47,7 @@ namespace Tatweer.RoadRules
                     DrivingViolationManager.Instance?.Record(ViolationCategory.StopSign, rolling ? Severity.Moderate : Severity.Serious,
                         rolling ? cfg.stopRolling : cfg.stopIgnored,
                         rolling ? $"Rolled through the stop line (slowest {minSpeedKmh:0} km/h)" : $"Ignored the stop sign at {kmh:0} km/h");
-                    ins?.Warn("stop_violation", "You did not stop at the stop sign.", WarningPriority.High, 4);
+                    ins?.Warn("stop_violation", "Missed the stop sign", WarningPriority.High, 4);
                 }
             }
             prevPast = past;

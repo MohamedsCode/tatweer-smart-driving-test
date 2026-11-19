@@ -34,7 +34,7 @@ namespace Tatweer
             yield return null;
             Report("Branded intro plays on launch, car parked; skipping goes straight to the welcome menu", playing && parked && !intro.Playing && VRMenu.Instance.CurrentPanel == "Welcome", $"playing {playing}, panel {VRMenu.Instance.CurrentPanel}");
             yield return Capture("welcome-after-intro");
-            VRMenu.Instance.ShowSettings(false); yield return Capture("settings"); VRMenu.Instance.ShowPause(); yield return Capture("pause"); VRMenu.Instance.ShowWelcome(); yield return null;
+            VRMenu.Instance.ShowReady(() => { }); yield return Capture("ready"); VRMenu.Instance.ShowSettings(false); yield return Capture("settings"); VRMenu.Instance.ShowPause(); yield return Capture("pause"); VRMenu.Instance.ShowWelcome(); yield return null;
 
             // ---------------- physical steering wheel
             sim.TutorialDone = true; sim.StartSession(); sim.TestSetInputOverride(false);

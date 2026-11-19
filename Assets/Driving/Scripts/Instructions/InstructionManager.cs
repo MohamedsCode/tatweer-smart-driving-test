@@ -224,7 +224,7 @@ namespace Tatweer
                     {
                         crossingArmed = true;
                         pc.ScriptGo();
-                        if (InstructorWarningManager.Instance) InstructorWarningManager.Instance.Warn("ped_ahead", "Pedestrian crossing ahead.", WarningPriority.Low, 20);
+                        if (InstructorWarningManager.Instance) InstructorWarningManager.Instance.Warn("ped_ahead", "Pedestrian crossing ahead", WarningPriority.Low, 20);
                     }
                     foreach (var v in stepViolations)
                         if (v.category == ViolationCategory.FailToYield || v.category == ViolationCategory.PedestrianContact) { Resolve(false, "you did not give way to the pedestrian."); return; }
@@ -295,7 +295,7 @@ namespace Tatweer
             if (simulator && simulator.Car) simulator.Car.ResetTo(s.resumePosition, Quaternion.LookRotation(Flat(s.resumeForward).normalized, Vector3.up));
             if (simulator && simulator.Car) simulator.Car.handbrake = false;
             Play("instr_reroute");
-            if (VRHud.Instance) VRHud.Instance.ShowWarning("Back on route. Continue with the current instruction.", HudTone.Low, 3.5f);
+            if (VRHud.Instance) VRHud.Instance.ShowWarning("Back on route", HudTone.Low, 3.5f);
             prevPast = -999; enteredJunction = false;
         }
 

@@ -28,6 +28,20 @@ namespace Tatweer.RoadRules
         public Vector3[] points;            // centreline samples (world)
         public float[] along;               // cumulative distance at each sample
         public float solidZoneFromA, solidZoneFromB; // lengths where lane lines are solid on approach to junctions
+
+        // Lanes are measured from the median edge to the edge line, equal widths, index 0 = median-side lane.
+        // laneDividerOffset is kept as the outermost (kerb-side) divider for older callers.
+        public int Lanes => Mathf.Max(1, lanesPerDirection);
+        public float LaneWidth => (edgeLineOffset - medianHalfWidth) / Lanes;
+        public float LaneBoundary(int k) => medianHalfWidth + k * LaneWidth;       // k = 0 median edge ... Lanes = edge line
+        public float LaneCentre(int i) => medianHalfWidth + (i + .5f) * LaneWidth;
+        public int LaneIndex(float lateral) => Mathf.Clamp(Mathf.FloorToInt((lateral - medianHalfWidth) / LaneWidth), 0, Lanes - 1);
+        public float DistanceToNearestDivider(float lateral)
+        {
+            float best = float.MaxValue;
+            for (int k = 1; k < Lanes; k++) best = Mathf.Min(best, Mathf.Abs(lateral - LaneBoundary(k)));
+            return best;
+        }
     }
 
     [Serializable]

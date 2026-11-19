@@ -101,7 +101,7 @@ namespace Tatweer
             int i = 1; while (i < s.along.Length - 1 && s.along[i] < a) i++;
             float f = Mathf.InverseLerp(s.along[i - 1], s.along[i], a);
             Vector3 tan = (s.points[i] - s.points[i - 1]).normalized; if (!aToB) tan = -tan;
-            float lat = Mathf.Lerp(s.medianHalfWidth + .3f, s.edgeLineOffset, laneFraction);
+            float lat = s.LaneCentre(0);                 // centre of the median-side lane (2 or 3 lanes per direction)
             Vector3 p = Vector3.Lerp(s.points[i - 1], s.points[i], f) + Vector3.Cross(Vector3.up, tan) * lat;
             p.y = .04f;
             return p;

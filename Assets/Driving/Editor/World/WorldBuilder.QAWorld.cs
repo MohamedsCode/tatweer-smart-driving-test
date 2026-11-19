@@ -22,6 +22,8 @@ public static partial class WorldBuilder
             case "qa-immersion-install": return QaImmersionInstall();
             case "qa-traffic-install": return QaTrafficInstall();
             case "qa-branding-install": return QaBrandingInstall();
+            case "qa-lane-markings": return QaLaneMarkings();
+            case "qa-road-capture": return QaRoadCapture();
             default: return null;
         }
     }

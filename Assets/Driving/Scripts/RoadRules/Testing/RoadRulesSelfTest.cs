@@ -95,11 +95,11 @@ namespace Tatweer.RoadRules
             // ---------------- speed limits (perimeter, posted 80 km/h)
             int segI = System.Array.FindIndex(data.segments, s => s.type == RoadType.PerimeterArterial && s.length > 200);
             var seg = data.segments[segI];
-            yield return PlaceOnSegment(segI, seg.length * .2f, true, (seg.laneDividerOffset + seg.edgeLineOffset) * .5f);
+            yield return PlaceOnSegment(segI, seg.length * .2f, true, seg.LaneCentre(seg.Lanes - 1));
             var dash = FindFirstObjectByType<PatrolDashboard>();
             yield return RunCase("Speed 79.7 km/h on an 80 zone (noise only): no warning", () => DriveAlongSegment(segI, true, 79.7f / 3.6f, 5f), ViolationCategory.Speeding, 0);
             Report("Active speed limit is the posted limit (80) and reaches the XR HUD", dash && dash.speedLimit == 80 && net.CurrentSpeedLimit == 80, dash ? dash.speedLimit.ToString() : "no dash");
-            yield return PlaceOnSegment(segI, seg.length * .15f, true, (seg.laneDividerOffset + seg.edgeLineOffset) * .5f);
+            yield return PlaceOnSegment(segI, seg.length * .15f, true, seg.LaneCentre(seg.Lanes - 1));
             var speedCtl = FindFirstObjectByType<SpeedWarningController>();
             bool sawAmber = false, sawRed = false;
             int spBefore = vm.Count(ViolationCategory.Speeding);
@@ -117,18 +117,18 @@ namespace Tatweer.RoadRules
 
             // ---------------- lane discipline
             // Heading A->B but on the left (opposing) carriageway.
-            yield return PlaceOnSegment(segI, seg.length * .35f, true, -(seg.laneDividerOffset + seg.edgeLineOffset) * .5f);
+            yield return PlaceOnSegment(segI, seg.length * .35f, true, -seg.LaneCentre(seg.Lanes - 1));
             yield return RunCase("Driving against traffic on the left carriageway: wrong-way recorded", () => DriveAlongSegment(segI, true, 10, 4f), ViolationCategory.WrongWay, 1);
-            yield return PlaceOnSegment(segI, seg.length * .3f, true, (seg.medianHalfWidth + seg.laneDividerOffset) * .5f);
+            yield return PlaceOnSegment(segI, seg.length * .3f, true, seg.LaneCentre(0));
             yield return RunCase("Lane change across the broken line without indicating: minor record", () => LaneChange(segI, 1.3f, 0), ViolationCategory.LaneDiscipline, 1, Severity.Minor);
-            yield return PlaceOnSegment(segI, seg.length * .3f, true, (seg.medianHalfWidth + seg.laneDividerOffset) * .5f);
+            yield return PlaceOnSegment(segI, seg.length * .3f, true, seg.LaneCentre(0));
             yield return RunCase("Lane change with the right indicator on: no record", () => LaneChange(segI, 1.3f, 1), ViolationCategory.LaneDiscipline, 0);
 
             // ---------------- pedestrians (zebra on a 60 km/h local road)
             var zi = System.Array.FindIndex(data.crossings, c => c.type == CrossingType.Zebra && c.node < 0);
             var zc = data.crossings[zi];
             var zctl = FindObjectsByType<PedestrianCrossingController>(FindObjectsSortMode.None).First(p => p.crossing == zi);
-            float outer = (data.segments[zc.segment].laneDividerOffset + data.segments[zc.segment].edgeLineOffset) * .5f;
+            float outer = data.segments[zc.segment].LaneCentre(data.segments[zc.segment].Lanes - 1);
             yield return PlaceAt(zc.center - zc.roadDir * 45 + zc.acrossDir * outer, zc.roadDir);
             zctl.TestHoldAll(9999);
             yield return RunCase("Empty zebra crossing passed at 30 km/h: no penalty", () => DriveStraight(zc.roadDir, 8.3f, 7f), ViolationCategory.FailToYield, 0);
@@ -222,7 +222,7 @@ namespace Tatweer.RoadRules
             // Top speed: start near the limit on the perimeter and hold W.
             int segI = System.Array.FindIndex(data.segments, sg => sg.type == RoadType.PerimeterArterial && sg.length > 200);
             var seg = data.segments[segI];
-            yield return PlaceOnSegment(segI, seg.length * .1f, true, (seg.laneDividerOffset + seg.edgeLineOffset) * .5f);
+            yield return PlaceOnSegment(segI, seg.length * .1f, true, seg.LaneCentre(seg.Lanes - 1));
             rb.linearVelocity = sim.transform.forward * (110f / 3.6f);
             Keys(Key.W);
             float vmax = 0;

@@ -317,9 +317,9 @@ namespace Tatweer.RoadRules
 
                 if (past < 0)
                 {
-                    if (!warnedAhead[i] && past > -75 && st != SignalState.Green && ins) { warnedAhead[i] = ins.Warn("tl_ahead", "Traffic light ahead. Prepare to stop.", WarningPriority.Low, 15); }
-                    if (!warnedRed[i] && st == SignalState.Red && past > -40 && v > 3 && v * v / (2 * -past) > 2.4f && ins) { warnedRed[i] = ins.Warn("tl_red_stop", "Stop at the red light.", WarningPriority.High, 10); }
-                    if (!warnedWait[i] && st == SignalState.Red && past > -12 && v < .3f && ins) { warnedWait[i] = ins.Warn("tl_wait_green", "Wait for the green signal.", WarningPriority.Low, 30); }
+                    if (!warnedAhead[i] && past > -75 && st != SignalState.Green && ins) { warnedAhead[i] = ins.Warn("tl_ahead", "Traffic light ahead", WarningPriority.Low, 15); }
+                    if (!warnedRed[i] && st == SignalState.Red && past > -40 && v > 3 && v * v / (2 * -past) > 2.4f && ins) { warnedRed[i] = ins.Warn("tl_red_stop", "Red light. Stop", WarningPriority.High, 10); }
+                    if (!warnedWait[i] && st == SignalState.Red && past > -12 && v < .3f && ins) { warnedWait[i] = ins.Warn("tl_wait_green", "Wait for green", WarningPriority.Low, 30); }
                 }
 
                 // Stop-line crossing by the vehicle front, travelling with the approach.
@@ -328,12 +328,12 @@ namespace Tatweer.RoadRules
                     if (st == SignalState.Red)
                     {
                         vm?.Record(ViolationCategory.RedLight, Severity.Serious, cfg.redLight, $"Crossed the stop line on red ({(midblock ? "pedestrian signal" : "junction " + node)}) at {v * 3.6f:0} km/h");
-                        ins?.Warn("tl_red_violation", "You crossed a red light.", WarningPriority.High, 3);
+                        ins?.Warn("tl_red_violation", "You ran a red light", WarningPriority.High, 3);
                     }
                     else if (st == SignalState.Amber && couldStopAtAmber[i])
                     {
                         vm?.Record(ViolationCategory.AmberCouldStop, Severity.Minor, cfg.amberCouldStop, $"Entered on amber with room to stop at {v * 3.6f:0} km/h");
-                        ins?.Warn("tl_amber", "The light was amber, and you could have stopped safely.", WarningPriority.Medium, 10);
+                        ins?.Warn("tl_amber", "You ran an amber light", WarningPriority.Medium, 10);
                     }
                     couldStopAtAmber[i] = false;
                 }

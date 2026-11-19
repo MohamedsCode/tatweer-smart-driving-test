@@ -37,13 +37,13 @@ namespace Tatweer.RoadRules
                 if (level == 0 && overTime >= cfg.speedDebounce)
                 {
                     level = 1; episodeStart = Time.time; maxExcess = 0; episodeLimit = limit;
-                    if (Time.time - lastVoice > cfg.speedVoiceCooldown && InstructorWarningManager.Instance && InstructorWarningManager.Instance.Warn("speed_l1", $"You are exceeding the speed limit ({limit} km/h). Please slow down.", WarningPriority.Medium, cfg.speedVoiceCooldown)) lastVoice = Time.time;
+                    if (Time.time - lastVoice > cfg.speedVoiceCooldown && InstructorWarningManager.Instance && InstructorWarningManager.Instance.Warn("speed_l1", "Slow down", WarningPriority.Medium, cfg.speedVoiceCooldown)) lastVoice = Time.time;
                 }
                 if (level >= 1) maxExcess = Mathf.Max(maxExcess, excess);
                 if (level == 1 && overTime >= cfg.speedDebounce + cfg.speedLevel2After)
                 {
                     level = 2;
-                    if (InstructorWarningManager.Instance) InstructorWarningManager.Instance.Warn("speed_l2", $"Reduce your speed to the posted limit ({limit} km/h).", WarningPriority.Medium, cfg.speedVoiceCooldown);
+                    if (InstructorWarningManager.Instance) InstructorWarningManager.Instance.Warn("speed_l2", $"Too fast. Limit {limit} km/h", WarningPriority.Medium, cfg.speedVoiceCooldown);
                 }
             }
             else

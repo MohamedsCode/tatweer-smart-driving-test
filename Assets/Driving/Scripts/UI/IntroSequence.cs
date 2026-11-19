@@ -44,7 +44,7 @@ namespace Tatweer
 
         public void Play(Action done)
         {
-            onDone = done; t = 0; skipping = false; Playing = true;
+            onDone = done; t = 0; skipping = false; Playing = true; haveFwd = false;
             Build();
             cam = head ? head.GetComponent<Camera>() : null; if (!cam) cam = Camera.main;
             if (cam) { savedMask = cam.cullingMask; maskSaved = true; cam.cullingMask = 1 << UiKit.UiLayer; }
@@ -171,12 +171,19 @@ namespace Tatweer
         }
 
         // ------------------------------------------------------------------ animation
+        // Centred on the viewer: follows the head position exactly and the head's heading softly (snaps during
+        // the first half second while tracking settles), so the composition is always straight ahead.
+        Vector3 viewFwd; bool haveFwd;
         void Place()
         {
             var car = simulator ? simulator.transform : transform;
             Vector3 eye = head ? head.position : car.position + Vector3.up * 1.2f;
-            Vector3 fwd = Vector3.ProjectOnPlane(car.forward, Vector3.up).normalized;
-            anchor.SetPositionAndRotation(eye, Quaternion.LookRotation(fwd, Vector3.up));
+            Vector3 want = head ? Vector3.ProjectOnPlane(head.forward, Vector3.up) : Vector3.zero;
+            if (want.sqrMagnitude < .01f) want = Vector3.ProjectOnPlane(car.forward, Vector3.up);
+            want.Normalize();
+            if (!haveFwd || t < .5f) { viewFwd = want; haveFwd = true; }
+            else viewFwd = Vector3.Slerp(viewFwd, want, 1 - Mathf.Exp(-2.2f * Time.deltaTime)).normalized;
+            anchor.SetPositionAndRotation(eye, Quaternion.LookRotation(viewFwd, Vector3.up));
             if (dome) dome.position = eye;
         }
 

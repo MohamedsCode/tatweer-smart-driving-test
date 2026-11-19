@@ -58,38 +58,50 @@ namespace Tatweer
             focus = 0; Refresh();
         }
 
+        // Final tutorial card: one message, one action.
+        public void ShowReady(System.Action start)
+        {
+            Begin("Tutorial", .6f, .3f, false);
+            var t = Text("You're ready to drive", .036f, UiKit.Text, new Vector2(0, .068f), .56f, FontStyles.Bold);
+            t.enableWordWrapping = false;
+            Text("Complete your driving test", .019f, UiKit.TextDim, new Vector2(0, .018f), .56f).enableWordWrapping = false;
+            Button("Start Driving", start, new Vector2(0, -.075f), .32f, .068f, true);
+            AllowDefaultActivate = true;
+            focus = 0; Refresh();
+        }
+
         // Comfort and accessibility settings (persisted in PlayerPrefs).
         public void ShowSettings(bool fromPause)
         {
-            Begin("Settings", .7f, .78f);
-            var head = Text("SETTINGS", .03f, UiKit.Text, new Vector2(0, .325f), .6f, FontStyles.Bold); head.characterSpacing = 16;
+            Begin("Settings", .7f, .72f);
+            var head = Text("SETTINGS", .03f, UiKit.Text, new Vector2(0, .295f), .6f, FontStyles.Bold); head.characterSpacing = 16;
             var grab = SteeringWheelGrab.Instance; var hap = HapticsManager.Instance; var amb = AmbientAudio.Instance;
             int f = focus;
-            Button(SteeringLabel(), () => { simulator.ToggleSteeringMode(); ShowSettings(fromPause); focus = 0; Refresh(); }, new Vector2(0, .245f), .5f, .056f);
-            Button("Wheel Reach Assist: " + (grab && grab.reachAssist ? "On" : "Off"), () => { if (grab) grab.SetReachAssist(!grab.reachAssist); ShowSettings(fromPause); focus = 1; Refresh(); }, new Vector2(0, .175f), .5f, .056f);
-            Button("Controller Vibration: " + (hap == null || hap.Enabled ? "On" : "Off"), () => { if (hap) hap.SetEnabled(!hap.Enabled); ShowSettings(fromPause); focus = 2; Refresh(); }, new Vector2(0, .105f), .5f, .056f);
-            Button("City Ambience: " + (amb ? amb.LevelName : "Normal"), () => { if (amb) amb.CycleLevel(); ShowSettings(fromPause); focus = 3; Refresh(); }, new Vector2(0, .035f), .5f, .056f);
+            Button(SteeringLabel(), () => { simulator.ToggleSteeringMode(); ShowSettings(fromPause); focus = 0; Refresh(); }, new Vector2(0, .215f), .5f, .056f);
+            Button("Wheel Reach Assist: " + (grab && grab.reachAssist ? "On" : "Off"), () => { if (grab) grab.SetReachAssist(!grab.reachAssist); ShowSettings(fromPause); focus = 1; Refresh(); }, new Vector2(0, .145f), .5f, .056f);
+            Button("Controller Vibration: " + (hap == null || hap.Enabled ? "On" : "Off"), () => { if (hap) hap.SetEnabled(!hap.Enabled); ShowSettings(fromPause); focus = 2; Refresh(); }, new Vector2(0, .075f), .5f, .056f);
+            Button("City Ambience: " + (amb ? amb.LevelName : "Normal"), () => { if (amb) amb.CycleLevel(); ShowSettings(fromPause); focus = 3; Refresh(); }, new Vector2(0, .005f), .5f, .056f);
             var vig = ComfortVignette.Instance;
-            Button("Comfort Vignette: " + (vig ? vig.LevelName : "Normal"), () => { if (vig) vig.CycleLevel(); ShowSettings(fromPause); focus = 4; Refresh(); }, new Vector2(0, -.035f), .5f, .056f);
-            Text("SEAT", .014f, UiKit.TextDim, new Vector2(0, -.085f), .5f, FontStyles.Bold).characterSpacing = 12;
-            Button("Lower", () => simulator.AdjustSeat(new Vector3(0, -.02f, 0)), new Vector2(-.17f, -.125f), .155f, .05f);
-            Button("Raise", () => simulator.AdjustSeat(new Vector3(0, .02f, 0)), new Vector2(0, -.125f), .155f, .05f);
-            Button("Recenter", () => simulator.Recenter(), new Vector2(.17f, -.125f), .155f, .05f);
-            Button("Back", () => { if (fromPause) ShowPause(); else ShowWelcome(); }, new Vector2(0, -.215f), .3f, .06f, true);
-            Text("Reach Assist widens the area where you can grab the wheel.  The Comfort Vignette softly dims the edges of your view in sharp turns and hard braking.", .012f, UiKit.TextDim, new Vector2(0, -.275f), .6f);
+            Button("Comfort Vignette: " + (vig ? vig.LevelName : "Normal"), () => { if (vig) vig.CycleLevel(); ShowSettings(fromPause); focus = 4; Refresh(); }, new Vector2(0, -.065f), .5f, .056f);
+            Text("SEAT", .014f, UiKit.TextDim, new Vector2(0, -.115f), .5f, FontStyles.Bold).characterSpacing = 12;
+            Button("Lower", () => simulator.AdjustSeat(new Vector3(0, -.02f, 0)), new Vector2(-.17f, -.155f), .155f, .05f);
+            Button("Raise", () => simulator.AdjustSeat(new Vector3(0, .02f, 0)), new Vector2(0, -.155f), .155f, .05f);
+            Button("Recenter", () => simulator.Recenter(), new Vector2(.17f, -.155f), .155f, .05f);
+            Button("Back", () => { if (fromPause) ShowPause(); else ShowWelcome(); }, new Vector2(0, -.24f), .3f, .06f, true);
         }
 
         public void ShowPause(string message = null)
         {
-            Begin("Pause", .7f, .56f);
-            Text("PAUSED", .03f, UiKit.Text, new Vector2(0, .19f), .6f, FontStyles.Bold).characterSpacing = 16;
-            Text(string.IsNullOrEmpty(message) ? "Take a breath. Resume when you are ready." : message, .022f, string.IsNullOrEmpty(message) ? UiKit.TextDim : UiKit.High, new Vector2(0, .125f), .62f);
-            Button("Resume", () => simulator.ResumeSession(), new Vector2(0, .035f), .4f, .068f, true);
-            Button("Restart Drive", () => simulator.RestartSession(), new Vector2(-.15f, -.06f), .28f, .06f);
-            Button("New User", () => simulator.NewUser(), new Vector2(.15f, -.06f), .28f, .06f);
-            Button("Recenter Seat", () => simulator.Recenter(), new Vector2(-.15f, -.145f), .28f, .06f);
-            Button("Reset Car to Road", () => { simulator.ResetVehicleToRoad(); simulator.ResumeSession(); }, new Vector2(.15f, -.145f), .28f, .06f);
-            Button("Settings", () => ShowSettings(true), new Vector2(0, -.205f), .4f, .045f);
+            bool msg = !string.IsNullOrEmpty(message);
+            float h = msg ? .5f : .44f, top = h / 2;
+            Begin("Pause", .5f, h);
+            Text("PAUSED", .03f, UiKit.Text, new Vector2(0, top - .075f), .44f, FontStyles.Bold).characterSpacing = 16;
+            float y = top - .155f;
+            if (msg) { Text(message, .019f, UiKit.High, new Vector2(0, top - .125f), .44f); y -= .05f; }
+            Button("Resume", () => simulator.ResumeSession(), new Vector2(0, y), .34f, .066f, true);
+            Button("Restart", () => simulator.RestartSession(), new Vector2(-.0875f, y - .085f), .165f, .052f);
+            Button("Settings", () => ShowSettings(true), new Vector2(.0875f, y - .085f), .165f, .052f);
+            Button("Exit to Menu", () => simulator.NewUser(), new Vector2(0, y - .155f), .34f, .052f);
             focus = 0; Refresh();
         }
 
@@ -106,10 +118,7 @@ namespace Tatweer
             resPassed = passed; resT = 0; resRows.Clear();
             Begin("Results", 1.0f, .8f);
             resCard = panel;
-            UiKit.Logo(panel, .085f, new Vector3(-.43f, .332f, -.002f), 5);
-            Text("Driving Assessment Report", .03f, UiKit.Text, new Vector2(-.02f, .335f), .7f, FontStyles.Bold, TextAlignmentOptions.Left);
-            Text(UiKit.BrandOfficial, .014f, UiKit.TextDim, new Vector2(-.02f, .3f), .7f, FontStyles.Normal, TextAlignmentOptions.Left);
-            Text(System.DateTime.Now.ToString("d MMMM yyyy  HH:mm"), .014f, UiKit.TextDim, new Vector2(.3f, .36f), .36f, FontStyles.Normal, TextAlignmentOptions.Right);
+            Text("YOUR RESULT", .026f, UiKit.Text, new Vector2(0, .335f), .7f, FontStyles.Bold).characterSpacing = 16;
             // score ring (left column)
             Vector2 rc = new Vector2(-.3f, .09f);
             UiKit.Shape(panel, "Ring track", UiKit.Ring(.1f, .118f, 72), new Color(.16f, .2f, .27f, 1), new Vector3(rc.x, rc.y, -.001f), 3);
@@ -120,30 +129,28 @@ namespace Tatweer
             resBadgeBg = UiKit.Shape(panel, "Badge", UiKit.RoundedRect(.3f, .055f, .027f), passed ? UiKit.Success : UiKit.High, new Vector3(rc.x, rc.y - .17f, -.002f), 4);
             resBadge = Text(passed ? "PASSED" : "NOT PASSED", .026f, new Color(.05f, .07f, .09f), new Vector2(rc.x, rc.y - .172f), .3f, FontStyles.Bold);
             resBadgeBg.transform.localScale = Vector3.zero; resBadge.alpha = 0;
-            int failed = resTotal - resOk;
-            Text($"<color=#4DD685>{resOk}</color> completed     <color=#FF5C4F>{failed}</color> failed", .016f, UiKit.TextDim, new Vector2(rc.x, rc.y - .225f), .3f, FontStyles.Bold);
             // instruction rows (right column)
             for (int i = 0; i < resTotal; i++)
             {
                 bool ok = im && im.Results[i] == InstructionResult.Successful;
-                var row = new GameObject("Row " + i).transform; row.SetParent(panel, false); row.localPosition = new Vector3(.06f, .23f - i * .085f, 0);
-                UiKit.Shape(row, "Row bg", UiKit.RoundedRect(.56f, .072f, .016f), new Color(.08f, .11f, .16f, 1), new Vector3(.22f, 0, -.001f), 3);
-                UiKit.Shape(row, "Icon", UiKit.Disc(.018f), ok ? UiKit.Success : UiKit.High, new Vector3(-.03f, 0, -.002f), 4);
-                UiKit.Shape(row, "Icon mark", ok ? UiKit.Tick(.03f) : UiKit.Cross(.026f), new Color(.05f, .07f, .09f), new Vector3(-.03f, 0, -.003f), 5);
+                var row = new GameObject("Row " + i).transform; row.SetParent(panel, false); row.localPosition = new Vector3(0f, .23f - i * .085f, 0);
+                UiKit.Shape(row, "Row bg", UiKit.RoundedRect(.52f, .072f, .016f), new Color(.08f, .11f, .16f, 1), new Vector3(.22f, 0, -.001f), 3);
+                UiKit.Shape(row, "Icon", UiKit.Disc(.018f), ok ? UiKit.Success : UiKit.High, new Vector3(-.01f, 0, -.002f), 4);
+                UiKit.Shape(row, "Icon mark", ok ? UiKit.Tick(.03f) : UiKit.Cross(.026f), new Color(.05f, .07f, .09f), new Vector3(-.01f, 0, -.003f), 5);
                 string title = im && im.route ? im.route.steps[i].title : "Instruction " + (i + 1);
                 string reason = im ? im.Reasons[i] : "";
-                UiKit.Label(row, "Title", $"{i + 1}.  {title}", .017f, UiKit.Text, new Vector3(.23f, .012f, -.003f), .48f, TextAlignmentOptions.Left, FontStyles.Bold, 6);
-                UiKit.Label(row, "Reason", Capitalise(reason), .0125f, UiKit.TextDim, new Vector3(.23f, -.015f, -.003f), .48f, TextAlignmentOptions.Left, FontStyles.Normal, 6);
+                UiKit.Label(row, "Title", $"{i + 1}.  {title}", .017f, UiKit.Text, new Vector3(.25f, .012f, -.003f), .44f, TextAlignmentOptions.Left, FontStyles.Bold, 6);
+                UiKit.Label(row, "Reason", Capitalise(reason), .0125f, UiKit.TextDim, new Vector3(.25f, -.015f, -.003f), .44f, TextAlignmentOptions.Left, FontStyles.Normal, 6);
                 row.localScale = Vector3.zero;
                 resRows.Add(row);
             }
             // personalised feedback
             string fb;
-            if (resOk == resTotal) fb = "Excellent drive - every instruction completed safely. Well done!";
-            else if (passed) fb = "Well done - you passed. Next time, focus on: " + FirstFailed(im) + ".";
-            else fb = "Not passed this time. Practise: " + string.Join(", ", AllFailed(im)) + " - then try again.";
+            if (resOk == resTotal) fb = "Every instruction completed safely.";
+            else if (passed) fb = "Next time, focus on " + FirstFailed(im) + ".";
+            else fb = "Practise " + string.Join(", ", AllFailed(im)) + ", then try again.";
             Text(fb, .017f, UiKit.Text, new Vector2(0, -.215f), .9f, FontStyles.Normal);
-            Button("Restart Drive", () => simulator.RestartSession(), new Vector2(-.17f, -.31f), .3f, .066f, true);
+            Button("Restart", () => simulator.RestartSession(), new Vector2(-.17f, -.31f), .3f, .066f, true);
             Button("New User", () => simulator.NewUser(), new Vector2(.17f, -.31f), .3f, .066f);
             panel.localScale = Vector3.one * .92f;
             focus = 0; Refresh();
@@ -243,7 +250,10 @@ namespace Tatweer
         {
             var car = simulator ? simulator.transform : transform;
             Vector3 eye = head ? head.position : car.position + Vector3.up * 1.6f;
-            Vector3 fwd = Vector3.ProjectOnPlane(car.forward, Vector3.up).normalized;
+            // centred on where the user is looking when the panel opens (falls back to the car's heading)
+            Vector3 fwd = head ? Vector3.ProjectOnPlane(head.forward, Vector3.up) : Vector3.zero;
+            if (fwd.sqrMagnitude < .01f) fwd = Vector3.ProjectOnPlane(car.forward, Vector3.up);
+            fwd.Normalize();
             Quaternion rot = Quaternion.LookRotation(fwd, Vector3.up) * Quaternion.Euler(4, 0, 0);
             panel.SetPositionAndRotation(eye + rot * Vector3.forward * distance, rot);
         }

@@ -36,7 +36,7 @@ namespace Tatweer.RoadRules
                 {
                     wrongEpisode = true;
                     vm?.Record(ViolationCategory.WrongWay, Severity.Serious, cfg.wrongWay, $"Drove against traffic on {seg.name}");
-                    ins?.Warn("lane_side", "Keep to the correct side of the road.", WarningPriority.High, cfg.laneWarningCooldown);
+                    ins?.Warn("lane_side", "Wrong side of the road", WarningPriority.High, cfg.laneWarningCooldown);
                 }
                 lastLane = -1;
                 return;
@@ -52,16 +52,21 @@ namespace Tatweer.RoadRules
                 {
                     offEpisode = true;
                     vm?.Record(ViolationCategory.LaneDiscipline, Severity.Moderate, cfg.offCarriageway, s < median ? "Drove over the median edge" : "Drove outside the carriageway edge");
-                    ins?.Warn("lane_stay", "Please stay within your lane.", WarningPriority.Medium, cfg.laneWarningCooldown);
+                    ins?.Warn("lane_stay", "Stay in your lane", WarningPriority.Medium, cfg.laneWarningCooldown);
                 }
             }
             else { offTime = 0; offEpisode = false; }
 
             // 3. Lane index with hysteresis; lane changes across broken lines need an indicator, solid lines are not crossed.
-            float divider = seg.laneDividerOffset;
+            // Any number of lanes (2 on collectors, 3 on arterials): a new lane counts once the car is clearly past the divider.
+            int raw = seg.LaneIndex(s);
             int lane = lastLane;
-            if (s < divider - cfg.laneHysteresis) lane = 0;           // inner (median-side) lane
-            else if (s > divider + cfg.laneHysteresis) lane = 1;      // outer (kerb-side) lane
+            if (lastLane < 0 || lastLane >= seg.Lanes) lane = raw;
+            else if (raw != lastLane)
+            {
+                float boundary = seg.LaneBoundary(raw > lastLane ? lastLane + 1 : lastLane);
+                if (Mathf.Abs(s - boundary) > cfg.laneHysteresis) lane = raw;
+            }
             if (lastSegment != loc.segment) { lastLane = lane; lastSegment = loc.segment; }
             if (lastLane >= 0 && lane >= 0 && lane != lastLane)
             {
@@ -72,25 +77,25 @@ namespace Tatweer.RoadRules
                 if (solid)
                 {
                     vm?.Record(ViolationCategory.LaneDiscipline, Severity.Moderate, cfg.laneSolidCrossing, "Changed lanes across a solid line near a junction");
-                    ins?.Warn("lane_solid", "Do not cross the solid line.", WarningPriority.Medium, cfg.laneWarningCooldown);
+                    ins?.Warn("lane_solid", "Don't cross the solid line", WarningPriority.Medium, cfg.laneWarningCooldown);
                 }
                 else if (!indicated)
                 {
                     vm?.Record(ViolationCategory.LaneDiscipline, Severity.Minor, cfg.laneNoIndicator, "Lane change without indicating");
-                    ins?.Warn("lane_indicate", "Remember to indicate before changing lanes.", WarningPriority.Medium, cfg.laneWarningCooldown);
+                    ins?.Warn("lane_indicate", "Use your indicator", WarningPriority.Medium, cfg.laneWarningCooldown);
                 }
             }
             if (lane >= 0) lastLane = lane;
 
             // 4. Straddling the lane line for too long (unnecessary lane departure).
-            if (Mathf.Abs(s - divider) < cfg.straddleBand)
+            if (seg.DistanceToNearestDivider(s) < cfg.straddleBand)
             {
                 straddleTime += Time.deltaTime;
                 if (!straddleEpisode && straddleTime > cfg.straddleDelay)
                 {
                     straddleEpisode = true;
                     vm?.Record(ViolationCategory.LaneDiscipline, Severity.Minor, cfg.laneStraddle, "Straddled the lane line");
-                    ins?.Warn("lane_stay", "Please stay within your lane.", WarningPriority.Medium, cfg.laneWarningCooldown);
+                    ins?.Warn("lane_stay", "Stay in your lane", WarningPriority.Medium, cfg.laneWarningCooldown);
                 }
             }
             else { straddleTime = 0; straddleEpisode = false; }

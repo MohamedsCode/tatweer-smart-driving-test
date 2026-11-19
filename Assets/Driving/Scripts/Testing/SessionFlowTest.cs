@@ -56,7 +56,7 @@ namespace Tatweer
             yield return Capture("05-results-success");
 
             // ---------------- restart
-            yield return Press("Restart Drive");
+            yield return Press("Restart");
             yield return new WaitForSeconds(.4f);
             bool clean = im.Results.All(r => r == InstructionResult.Pending) && sim.Score == 100 && sim.Mistakes == 0 && DrivingViolationManager.Instance.records.Count == 0 && Flat(rb.position - StartPos).magnitude < .5f && car.SpeedKmh < .2f && sim.State == SessionState.Driving;
             Report("Restart clears the session (instructions, score, violations, car pose)", clean, $"results [{string.Join(",", im.Results)}], score {sim.Score}, records {DrivingViolationManager.Instance.records.Count}, pos {rb.position.ToString("F1")}");
@@ -69,7 +69,7 @@ namespace Tatweer
             yield return Capture("06-results-4of5");
 
             // ---------------- run 3: wrong turn + rolling stop (expect 3/5 -> Unsuccessful)
-            yield return Press("Restart Drive");
+            yield return Press("Restart");
             yield return WaitIntro();
             yield return Drive(Route(false, true, true), false);
             yield return WaitResults();

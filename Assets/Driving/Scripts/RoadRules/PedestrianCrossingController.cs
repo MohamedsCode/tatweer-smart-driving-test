@@ -247,15 +247,15 @@ namespace Tatweer.RoadRules
 
             if (toward > .5f && gap > 0)
             {
-                if (!warnedAhead && anyPeople && gap < 60 && ins) warnedAhead = ins.Warn("ped_ahead", "Pedestrian crossing ahead.", WarningPriority.Low, 20);
-                if (!warnedSlow && conflict && gap < 45 && net.Player.speedKmh > 30 && ins) warnedSlow = ins.Warn("ped_slow", "Slow down and watch for pedestrians.", WarningPriority.Medium, 12);
-                if (conflict && gap < 25 && net.Player.speedKmh > 8 && ins) ins.Warn("ped_giveway", "Please give way to the pedestrian.", WarningPriority.High, 6);
+                if (!warnedAhead && anyPeople && gap < 60 && ins) warnedAhead = ins.Warn("ped_ahead", "Pedestrian crossing ahead", WarningPriority.Low, 20);
+                if (!warnedSlow && conflict && gap < 45 && net.Player.speedKmh > 30 && ins) warnedSlow = ins.Warn("ped_slow", "Slow down for pedestrians", WarningPriority.Medium, 12);
+                if (conflict && gap < 25 && net.Player.speedKmh > 8 && ins) ins.Warn("ped_giveway", "Give way to pedestrians", WarningPriority.High, 6);
             }
             // Safe driving recognised: stopped short of the crossing while someone is crossing in front.
             if (!thanked && conflict && gap > 0 && gap < 20 && net.Player.speedKmh < 2f && Tatweer.VRHud.Instance)
             {
                 thanked = true;
-                Tatweer.VRHud.Instance.ShowWarning("Thank you for giving way to the pedestrian.", Tatweer.HudTone.Success, 3f);
+                Tatweer.VRHud.Instance.ShowWarning("Thanks for giving way", Tatweer.HudTone.Success, 3f);
             }
 
             // Entering the crossing band while a pedestrian is in the vehicle's path = failure to yield (once per pass).
@@ -264,7 +264,7 @@ namespace Tatweer.RoadRules
             {
                 judgedPass = true;
                 vm?.Record(ViolationCategory.FailToYield, Severity.Serious, cfg.failToYield, $"Drove onto the {(signal ? "signalised" : "zebra")} crossing while a pedestrian was crossing");
-                ins?.Warn("ped_failyield", "You failed to yield at the crossing.", WarningPriority.High, 4);
+                ins?.Warn("ped_failyield", "You didn't give way", WarningPriority.High, 4);
             }
             frontWasIn = frontIn;
             if (gap > 8 && toward < -.5f) judgedPass = false;
@@ -278,7 +278,7 @@ namespace Tatweer.RoadRules
                     {
                         lastContact = Time.time;
                         vm?.Record(ViolationCategory.PedestrianContact, Severity.Serious, cfg.pedestrianContact, "Vehicle made contact with a pedestrian on the crossing");
-                        ins?.Warn("ped_contact", "Stop. You made contact with a pedestrian. The drive is paused.", WarningPriority.High, 2);
+                        ins?.Warn("ped_contact", "Pedestrian hit. Drive paused", WarningPriority.High, 2);
                         net.simulator.SafetyStop("SAFETY STOP\nContact with a pedestrian.\nB / P: continue when ready");
                         foreach (var q in peds) if (q.mode == PedMode.Crossing) q.mode = PedMode.Retreat;
                         break;

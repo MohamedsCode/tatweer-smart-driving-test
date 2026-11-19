@@ -254,7 +254,7 @@ namespace Tatweer
                     var seg = net.data.segments[loc.segment];
                     float travel = Vector3.Dot(transform.forward, loc.tangent) >= 0 ? 1 : -1;
                     Vector3 dir = loc.tangent * travel;
-                    float lane = (seg.laneDividerOffset + seg.edgeLineOffset) * .5f;
+                    float lane = seg.LaneCentre(seg.Lanes - 1);          // kerb-side lane
                     Vector3 centre = p - Vector3.Cross(Vector3.up, loc.tangent) * loc.lateral;
                     p = centre + Vector3.Cross(Vector3.up, dir) * lane;
                     r = Quaternion.LookRotation(dir, Vector3.up);
@@ -264,7 +264,7 @@ namespace Tatweer
             bool hb = Car.handbrake;
             Car.ResetTo(p, r);
             Car.handbrake = hb;
-            if (VRHud.Instance) VRHud.Instance.ShowInfo("Vehicle reset to the road.");
+            if (VRHud.Instance) VRHud.Instance.ShowInfo("Car reset to the road");
         }
 
         // ------------------------------------------------------------------ per-frame input
@@ -372,12 +372,12 @@ namespace Tatweer
             var ai = c.collider ? c.collider.GetComponentInParent<TrafficCar>() : null;
             if (ai && Car.SpeedKmh < 5f && ai.SpeedMs > .5f)
             {
-                if (VRHud.Instance) VRHud.Instance.ShowInfo("Another vehicle touched your car. No penalty.", 3f);
+                if (VRHud.Instance) VRHud.Instance.ShowInfo("Minor contact. No penalty", 3f);
                 return;
             }
             score = Mathf.Max(0, score - 5); mistakes++;
             var ins = RoadRules.InstructorWarningManager.Instance;
-            if (ins) ins.Warn("collision", "Collision! Slow down and keep a safe distance.", RoadRules.WarningPriority.High, 3);
+            if (ins) ins.Warn("collision", "Collision. Keep your distance", RoadRules.WarningPriority.High, 3);
         }
 
         // ---- editor self-test hooks

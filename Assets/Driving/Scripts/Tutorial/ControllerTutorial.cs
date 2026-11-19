@@ -100,10 +100,9 @@ namespace Tatweer
                 var t = UiKit.Label(content, "Chip label", (i + 1) + "  " + StepNames[i], .0135f, UiKit.TextDim, new Vector3(x + .012f, .32f, -.002f), .14f, TextAlignmentOptions.Left, FontStyles.Bold, 7);
                 t.name = "Chip label " + i;
             }
-            title = menu.AddText("", .04f, UiKit.Accent, new Vector2(0, .272f), 1.1f, FontStyles.Bold);
+            title = menu.AddText("", .036f, UiKit.Text, new Vector2(0, .272f), 1.1f, FontStyles.Bold);
             body = menu.AddText("", .021f, UiKit.Text, new Vector2(0, .236f), 1.05f, FontStyles.Normal, TextAlignmentOptions.Top);
             status = menu.AddText("", .024f, UiKit.TextDim, new Vector2(0, -.262f), 1.1f, FontStyles.Bold);
-            menu.AddText("B  skip tutorial", .013f, UiKit.TextDim, new Vector2(.47f, -.335f), .3f, FontStyles.Normal, TextAlignmentOptions.Right);
 
             left = SpawnController(leftControllerPrefab, "Left controller", new Vector3(-.31f, -.04f, -.14f), lb);
             right = SpawnController(rightControllerPrefab, "Right controller", new Vector3(.31f, -.04f, -.14f), rb);
@@ -189,36 +188,33 @@ namespace Tatweer
             {
                 case 0:
                     title.text = "Steering";
-                    body.text = "Push the <b>right thumbstick</b> left and right - or reach out, hold a <b>grip button</b> on the car's steering wheel and turn it. Try left and right.";
+                    body.text = "Push the <b>right thumbstick</b> left and right, or grip the wheel and turn it.";
                     label.text = "Right thumbstick";
                     break;
                 case 1:
                     title.text = "Accelerate";
-                    body.text = "Squeeze the <b>right index trigger</b> to accelerate. Squeeze gently for a smooth start.";
+                    body.text = "Squeeze the <b>right trigger</b> to accelerate.";
                     label.text = "Right trigger";
                     gaugeFillR.sharedMaterial = overlayTop; UiKit.SetColor(gaugeFillR, UiKit.Success);
                     rightTarget = rightSide;
                     break;
                 case 2:
                     title.text = "Brake";
-                    body.text = "Squeeze the <b>left index trigger</b> to brake. The harder you squeeze, the stronger the brakes.";
+                    body.text = "Squeeze the <b>left trigger</b> to brake.";
                     label.text = "Left trigger";
                     UiKit.SetColor(gaugeFillR, UiKit.High);
                     leftTarget = leftSide;
                     break;
                 case 3:
                     title.text = "Indicators";
-                    body.text = "Press <b>X</b> for the left indicator and <b>Y</b> for the right indicator. Press again to switch it off.";
+                    body.text = "Press <b>X</b> for left and <b>Y</b> for right.";
                     label.text = "X  left"; label2.text = "Y  right";
                     break;
                 case 4:
-                    title.text = "You're ready to drive";
-                    body.text = "<b>Right stick</b> or <b>grip the wheel</b> steer   ·   <b>Right trigger</b> accelerate   ·   <b>Left trigger</b> brake\n<b>X / Y</b> indicators   ·   <b>B</b> pause   ·   <b>Right stick back</b> (stopped) reverse";
-                    status.text = "Complete 5 driving instructions. You pass with 4 or more.";
-                    status.color = UiKit.TextDim;
-                    menu.AddButton("Start Driving", () => Finish(true), new Vector2(0, -.17f), .42f, .072f, true);
-                    menu.AddButton("Replay Tutorial", () => Begin(), new Vector2(-.3f, -.33f), .26f, .05f);
-                    break;
+                    // Replaces the tutorial panel (and its content) with the compact ready card.
+                    menu.ShowReady(() => Finish(true));
+                    content = null;
+                    return;
             }
             if (s < 4) menu.AddButton("Skip Tutorial", () => Finish(false), new Vector2(-.47f, -.335f), .22f, .045f);
             for (int i = 0; i < 5; i++)
