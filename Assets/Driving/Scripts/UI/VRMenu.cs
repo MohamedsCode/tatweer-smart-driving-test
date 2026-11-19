@@ -46,21 +46,19 @@ namespace Tatweer
         // ------------------------------------------------------------------ panels
         public void ShowWelcome()
         {
-            Begin("Welcome", .96f, .72f, false);
-            UiKit.Logo(panel, .17f, new Vector3(-.36f, .262f, -.002f), 5);
-            Text(UiKit.BrandTitle, .046f, UiKit.Accent, new Vector2(.06f, .262f), .7f, FontStyles.Bold);
-            Text(UiKit.BrandOfficial + "  ·  Abu Dhabi  ·  Nissan Patrol", .02f, UiKit.TextDim, new Vector2(0, .199f), .9f);
-            Text("Complete <b>5 driving instructions</b> from your instructor.\nYou pass with <b>4 or more</b> successful instructions.", .025f, UiKit.Text, new Vector2(0, .13f), .86f);
-            Text("<b>Right thumbstick</b>  steer\n<b>Right trigger</b>  accelerate\n<b>Left trigger</b>  brake\n<b>Right stick back</b> (stopped)  reverse",
-                 .019f, UiKit.TextDim, new Vector2(-.215f, .015f), .42f, FontStyles.Normal, TextAlignmentOptions.TopLeft);
-            Text("<b>X / Y</b>  left / right indicator\n<b>B</b> or <b>Menu</b>  pause\n<b>Hold right stick</b>  recenter seat\nDesktop: W A S D, Q / E, P, F",
-                 .019f, UiKit.TextDim, new Vector2(.225f, .015f), .42f, FontStyles.Normal, TextAlignmentOptions.TopLeft);
-            Button("Start Driving", () => simulator.StartFromWelcome(), new Vector2(0, -.15f), .42f, .072f, true);
-            Button("Controller Tutorial", () => simulator.ReplayTutorial(), new Vector2(-.2f, -.235f), .34f, .054f);
-            Button("Settings", () => ShowSettings(false), new Vector2(.2f, -.235f), .34f, .054f);
-            Button("Recenter Seat", () => simulator.Recenter(), new Vector2(-.27f, -.305f), .25f, .05f);
-            Button("Seat Up", () => simulator.AdjustSeat(new Vector3(0, .02f, 0)), new Vector2(0, -.305f), .2f, .05f);
-            Button("Seat Down", () => simulator.AdjustSeat(new Vector3(0, -.02f, 0)), new Vector2(.24f, -.305f), .2f, .05f);
+            // Controls are taught in the controller tutorial that follows, so the welcome card stays short.
+            Begin("Welcome", .96f, .66f, false);
+            UiKit.Logo(panel, .24f, new Vector3(0, .215f, -.002f), 5);
+            var title = Text(UiKit.BrandTitle, .046f, UiKit.Accent, new Vector2(0, .085f), .9f, FontStyles.Bold);
+            title.enableWordWrapping = false;
+            Text(UiKit.BrandOfficial + "  ·  Abu Dhabi  ·  Nissan Patrol", .02f, UiKit.TextDim, new Vector2(0, .04f), .9f);
+            Text("Complete <b>5 driving instructions</b> from your instructor.\nYou pass with <b>4 or more</b> successful instructions.", .025f, UiKit.Text, new Vector2(0, -.02f), .86f);
+            Button("Start Driving", () => simulator.StartFromWelcome(), new Vector2(0, -.105f), .42f, .066f, true);
+            Button("Controller Tutorial", () => simulator.ReplayTutorial(), new Vector2(-.2f, -.185f), .34f, .05f);
+            Button("Settings", () => ShowSettings(false), new Vector2(.2f, -.185f), .34f, .05f);
+            Button("Recenter Seat", () => simulator.Recenter(), new Vector2(-.27f, -.255f), .25f, .046f);
+            Button("Seat Up", () => simulator.AdjustSeat(new Vector3(0, .02f, 0)), new Vector2(0, -.255f), .2f, .046f);
+            Button("Seat Down", () => simulator.AdjustSeat(new Vector3(0, -.02f, 0)), new Vector2(.24f, -.255f), .2f, .046f);
             focus = 0; Refresh();
         }
 
