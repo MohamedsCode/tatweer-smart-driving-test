@@ -1,4 +1,4 @@
-Session flow test: 17 passed, 0 failed
+Session flow test: 18 passed, 0 failed
 
 [PASS] Launch shows the welcome screen; car parked and not driving  (state Welcome, panel Welcome)
 [PASS] Start Driving: session running, instruction 1 active after the intro  (state Driving)
@@ -14,6 +14,7 @@ Session flow test: 17 passed, 0 failed
 [PASS] Resume: driving continues  (timeScale 1)
 [PASS] Repeated approaches at two signalised junctions (all 8 approaches): every approach passed, any wait <= 5 s  (0 red stops, max 0.0 s, all approaches passed True)
 [PASS] Stop, reverse and re-approach: light not stuck, car proceeds; any wait from the final stop <= 5 s  (passed line True, waits [])
+[PASS] Pedestrian phase running when the player stops: green within 5 s anyway (pedestrians hurry, yield rules still apply)  (walk was running True, waits [])
 [PASS] Restart resets signal coordinators (no scripted red / latched request survives)  (request -1)
-[PASS] Red-light waits never exceeded 5 s (every stop at a red light in all runs)  (2 stops, waits [4.5, 4.5] s; pedestrian-phase exceptions: [10.0, 4.0])
-[PASS] Signal phase safety: never two approaches green/amber together, no WALK during vehicle green  (0 conflicting frames of 19732)
+[PASS] Red-light waits never exceeded 5 s (every stop at a red light in all runs)  (3 stops, waits [4.5, 4.7, 4.5] s; pedestrian-phase exceptions: [4.7])
+[PASS] Signal phase safety: never two approaches green/amber together, no WALK during vehicle green  (0 conflicting frames of 19705)

@@ -35,6 +35,10 @@ namespace Tatweer
         void Awake()
         {
             Instance = this;
+            // Head-locked corners of the view (overrides older serialized values).
+            speedLimitAngles = new Vector2(-24f, 15f);
+            progressAngles = new Vector2(23f, 15f);
+            warningAngles = new Vector2(0f, 11f);
             Build();
         }
 
@@ -64,7 +68,8 @@ namespace Tatweer
             warnT = Node("Warning", warningAngles);
             warnBg = UiKit.Shape(warnT, "Panel", UiKit.RoundedRect(.56f, .085f, .024f), UiKit.Panel, Vector3.zero, 0);
             warnBar = UiKit.Shape(warnT, "Priority bar", UiKit.RoundedRect(.012f, .055f, .006f), UiKit.High, new Vector3(-.255f, 0, -.001f), 1);
-            warnText = UiKit.Label(warnT, "Message", "", .024f, UiKit.Text, new Vector3(.01f, -.001f, -.002f), .49f, TextAlignmentOptions.Center, FontStyles.Normal, 3);
+            warnText = UiKit.Label(warnT, "Message", "", .022f, UiKit.Text, new Vector3(.01f, -.001f, -.002f), WarnMaxTextW, TextAlignmentOptions.Left, FontStyles.Normal, 3);
+            warnText.enableWordWrapping = true;
             SetWarnAlpha(0);
             SetDrivingOverlayVisible(false);
         }
@@ -108,6 +113,7 @@ namespace Tatweer
         {
             progressTitle.text = current >= 0 ? $"INSTRUCTION {current + 1} OF {total}" : "DRIVE COMPLETE";
             progressBody.text = objective;
+            LayoutProgress();
             for (int i = 0; i < dots.Length; i++)
             {
                 Color c = i < states.Length && states[i] == 1 ? UiKit.Success : i < states.Length && states[i] == 2 ? UiKit.High : i == current ? UiKit.Accent : new Color(.42f, .47f, .55f, 1);
@@ -128,10 +134,47 @@ namespace Tatweer
             }
             if (warnMsg == message && Time.time < warnUntil) { warnUntil = Time.time + seconds; return; }
             warnMsg = message; warnTone = tone; warnPriority = pr; warnUntil = Time.time + Mathf.Max(2.5f, seconds);
-            warnText.text = message;
+            LayoutWarning(message);
             Color c = ToneColor(tone);
             UiKit.SetColor(warnBar, c);
         }
+
+        // ---- panels sized to their content
+        const float WarnMaxTextW = .46f, PadX = .026f, PadY = .022f, BarW = .01f, BarGap = .018f;
+
+        void LayoutWarning(string message)
+        {
+            warnText.text = message;
+            Vector2 pref = warnText.GetPreferredValues(message, WarnMaxTextW, 0);
+            float tw = Mathf.Min(pref.x, WarnMaxTextW) + .004f, th = Mathf.Max(pref.y, .022f);
+            float w = PadX + BarW + BarGap + tw + PadX, h = th + PadY * 2;
+            warnBg.GetComponent<MeshFilter>().sharedMesh = UiKit.RoundedRect(Snap(w), Snap(h), Mathf.Min(.022f, h * .5f));
+            warnBar.GetComponent<MeshFilter>().sharedMesh = UiKit.RoundedRect(BarW, Snap(h - PadY * 1.4f), BarW * .5f);
+            float left = -w / 2;
+            warnBar.transform.localPosition = new Vector3(left + PadX + BarW / 2, 0, -.001f);
+            warnText.rectTransform.sizeDelta = new Vector2(tw, th);
+            warnText.rectTransform.localPosition = new Vector3(left + PadX + BarW + BarGap + tw / 2, -.001f, -.002f);
+        }
+
+        void LayoutProgress()
+        {
+            // title / objective (wraps) / step dots, panel height follows the objective text
+            const float w = .36f, textW = .31f, top = .024f, titleH = .02f, gap = .012f, dotsH = .012f, bottom = .028f;
+            Vector2 body = progressBody.GetPreferredValues(progressBody.text, textW, 0);
+            float bh = Mathf.Max(body.y, .02f), h = top + titleH + gap + bh + gap + dotsH + bottom;
+            progressBg.GetComponent<MeshFilter>().sharedMesh = UiKit.RoundedRect(w, Snap(h), .022f);
+            float y = h / 2 - top;
+            float left = -w / 2 + .025f;
+            progressTitle.rectTransform.sizeDelta = new Vector2(textW, .03f);
+            progressTitle.rectTransform.localPosition = new Vector3(left + textW / 2, y - titleH / 2, -.002f);
+            y -= titleH + gap;
+            progressBody.rectTransform.sizeDelta = new Vector2(textW, bh);
+            progressBody.rectTransform.localPosition = new Vector3(left + textW / 2, y - bh / 2, -.002f);
+            y -= bh + gap;
+            for (int i = 0; i < dots.Length; i++) dots[i].transform.localPosition = new Vector3(left + .006f + i * .02f, y - dotsH / 2, -.002f);
+        }
+
+        static float Snap(float x) => Mathf.Round(x * 500f) / 500f;     // 2 mm steps keep the mesh cache small
 
         public void ShowInfo(string message, float seconds = 3f) => ShowWarning(message, HudTone.Info, seconds);
 

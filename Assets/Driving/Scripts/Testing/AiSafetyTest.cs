@@ -127,10 +127,10 @@ namespace Tatweer
             End(); junctionNode = -1;
             yield return ParkPlayerAway();
             float t0 = Time.time; bool through = false;
-            while (Time.time - t0 < 25f && !through) { through = Mathf.Repeat(ai.Along - j.exitAlong, ai.Length) < 20f; yield return null; }
+            while (Time.time - t0 < 45f && !through) { through = Mathf.Repeat(ai.Along - j.exitAlong, ai.Length) < 20f; yield return null; }   // may first wait for its own red light
             Report($"{tag}: player stopped inside junction {j.node} - AI waits outside it, then continues once clear",
                 movingContacts == 0 && movingImpacts == 0 && junctionEntries == 0 && stoppedOutside && through,
-                $"closest {minGap:0.0} m, entered while occupied {junctionEntries}, waited outside {stoppedOutside}, went through after {through}, holds [{string.Join(",", reasons)}]");
+                $"closest {minGap:0.0} m, entered while occupied {junctionEntries}, waited outside {stoppedOutside}, went through after {through}, holds [{string.Join(",", reasons)}], after: speed {ai.SpeedMs:0.0}, hold '{ai.HoldReason}', player at {Vector3.Distance(car.transform.position, j.centre):0} m from junction");
         }
 
         IEnumerator JunctionCrossing(TrafficCar ai, string tag)

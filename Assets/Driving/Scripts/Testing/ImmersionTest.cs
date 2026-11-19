@@ -80,6 +80,15 @@ namespace Tatweer
             car.throttle = 0; car.brake = 1; Destroy(wall); sim.TestSetInputOverride(false);
             Report("Haptic events fire: instruction success, hard braking, collision (comfortable, cooled down)", success && hardBrake && collision, $"success {success}, hard brake {hardBrake}, collision {collision}, total {hap.PulsesSent}");
             Report("Comfort vignette: invisible when calm, rises during hard acceleration / braking", ComfortVignette.Instance && vigRest < .01f && maxVig > .3f, $"at rest {vigRest:0.00}, peak {maxVig:0.00}");
+            {
+                var hud = VRHud.Instance; hud.SetDrivingOverlayVisible(true); hud.SetSpeedLimit(60, 0);
+                hud.SetProgress(1, 5, "Continue straight. Stop at the red light at the next junction, then go when it turns green.", new[] { 1, 0, 0, 0, 0 });
+                hud.ClearAll(); hud.SetSpeedLimit(60, 0); hud.SetProgress(1, 5, "Continue straight. Stop at the red light at the next junction, then go when it turns green.", new[] { 1, 0, 0, 0, 0 });
+                hud.ShowWarning("Slow down", HudTone.Medium, 4); yield return new WaitForSeconds(.6f); yield return Capture("hud-warning-short");
+                hud.ClearAll(); hud.SetSpeedLimit(60, 1); hud.SetProgress(1, 5, "Pedestrian crossing ahead.", new[] { 1, 0, 0, 0, 0 });
+                hud.ShowWarning("Collision! Slow down and keep a safe distance from the vehicle in front of you.", HudTone.High, 4); yield return new WaitForSeconds(.6f); yield return Capture("hud-warning-long");
+                hud.ClearAll();
+            }
             var vs = VehicleSounds.Instance;
             sim.TestSetIndicator(-1); int tk0 = vs ? vs.TicksPlayed : 0;
             yield return new WaitForSeconds(2f);

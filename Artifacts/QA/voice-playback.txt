@@ -1,6 +1,6 @@
-Voice playback test: 2 passed, 2 failed
+Voice playback test: 4 passed, 0 failed
 
 [PASS] Welcome prompt plays on launch  (welcome)
-[FAIL] Every expected clip was started, in order  (played [welcome, speed_l1, tl_ahead])
-[FAIL] Session result is Success (4/5) and the pass clip started  (results shown False; realtime 225 s vs game time 215 s)
+[PASS] Every expected clip was started, in order  (played [welcome, intro, instr1, instr_success, instr2, instr_success, instr3, instr_success, instr4, instr_fail, instr5, instr_success, results_pass, speed_l1])
+[PASS] Session result is Success (4/5) and the pass clip started  (results shown True; realtime 28 s vs game time 21 s)
 [PASS] No two voices audible at the same time  (0 overlapping frames)
