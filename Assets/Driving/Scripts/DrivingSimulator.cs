@@ -382,6 +382,7 @@ namespace Tatweer
 
         // ---- editor self-test hooks
         public void TestSetInputOverride(bool on) { testInputOverride = on; }
+        public void TestSetIndicator(int dir) { indicator = dir; blink = 0; }
         public void TestForceDriving() { State = SessionState.Driving; running = true; paused = false; Time.timeScale = 1; Car.handbrake = false; }
     }
 }

@@ -59,7 +59,7 @@ namespace Tatweer
             motesMat = new Material(UiKit.PanelMaterial) { renderQueue = QMotes };
             backMat = new Material(UiKit.PanelMaterial) { renderQueue = QBack };
             textTop = UiKit.TextMaterial ? new Material(UiKit.TextMaterial) { renderQueue = QText } : null;
-            logoMat = new Material(UiKit.LogoMaterial) { renderQueue = QText };
+            logoMat = new Material(UiKit.LogoLightMaterial) { renderQueue = QText };
 
             // surround dome with a soft horizon glow (vertex colours)
             dome = new GameObject("Surround").transform; dome.SetParent(root, false); dome.localScale = Vector3.one * 8f;

@@ -16,7 +16,7 @@ namespace Tatweer
         readonly StringBuilder log = new StringBuilder();
         int pass, fail;
         DrivingSimulator sim; VehicleController car;
-        int redRuns, signalChecks;
+        int redRuns, signalChecks; float maxVig;
         readonly Dictionary<TrafficCar, float> lastAlong = new Dictionary<TrafficCar, float>();
 
         IEnumerator Start()
@@ -34,6 +34,7 @@ namespace Tatweer
             yield return null;
             Report("Branded intro plays on launch, car parked; skipping goes straight to the welcome menu", playing && parked && !intro.Playing && VRMenu.Instance.CurrentPanel == "Welcome", $"playing {playing}, panel {VRMenu.Instance.CurrentPanel}");
             yield return Capture("welcome-after-intro");
+            VRMenu.Instance.ShowSettings(false); yield return Capture("settings"); VRMenu.Instance.ShowPause(); yield return Capture("pause"); VRMenu.Instance.ShowWelcome(); yield return null;
 
             // ---------------- physical steering wheel
             sim.TutorialDone = true; sim.StartSession(); sim.TestSetInputOverride(false);
@@ -59,6 +60,7 @@ namespace Tatweer
 
             // ---------------- haptics (events fire; device output itself needs the headset)
             var hap = HapticsManager.Instance;
+            float vigRest = ComfortVignette.Instance ? ComfortVignette.Instance.Strength : -1; maxVig = 0;
             int p0 = hap.PulsesSent;
             InstructionManager.Instance.Begin(); float tb = Time.time; while (InstructionManager.Instance.Current < 0 && Time.time - tb < 15) yield return null;
             InstructionManager.Instance.TestResolve(true); yield return null;
@@ -77,6 +79,12 @@ namespace Tatweer
             bool collision = hap.PulsesSent > p2 && hap.LastKind == HapticsManager.Kind.Collision;
             car.throttle = 0; car.brake = 1; Destroy(wall); sim.TestSetInputOverride(false);
             Report("Haptic events fire: instruction success, hard braking, collision (comfortable, cooled down)", success && hardBrake && collision, $"success {success}, hard brake {hardBrake}, collision {collision}, total {hap.PulsesSent}");
+            Report("Comfort vignette: invisible when calm, rises during hard acceleration / braking", ComfortVignette.Instance && vigRest < .01f && maxVig > .3f, $"at rest {vigRest:0.00}, peak {maxVig:0.00}");
+            var vs = VehicleSounds.Instance;
+            sim.TestSetIndicator(-1); int tk0 = vs ? vs.TicksPlayed : 0;
+            yield return new WaitForSeconds(2f);
+            int ticks = vs ? vs.TicksPlayed - tk0 : 0; sim.TestSetIndicator(0);
+            Report("Vehicle sounds: door closes when the drive starts, indicator relay ticks with the lamp, thump on impact", vs && vs.DoorsPlayed > 0 && ticks >= 4 && ticks <= 6 && vs.ThumpsPlayed > 0, vs ? $"doors {vs.DoorsPlayed}, ticks in 2 s {ticks}, thumps {vs.ThumpsPlayed}" : "missing");
 
             // ---------------- audio routing
             var amb = AmbientAudio.Instance;
@@ -115,6 +123,7 @@ namespace Tatweer
         // stop-line compliance monitor
         void FixedUpdate()
         {
+            if (ComfortVignette.Instance) maxVig = Mathf.Max(maxVig, ComfortVignette.Instance.Strength);
             foreach (var c in TrafficCar.All)
             {
                 if (lastAlong.TryGetValue(c, out float prev))

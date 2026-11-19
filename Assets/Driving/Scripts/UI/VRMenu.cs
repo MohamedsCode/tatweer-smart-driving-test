@@ -18,7 +18,7 @@ namespace Tatweer
         public Transform head;
         public float distance = 1.25f;
 
-        class Btn { public string label; public System.Action action; public Rect rect; public MeshRenderer bg; public TextMeshPro text; public bool primary; }
+        class Btn { public string label; public System.Action action; public Rect rect; public MeshRenderer bg, edge; public TextMeshPro text; public bool primary; }
         Transform panel;
         readonly List<Btn> buttons = new List<Btn>();
         int focus;
@@ -46,41 +46,43 @@ namespace Tatweer
         // ------------------------------------------------------------------ panels
         public void ShowWelcome()
         {
-            // Controls are taught in the controller tutorial that follows, so the welcome card stays short.
-            Begin("Welcome", .96f, .66f, false);
-            UiKit.Logo(panel, .24f, new Vector3(0, .215f, -.002f), 5);
-            var title = Text(UiKit.BrandTitle, .046f, UiKit.Accent, new Vector2(0, .085f), .9f, FontStyles.Bold);
-            title.enableWordWrapping = false;
-            Text(UiKit.BrandOfficial + "  ·  Abu Dhabi  ·  Nissan Patrol", .02f, UiKit.TextDim, new Vector2(0, .04f), .9f);
-            Text("Complete <b>5 driving instructions</b> from your instructor.\nYou pass with <b>4 or more</b> successful instructions.", .025f, UiKit.Text, new Vector2(0, -.02f), .86f);
-            Button("Start Driving", () => simulator.StartFromWelcome(), new Vector2(0, -.105f), .42f, .066f, true);
-            Button("Controller Tutorial", () => simulator.ReplayTutorial(), new Vector2(-.2f, -.185f), .34f, .05f);
-            Button("Settings", () => ShowSettings(false), new Vector2(.2f, -.185f), .34f, .05f);
-            Button("Recenter Seat", () => simulator.Recenter(), new Vector2(-.27f, -.255f), .25f, .046f);
-            Button("Seat Up", () => simulator.AdjustSeat(new Vector3(0, .02f, 0)), new Vector2(0, -.255f), .2f, .046f);
-            Button("Seat Down", () => simulator.AdjustSeat(new Vector3(0, -.02f, 0)), new Vector2(.24f, -.255f), .2f, .046f);
+            // Controls are taught in the controller tutorial; seat adjustment lives in Settings.
+            Begin("Welcome", .8f, .47f, false, false);
+            UiKit.Logo(panel, .19f, new Vector3(0, .148f, -.002f), 5);
+            var title = Text(UiKit.BrandTitle, .03f, UiKit.Text, new Vector2(0, .01f), .76f, FontStyles.Bold);
+            title.enableWordWrapping = false; title.characterSpacing = 16;
+            Text("Follow five instructions from your instructor.  Complete four to pass.", .017f, UiKit.TextDim, new Vector2(0, -.035f), .76f).enableWordWrapping = false;
+            Button("Start Driving", () => simulator.StartFromWelcome(), new Vector2(0, -.105f), .36f, .066f, true);
+            Button("Controller Tutorial", () => simulator.ReplayTutorial(), new Vector2(-.105f, -.18f), .2f, .044f);
+            Button("Settings", () => ShowSettings(false), new Vector2(.105f, -.18f), .2f, .044f);
             focus = 0; Refresh();
         }
 
         // Comfort and accessibility settings (persisted in PlayerPrefs).
         public void ShowSettings(bool fromPause)
         {
-            Begin("Settings", .7f, .6f);
-            Text("SETTINGS", .036f, UiKit.Accent, new Vector2(0, .225f), .6f, FontStyles.Bold);
+            Begin("Settings", .7f, .78f);
+            var head = Text("SETTINGS", .03f, UiKit.Text, new Vector2(0, .325f), .6f, FontStyles.Bold); head.characterSpacing = 16;
             var grab = SteeringWheelGrab.Instance; var hap = HapticsManager.Instance; var amb = AmbientAudio.Instance;
             int f = focus;
-            Button(SteeringLabel(), () => { simulator.ToggleSteeringMode(); ShowSettings(fromPause); focus = 0; Refresh(); }, new Vector2(0, .14f), .5f, .058f);
-            Button("Wheel Reach Assist: " + (grab && grab.reachAssist ? "On" : "Off"), () => { if (grab) grab.SetReachAssist(!grab.reachAssist); ShowSettings(fromPause); focus = 1; Refresh(); }, new Vector2(0, .065f), .5f, .058f);
-            Button("Controller Vibration: " + (hap == null || hap.Enabled ? "On" : "Off"), () => { if (hap) hap.SetEnabled(!hap.Enabled); ShowSettings(fromPause); focus = 2; Refresh(); }, new Vector2(0, -.01f), .5f, .058f);
-            Button("City Ambience: " + (amb ? amb.LevelName : "Normal"), () => { if (amb) amb.CycleLevel(); ShowSettings(fromPause); focus = 3; Refresh(); }, new Vector2(0, -.085f), .5f, .058f);
-            Button("Back", () => { if (fromPause) ShowPause(); else ShowWelcome(); }, new Vector2(0, -.18f), .3f, .062f, true);
-            Text("Reach Assist widens the area where you can grab the steering wheel.", .014f, UiKit.TextDim, new Vector2(0, -.245f), .62f);
+            Button(SteeringLabel(), () => { simulator.ToggleSteeringMode(); ShowSettings(fromPause); focus = 0; Refresh(); }, new Vector2(0, .245f), .5f, .056f);
+            Button("Wheel Reach Assist: " + (grab && grab.reachAssist ? "On" : "Off"), () => { if (grab) grab.SetReachAssist(!grab.reachAssist); ShowSettings(fromPause); focus = 1; Refresh(); }, new Vector2(0, .175f), .5f, .056f);
+            Button("Controller Vibration: " + (hap == null || hap.Enabled ? "On" : "Off"), () => { if (hap) hap.SetEnabled(!hap.Enabled); ShowSettings(fromPause); focus = 2; Refresh(); }, new Vector2(0, .105f), .5f, .056f);
+            Button("City Ambience: " + (amb ? amb.LevelName : "Normal"), () => { if (amb) amb.CycleLevel(); ShowSettings(fromPause); focus = 3; Refresh(); }, new Vector2(0, .035f), .5f, .056f);
+            var vig = ComfortVignette.Instance;
+            Button("Comfort Vignette: " + (vig ? vig.LevelName : "Normal"), () => { if (vig) vig.CycleLevel(); ShowSettings(fromPause); focus = 4; Refresh(); }, new Vector2(0, -.035f), .5f, .056f);
+            Text("SEAT", .014f, UiKit.TextDim, new Vector2(0, -.085f), .5f, FontStyles.Bold).characterSpacing = 12;
+            Button("Lower", () => simulator.AdjustSeat(new Vector3(0, -.02f, 0)), new Vector2(-.17f, -.125f), .155f, .05f);
+            Button("Raise", () => simulator.AdjustSeat(new Vector3(0, .02f, 0)), new Vector2(0, -.125f), .155f, .05f);
+            Button("Recenter", () => simulator.Recenter(), new Vector2(.17f, -.125f), .155f, .05f);
+            Button("Back", () => { if (fromPause) ShowPause(); else ShowWelcome(); }, new Vector2(0, -.215f), .3f, .06f, true);
+            Text("Reach Assist widens the area where you can grab the wheel.  The Comfort Vignette softly dims the edges of your view in sharp turns and hard braking.", .012f, UiKit.TextDim, new Vector2(0, -.275f), .6f);
         }
 
         public void ShowPause(string message = null)
         {
             Begin("Pause", .7f, .56f);
-            Text("PAUSED", .042f, UiKit.Accent, new Vector2(0, .19f), .6f, FontStyles.Bold);
+            Text("PAUSED", .03f, UiKit.Text, new Vector2(0, .19f), .6f, FontStyles.Bold).characterSpacing = 16;
             Text(string.IsNullOrEmpty(message) ? "Take a breath. Resume when you are ready." : message, .022f, string.IsNullOrEmpty(message) ? UiKit.TextDim : UiKit.High, new Vector2(0, .125f), .62f);
             Button("Resume", () => simulator.ResumeSession(), new Vector2(0, .035f), .4f, .068f, true);
             Button("Restart Drive", () => simulator.RestartSession(), new Vector2(-.15f, -.06f), .28f, .06f);
@@ -208,7 +210,7 @@ namespace Tatweer
         public void AddButton(string label, System.Action action, Vector2 at, float w, float h, bool primary = false) { Button(label, action, at, w, h, primary); focus = 0; Refresh(); }
         public void ClearButtons()
         {
-            foreach (var b in buttons) { if (b.bg) Destroy(b.bg.gameObject); if (b.text) Destroy(b.text.gameObject); }
+            foreach (var b in buttons) { if (b.bg) Destroy(b.bg.gameObject); if (b.edge) Destroy(b.edge.gameObject); if (b.text) Destroy(b.text.gameObject); }
             buttons.Clear(); hover = -1; focus = 0;
         }
 
@@ -219,7 +221,7 @@ namespace Tatweer
             laser.enabled = false; cursor.gameObject.SetActive(false);
         }
 
-        void Begin(string name, float w, float h, bool brandFooter = true)
+        void Begin(string name, float w, float h, bool brandFooter = true, bool accentBar = true)
         {
             Hide();
             CurrentPanel = name;
@@ -227,8 +229,9 @@ namespace Tatweer
             panel.SetParent(transform, false);
             Place();
             UiKit.Shape(panel, "Shadow", UiKit.RoundedRect(w + .03f, h + .03f, .05f), new Color(0, 0, 0, .35f), new Vector3(0, -.004f, .003f), 0);
-            UiKit.Shape(panel, "Panel", UiKit.RoundedRect(w, h, .04f), UiKit.Panel, Vector3.zero, 1);
-            UiKit.Shape(panel, "Accent", UiKit.RoundedRect(w * .22f, .006f, .003f), UiKit.Accent, new Vector3(0, h / 2 - .022f, -.001f), 2);
+            UiKit.Shape(panel, "Edge", UiKit.RoundedRect(w + .004f, h + .004f, .042f), UiKit.PanelEdge, new Vector3(0, 0, .001f), 1);
+            UiKit.Shape(panel, "Panel", UiKit.RoundedRect(w, h, .04f), new Color(.035f, .05f, .08f, .92f), Vector3.zero, 2);
+            if (accentBar) UiKit.Shape(panel, "Accent", UiKit.RoundedRect(.06f, .004f, .002f), UiKit.Accent, new Vector3(0, h / 2 - .02f, -.001f), 3);
             if (brandFooter)
             {
                 UiKit.Logo(panel, .056f, new Vector3(-.09f, -h / 2 + .03f, -.002f), 5);
@@ -256,8 +259,10 @@ namespace Tatweer
         void Button(string label, System.Action action, Vector2 at, float w, float h, bool primary = false)
         {
             var b = new Btn { label = label, action = action, rect = new Rect(at.x - w / 2, at.y - h / 2, w, h), primary = primary };
-            b.bg = UiKit.Shape(panel, "Button " + label, UiKit.RoundedRect(w, h, h * .32f), UiKit.Button, new Vector3(at.x, at.y, -.001f), 3);
-            b.text = UiKit.Label(panel, "Label " + label, label, h * .34f, UiKit.Text, new Vector3(at.x, at.y - h * .02f, -.003f), w, TextAlignmentOptions.Center, FontStyles.Bold, 6);
+            b.edge = UiKit.Shape(panel, "Button edge " + label, UiKit.RoundedRectOutline(w, h, h * .5f, .0022f), Color.clear, new Vector3(at.x, at.y, -.0012f), 5);
+            b.bg = UiKit.Shape(panel, "Button " + label, UiKit.RoundedRect(w, h, h * .5f), UiKit.Button, new Vector3(at.x, at.y, -.001f), 4);
+            b.text = UiKit.Label(panel, "Label " + label, label, h * (primary ? .3f : .3f), UiKit.Text, new Vector3(at.x, at.y - h * .02f, -.003f), w, TextAlignmentOptions.Center, primary ? FontStyles.Bold : FontStyles.Normal, 6);
+            if (primary) b.text.characterSpacing = 4;
             buttons.Add(b);
         }
 
@@ -267,9 +272,12 @@ namespace Tatweer
             {
                 var b = buttons[i];
                 bool hot = i == (hover >= 0 ? hover : focus);
-                UiKit.SetColor(b.bg, hot ? UiKit.ButtonHot : b.primary ? new Color(.22f, .26f, .33f, .97f) : UiKit.Button);
-                b.text.color = hot ? new Color(.08f, .09f, .1f) : UiKit.Text;
-                b.bg.transform.localScale = Vector3.one * (hot ? 1.04f : 1f);
+                if (b.primary) UiKit.SetColor(b.bg, hot ? UiKit.BrandLightBlue : UiKit.BrandBlue);
+                else UiKit.SetColor(b.bg, hot ? new Color(1, 1, 1, .16f) : new Color(1, 1, 1, .045f));
+                if (b.edge) UiKit.SetColor(b.edge, b.primary ? Color.clear : hot ? UiKit.Accent : new Color(1, 1, 1, .16f));
+                b.text.color = UiKit.Text;
+                float sc = hot ? 1.03f : 1f;
+                b.bg.transform.localScale = Vector3.one * sc; if (b.edge) b.edge.transform.localScale = Vector3.one * sc;
             }
         }
 

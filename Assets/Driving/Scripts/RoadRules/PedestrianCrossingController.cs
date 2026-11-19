@@ -103,6 +103,7 @@ namespace Tatweer.RoadRules
 
         void Update()
         {
+            if (peds == null || cfg == null || net == null) return;     // not initialised (e.g. after a live script reload)
             float d = Vector3.Distance(net.Player.position, c.center);
             UpdateActivation(d);
             if (!active) return;

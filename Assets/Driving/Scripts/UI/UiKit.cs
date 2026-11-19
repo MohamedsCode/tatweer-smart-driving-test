@@ -31,16 +31,30 @@ namespace Tatweer
         public const string BrandTitle = "SMART DRIVING TEST";
         public const string BrandOfficial = "Smart Driving Test Experience";
         public const int UiLayer = 5;           // built-in "UI" layer; excluded from mirror cameras
-        static Material panelMat, textMat, logoMat;
+        static Material panelMat, textMat, logoMat, logoLightMat;
         public static Material LogoMaterial
         {
             get { if (!logoMat) logoMat = Resources.Load<Material>("UI/UILogo"); return logoMat; }
         }
 
+        // Logo variant for dark surfaces: the grey lettering is recoloured near-white (Resources/UI/TatweerLogoLight).
+        public static Material LogoLightMaterial
+        {
+            get
+            {
+                if (logoLightMat) return logoLightMat;
+                var tex = Resources.Load<Texture2D>("UI/TatweerLogoLight");
+                if (!tex || !LogoMaterial) return LogoMaterial;
+                tex.wrapMode = TextureWrapMode.Clamp;
+                logoLightMat = new Material(LogoMaterial) { name = "UILogoLight", mainTexture = tex };
+                return logoLightMat;
+            }
+        }
+
         // The company logo as a textured quad (original proportions; height follows the texture aspect).
         public static MeshRenderer Logo(Transform parent, float width, Vector3 localPos, int order, Material material = null)
         {
-            var mat = material ? material : LogoMaterial;
+            var mat = material ? material : LogoLightMaterial;     // every UI surface is dark
             var tex = mat ? mat.mainTexture : null;
             float h = tex ? width * tex.height / tex.width : width * .63f;
             var m = new Mesh { name = "Logo quad" };
@@ -96,6 +110,35 @@ namespace Tatweer
                     outline.Add(centres[c] + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r);
                 }
             return Fan(key, outline, Mathf.Min(w, h) * .012f);
+        }
+
+        // Outline of a rounded rectangle (stroke of the given thickness, centred on the edge).
+        public static Mesh RoundedRectOutline(float w, float h, float r, float thickness, int seg = 8)
+        {
+            string key = $"rro{w:0.####}_{h:0.####}_{r:0.####}_{thickness:0.#####}";
+            if (meshCache.TryGetValue(key, out var cached) && cached) return cached;
+            r = Mathf.Min(r, Mathf.Min(w, h) * .5f);
+            Vector2[] centres = { new Vector2(w / 2 - r, h / 2 - r), new Vector2(-w / 2 + r, h / 2 - r), new Vector2(-w / 2 + r, -h / 2 + r), new Vector2(w / 2 - r, -h / 2 + r) };
+            var v = new List<Vector3>(); var tr = new List<int>(); var col = new List<Color>();
+            for (int c = 0; c < 4; c++)
+                for (int i = 0; i <= seg; i++)
+                {
+                    float a = (c * 90 + i * 90f / seg) * Mathf.Deg2Rad;
+                    Vector2 n = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                    v.Add(centres[c] + n * (r + thickness / 2)); v.Add(centres[c] + n * Mathf.Max(0, r - thickness / 2));
+                    col.Add(Color.white); col.Add(Color.white);
+                }
+            int count = v.Count / 2;
+            for (int i = 0; i < count; i++)
+            {
+                int j = (i + 1) % count;
+                tr.Add(i * 2); tr.Add(j * 2); tr.Add(i * 2 + 1);
+                tr.Add(i * 2 + 1); tr.Add(j * 2); tr.Add(j * 2 + 1);
+            }
+            var m = new Mesh { name = key };
+            m.SetVertices(v); m.SetColors(col); m.SetTriangles(tr, 0); m.RecalculateBounds();
+            meshCache[key] = m;
+            return m;
         }
 
         public static Mesh Disc(float radius, int seg = 48)
