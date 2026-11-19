@@ -49,6 +49,8 @@ public static partial class WorldBuilder
             {
                 if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android) throw new System.InvalidOperationException("Active target is " + EditorUserBuildSettings.activeBuildTarget);
                 Directory.CreateDirectory("Builds/Android");
+                // only ever one current build: remove stale APKs (e.g. the pre-rename DesertDrive.apk)
+                if (Directory.Exists("Builds/Android")) foreach (var old in Directory.GetFiles("Builds/Android", "*.apk")) File.Delete(old);
                 var opts = new BuildPlayerOptions { scenes = new[] { "Assets/Driving/DrivingCity.unity" }, locationPathName = "Builds/Android/TatweerSmartDrivingTest.apk", target = BuildTarget.Android, options = BuildOptions.None };
                 var report = UnityEditor.BuildPipeline.BuildPlayer(opts);
                 var sb = new System.Text.StringBuilder();

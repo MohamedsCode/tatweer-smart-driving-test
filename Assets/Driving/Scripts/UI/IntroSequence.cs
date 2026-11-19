@@ -30,7 +30,7 @@ namespace Tatweer
         Transform root, dome, anchor, content, hero, mini, motesRoot;
         MeshRenderer domeR, horizonR, logo, glowR, ringR, ringGlowR, barBgR, barR;
         MeshFilter horizonF;
-        TextMeshPro title, sub, skip;
+        TextMeshPro title, skip;
         Material logoMat, textTop, shapes, motesMat, backMat;
         readonly List<Card> cards = new List<Card>();
         readonly List<Mote> motes = new List<Mote>();
@@ -100,11 +100,10 @@ namespace Tatweer
 
             // hero: logo + title (moves up in the second half)
             hero = new GameObject("Hero").transform; hero.SetParent(content, false);
-            glowR = UiKit.Shape(hero, "Logo glow", SoftDisc(.9f), UiKit.WithAlpha(UiKit.BrandLightBlue, 0), new Vector3(0, .26f, .02f), 44); glowR.sharedMaterial = backMat;
-            logo = UiKit.Logo(hero, 1.5f, new Vector3(0, .26f, 0), 60, logoMat);
+            glowR = UiKit.Shape(hero, "Logo glow", SoftDisc(.9f), UiKit.WithAlpha(UiKit.BrandLightBlue, 0), new Vector3(0, .24f, .02f), 44); glowR.sharedMaterial = backMat;
+            logo = UiKit.Logo(hero, 1.0f, new Vector3(0, .24f, 0), 60, logoMat);
             UiKit.SetColor(logo, new Color(1, 1, 1, 0));
-            title = Text(hero, UiKit.BrandTitle, .12f, UiKit.Text, -.3f, FontStyles.Bold, 2.6f); title.characterSpacing = 18;
-            sub = Text(hero, UiKit.BrandOfficial.ToUpperInvariant() + "   •   ABU DHABI", .04f, UiKit.TextDim, -.44f, FontStyles.Normal, 2.6f); sub.characterSpacing = 10;
+            title = Text(hero, UiKit.BrandTitle, .1f, UiKit.Text, -.22f, FontStyles.Bold, 2.6f); title.characterSpacing = 18;
 
             // miniature Patrol on a glowing turntable
             if (carModel)
@@ -216,7 +215,6 @@ namespace Tatweer
             UiKit.SetColor(glowR, UiKit.WithAlpha(UiKit.BrandLightBlue, logoIn * vis * (.16f + .05f * Mathf.Sin(t * 2f))));
             title.alpha = A(1.6f, .9f) * vis;
             title.characterSpacing = Mathf.Lerp(40, 18, A(1.6f, 1.6f));
-            sub.alpha = A(2.2f, .9f) * vis * .9f;
 
             if (mini)
             {

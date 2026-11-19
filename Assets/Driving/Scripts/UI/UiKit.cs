@@ -37,6 +37,8 @@ namespace Tatweer
             get { if (!logoMat) logoMat = Resources.Load<Material>("UI/UILogo"); return logoMat; }
         }
 
+        public const float LogoAspect = 384f / 612f;          // TatweerLogo source artwork, height / width
+
         // Logo variant for dark surfaces: the grey lettering is recoloured near-white (Resources/UI/TatweerLogoLight).
         public static Material LogoLightMaterial
         {
@@ -55,8 +57,7 @@ namespace Tatweer
         public static MeshRenderer Logo(Transform parent, float width, Vector3 localPos, int order, Material material = null)
         {
             var mat = material ? material : LogoLightMaterial;     // every UI surface is dark
-            var tex = mat ? mat.mainTexture : null;
-            float h = tex ? width * tex.height / tex.width : width * .63f;
+            float h = width * LogoAspect;     // fixed source proportions (never derived from an imported/resized texture)
             var m = new Mesh { name = "Logo quad" };
             m.SetVertices(new List<Vector3> { new Vector3(-width / 2, -h / 2, 0), new Vector3(-width / 2, h / 2, 0), new Vector3(width / 2, h / 2, 0), new Vector3(width / 2, -h / 2, 0) });
             m.SetUVs(0, new List<Vector2> { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) });
