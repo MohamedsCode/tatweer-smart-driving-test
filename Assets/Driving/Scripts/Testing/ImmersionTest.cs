@@ -26,7 +26,7 @@ namespace Tatweer
             var intro = IntroSequence.Instance;
             // ---------------- intro
             yield return new WaitForSeconds(2.6f); yield return Capture("intro-1-title");
-            yield return new WaitForSeconds(2.0f); yield return Capture("intro-2-patrol");
+            yield return new WaitForSeconds(3.6f); yield return Capture("intro-2-patrol");
             bool playing = intro && intro.Playing;
             bool parked = car.SpeedKmh < .1f && sim.State == SessionState.Welcome;
             intro.Skip();

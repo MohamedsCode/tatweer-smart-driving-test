@@ -128843,9 +128843,6 @@ MonoBehaviour:
   speedLimitAngles: {x: -19, y: 5}
   progressAngles: {x: 19, y: 5}
   warningAngles: {x: 0, y: 8.5}
-  followDeadZone: 40
-  followSmoothing: 3
-  positionSmoothing: 14
 --- !u!4 &789624278
 Transform:
   m_ObjectHideFlags: 0

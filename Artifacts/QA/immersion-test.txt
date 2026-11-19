@@ -6,6 +6,6 @@ Immersion test: 9 passed, 0 failed
 [PASS] Release: steering continues from the wheel angle (no jump) and returns to centre  (release 0.41, 1.6 s later 0.00)
 [PASS] Haptic events fire: instruction success, hard braking, collision (comfortable, cooled down)  (success True, hard brake True, collision True, total 5)
 [PASS] Audio mixer: voice > warnings > vehicle > ambience groups; voices and ambience routed; loops assigned  (groups True, routed True, ambience/vehicle sources 5)
-[PASS] AI traffic: 4 cars move along their loops and keep apart  (4 cars, least moved 283 m, closest pair 6.3 m)
-[PASS] AI traffic never crossed a stop line on red  (6 stop-line crossings checked, 0 on red)
+[PASS] AI traffic: 2 cars (kept deliberately low) move along their loops and keep apart  (2 cars, least moved 282 m, closest pair 236.1 m)
+[PASS] AI traffic never crossed a stop line on red  (3 stop-line crossings checked, 0 on red)
 [PASS] Menu selection gives a subtle UI pulse  (pulses 5 -> 7, last UiSelect)

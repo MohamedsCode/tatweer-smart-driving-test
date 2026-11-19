@@ -6,9 +6,9 @@ namespace Tatweer
     public enum HudTone { Info, Success, Low, Medium, High }
 
     // Driving-assistance overlay (speed limit, warnings, instruction progress) shown beyond the windscreen.
-    // Placement: anchored to the CAR's heading (stable while driving, no face-locked jitter), positioned at the
-    // smoothed head position. If the driver looks far to one side for a while, the overlay lazily follows, but
-    // stays 40 degrees behind the gaze so mirror checks are never covered.
+    // Placement: fixed to the driver's view. The overlay is parented to the head camera, so it moves rigidly with
+    // the headset pose (applied by the tracked pose driver just before rendering) - no smoothing, no drift with
+    // the car's motion. Elements sit in the upper periphery so the road ahead and the mirrors stay clear.
     [DefaultExecutionOrder(100)]
     public class VRHud : MonoBehaviour
     {
@@ -20,15 +20,12 @@ namespace Tatweer
         public Vector2 speedLimitAngles = new Vector2(-19f, 5f);
         public Vector2 progressAngles = new Vector2(19f, 5f);
         public Vector2 warningAngles = new Vector2(0f, 8.5f);
-        public float followDeadZone = 40f, followSmoothing = 3f, positionSmoothing = 14f;
 
         Transform root, limitT, progressT, warnT;
         MeshRenderer limitRing, limitFace, limitHalo, warnBg, warnBar, progressBg;
         TextMeshPro limitText, limitCaption, warnText, progressTitle, progressBody;
         MeshRenderer[] dots;
-        float yawOffset;
-        Vector3 smoothedHead;
-        bool initialised, drivingVisible;
+        bool drivingVisible;
 
         int limit = -1, overspeed;
         // Warning popup state: one at a time, highest priority wins, fade in/out.
@@ -143,20 +140,10 @@ namespace Tatweer
         // ------------------------------------------------------------------ placement and animation
         void LateUpdate()
         {
-            if (!head || !vehicle) return;
+            if (!head) return;
             float dt = Time.unscaledDeltaTime;
-            Vector3 carFwd = Vector3.ProjectOnPlane(vehicle.forward, Vector3.up).normalized;
-            Vector3 headFwd = Vector3.ProjectOnPlane(head.forward, Vector3.up);
-            float rel = headFwd.sqrMagnitude > 1e-4f ? Vector3.SignedAngle(carFwd, headFwd, Vector3.up) : 0;
-            float target = Mathf.Abs(rel) > followDeadZone ? rel - Mathf.Sign(rel) * followDeadZone : 0;
-            yawOffset = Mathf.Lerp(yawOffset, target, 1 - Mathf.Exp(-followSmoothing * dt));
-            if (!initialised) { smoothedHead = head.position; initialised = true; }
-            // Head position is followed tightly in car space (the car moves fast; lag would make the HUD swim).
-            Vector3 headInCar = vehicle.InverseTransformPoint(head.position);
-            Vector3 smoothedInCar = vehicle.InverseTransformPoint(smoothedHead);
-            smoothedInCar = Vector3.Lerp(smoothedInCar, headInCar, 1 - Mathf.Exp(-positionSmoothing * dt));
-            smoothedHead = vehicle.TransformPoint(smoothedInCar);
-            root.SetPositionAndRotation(smoothedHead, Quaternion.LookRotation(Quaternion.AngleAxis(yawOffset, Vector3.up) * carFwd, Vector3.up));
+            // view-locked: child of the head camera (re-attached if the head reference changes)
+            if (root.parent != head) { root.SetParent(head, false); root.localPosition = Vector3.zero; root.localRotation = Quaternion.identity; root.localScale = Vector3.one; }
 
             AnimateLimit();
             AnimateWarning(dt);
