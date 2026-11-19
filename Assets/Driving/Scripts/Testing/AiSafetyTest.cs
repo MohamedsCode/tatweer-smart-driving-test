@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using DesertDrive.RoadRules;
+using Tatweer.RoadRules;
 using UnityEngine;
 
-namespace DesertDrive
+namespace Tatweer
 {
     // Editor-only: the AI cars must never drive into the player. Each AI car is tested alone against the player
     // stopped in its lane (same direction and head-on), driving the wrong way towards it, stopped inside a
