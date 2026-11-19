@@ -24,6 +24,7 @@ public static partial class WorldBuilder
             case "qa-branding-install": return QaBrandingInstall();
             case "qa-lane-markings": return QaLaneMarkings();
             case "qa-road-capture": return QaRoadCapture();
+            case "qa-materials-cc0": return QaMaterialsCC0();
             default: return null;
         }
     }

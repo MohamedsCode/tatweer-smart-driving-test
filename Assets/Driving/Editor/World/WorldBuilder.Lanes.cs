@@ -358,6 +358,10 @@ public static partial class WorldBuilder
             Vector3 eye = sim.head ? sim.head.position : sim.vehicle.position + Vector3.up * 1.6f;
             Vector3 fwd = sim.vehicle.transform.forward; fwd.y = 0; fwd.Normalize();
             shots.Add(("driver-start", eye, eye + fwd * 50 - Vector3.up * 2.5f, false, 80f));
+            Vector3 right = Vector3.Cross(Vector3.up, fwd);
+            Vector3 kerbEye = sim.vehicle.position + right * 8.5f + Vector3.up * 1.7f;
+            shots.Add(("ground-close", kerbEye, kerbEye + fwd * 12 + right * 2 - Vector3.up * 1.6f, false, 70f));
+            shots.Add(("road-close", eye + Vector3.up * .2f, eye + fwd * 9 - Vector3.up * 1.4f, false, 70f));
             shots.Add(("street-elevated", sim.vehicle.position + new Vector3(-14, 9, -18), sim.vehicle.position + sim.vehicle.transform.forward * 60, false, 60f));
         }
         var sb = new StringBuilder();
