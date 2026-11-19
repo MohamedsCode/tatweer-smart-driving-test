@@ -23,7 +23,9 @@ namespace Tatweer
 
         Transform root, limitT, progressT, warnT;
         MeshRenderer limitRing, limitFace, limitHalo, warnBg, warnBar, progressBg;
-        TextMeshPro limitText, limitCaption, warnText, progressTitle, progressBody;
+        TextMeshPro limitText, limitCaption, warnText, progressTitle, progressBody, navDistance;
+        Transform iconRoot; readonly System.Collections.Generic.Dictionary<NavIcon, GameObject> navIcons = new System.Collections.Generic.Dictionary<NavIcon, GameObject>();
+        MeshRenderer[] navLightLamps; float navTimer, navSmooth = -1; int navShown = -1; NavIcon navIcon = NavIcon.None; string fallbackAction = "";
         MeshRenderer[] dots;
         bool drivingVisible;
 
@@ -57,12 +59,16 @@ namespace Tatweer
             limitCaption.gameObject.SetActive(false);
 
             // ---- instruction progress (upper right)
-            progressT = Node("Instruction progress", progressAngles);
-            progressBg = UiKit.Shape(progressT, "Panel", UiKit.RoundedRect(.34f, .125f, .022f), UiKit.Panel, Vector3.zero, 0);
-            progressTitle = UiKit.Label(progressT, "Title", "", .017f, UiKit.Accent, new Vector3(-.005f, .036f, -.002f), .3f, TextAlignmentOptions.Left, FontStyles.Bold, 3);
-            progressBody = UiKit.Label(progressT, "Objective", "", .019f, UiKit.Text, new Vector3(-.005f, -.012f, -.002f), .3f, TextAlignmentOptions.Left, FontStyles.Normal, 3);
+            progressT = Node("Navigation", progressAngles);
+            progressBg = UiKit.Shape(progressT, "Panel", UiKit.RoundedRect(.33f, .118f, .022f), UiKit.Panel, Vector3.zero, 0);
+            iconRoot = new GameObject("Icon").transform; iconRoot.SetParent(progressT, false); iconRoot.localPosition = new Vector3(-.115f, .004f, -.002f);
+            BuildNavIcons();
+            navDistance = UiKit.Label(progressT, "Distance", "", .03f, UiKit.Text, new Vector3(.045f, .026f, -.002f), .2f, TextAlignmentOptions.Left, FontStyles.Bold, 3);
+            progressBody = UiKit.Label(progressT, "Action", "", .0165f, UiKit.Text, new Vector3(.045f, -.012f, -.002f), .2f, TextAlignmentOptions.Left, FontStyles.Normal, 3);
+            progressBody.enableWordWrapping = false;
+            progressTitle = UiKit.Label(progressT, "Step", "", .012f, UiKit.TextDim, new Vector3(.12f, -.043f, -.002f), .06f, TextAlignmentOptions.Right, FontStyles.Bold, 3);
             dots = new MeshRenderer[5];
-            for (int i = 0; i < 5; i++) dots[i] = UiKit.Shape(progressT, "Step " + (i + 1), UiKit.Disc(.0062f), UiKit.TextDim, new Vector3(.083f + i * .018f, .038f, -.002f), 2);
+            for (int i = 0; i < 5; i++) dots[i] = UiKit.Shape(progressT, "Step " + (i + 1), UiKit.Disc(.0052f), UiKit.TextDim, new Vector3(-.045f + i * .016f, -.043f, -.002f), 2);
 
             // ---- warning popup (upper centre)
             warnT = Node("Warning", warningAngles);
@@ -70,6 +76,7 @@ namespace Tatweer
             warnBar = UiKit.Shape(warnT, "Priority bar", UiKit.RoundedRect(.012f, .055f, .006f), UiKit.High, new Vector3(-.255f, 0, -.001f), 1);
             warnText = UiKit.Label(warnT, "Message", "", .022f, UiKit.Text, new Vector3(.01f, -.001f, -.002f), WarnMaxTextW, TextAlignmentOptions.Left, FontStyles.Normal, 3);
             warnText.enableWordWrapping = true;
+            BuildSignal();
             SetWarnAlpha(0);
             SetDrivingOverlayVisible(false);
         }
@@ -89,14 +96,15 @@ namespace Tatweer
         {
             drivingVisible = on;
             limitT.gameObject.SetActive(on && limit > 0);
-            progressT.gameObject.SetActive(on && progressTitle.text.Length > 0);
+            progressT.gameObject.SetActive(on && (progressTitle.text.Length > 0 || progressBody.text.Length > 0));
         }
 
         public void ClearAll()
         {
             warnMsg = null; pendingMsg = null; warnPriority = pendingPriority = -1; warnUntil = 0; SetWarnAlpha(0); warnAlpha = 0;
             overspeed = 0; limit = -1; limitT.gameObject.SetActive(false);
-            progressTitle.text = ""; progressBody.text = "";
+            signalAlpha = 0; SignalApproach = -1; if (signalT) signalT.gameObject.SetActive(false);
+            progressTitle.text = ""; progressBody.text = ""; navDistance.text = ""; navShown = -1; navSmooth = -1; ShowIcon(NavIcon.None);
             for (int i = 0; i < 5; i++) UiKit.SetColor(dots[i], UiKit.TextDim);
             progressT.gameObject.SetActive(false);
         }
@@ -111,9 +119,9 @@ namespace Tatweer
         // states: 0 pending, 1 success, 2 failed; current = index of the active step (or -1)
         public void SetProgress(int current, int total, string objective, int[] states)
         {
-            progressTitle.text = current >= 0 ? $"INSTRUCTION {current + 1} OF {total}" : "DRIVE COMPLETE";
-            progressBody.text = objective;
-            LayoutProgress();
+            progressTitle.text = current >= 0 ? $"{current + 1} / {total}" : "";
+            fallbackAction = current >= 0 ? "" : "Drive complete";
+            if (current < 0) { progressBody.text = fallbackAction; navDistance.text = ""; ShowIcon(NavIcon.Destination); }
             for (int i = 0; i < dots.Length; i++)
             {
                 Color c = i < states.Length && states[i] == 1 ? UiKit.Success : i < states.Length && states[i] == 2 ? UiKit.High : i == current ? UiKit.Accent : new Color(.42f, .47f, .55f, 1);
@@ -156,24 +164,6 @@ namespace Tatweer
             warnText.rectTransform.localPosition = new Vector3(left + PadX + BarW + BarGap + tw / 2, -.001f, -.002f);
         }
 
-        void LayoutProgress()
-        {
-            // title / objective (wraps) / step dots, panel height follows the objective text
-            const float w = .36f, textW = .31f, top = .024f, titleH = .02f, gap = .012f, dotsH = .012f, bottom = .028f;
-            Vector2 body = progressBody.GetPreferredValues(progressBody.text, textW, 0);
-            float bh = Mathf.Max(body.y, .02f), h = top + titleH + gap + bh + gap + dotsH + bottom;
-            progressBg.GetComponent<MeshFilter>().sharedMesh = UiKit.RoundedRect(w, Snap(h), .022f);
-            float y = h / 2 - top;
-            float left = -w / 2 + .025f;
-            progressTitle.rectTransform.sizeDelta = new Vector2(textW, .03f);
-            progressTitle.rectTransform.localPosition = new Vector3(left + textW / 2, y - titleH / 2, -.002f);
-            y -= titleH + gap;
-            progressBody.rectTransform.sizeDelta = new Vector2(textW, bh);
-            progressBody.rectTransform.localPosition = new Vector3(left + textW / 2, y - bh / 2, -.002f);
-            y -= bh + gap;
-            for (int i = 0; i < dots.Length; i++) dots[i].transform.localPosition = new Vector3(left + .006f + i * .02f, y - dotsH / 2, -.002f);
-        }
-
         static float Snap(float x) => Mathf.Round(x * 500f) / 500f;     // 2 mm steps keep the mesh cache small
 
         public void ShowInfo(string message, float seconds = 3f) => ShowWarning(message, HudTone.Info, seconds);
@@ -190,6 +180,184 @@ namespace Tatweer
 
             AnimateLimit();
             AnimateWarning(dt);
+            UpdateSignal(dt);
+            UpdateNavigation(dt);
+        }
+
+        // ------------------------------------------------------------------ traffic-light indicator
+        // A small signal icon beside the speed limit showing the light that controls the driver's lane. Source of
+        // truth: IntersectionSignalCoordinator.StateForApproach (the physical heads read the same value).
+        public float signalRange = 90f;
+        public int SignalApproach { get; private set; } = -1;          // approach currently shown (-1 none)
+        public Tatweer.RoadRules.SignalState? SignalShown { get; private set; }
+        Transform signalT; MeshRenderer signalHousing; MeshRenderer[] signalLamps, signalGlows; float signalAlpha;
+        System.Collections.Generic.Dictionary<int, Tatweer.RoadRules.IntersectionSignalCoordinator> signalOf;
+        static readonly Color[] LampOn = { new Color(1f, .16f, .12f), new Color(1f, .72f, .1f), new Color(.15f, .95f, .45f) };
+        static readonly Color LampOff = new Color(.16f, .17f, .19f, 1);
+
+        void BuildSignal()
+        {
+            signalT = Node("Traffic light", new Vector2(-14.5f, 15f));
+            signalHousing = UiKit.Shape(signalT, "Housing", UiKit.RoundedRect(.05f, .126f, .014f), new Color(.04f, .05f, .06f, .95f), Vector3.zero, 0);
+            signalLamps = new MeshRenderer[3]; signalGlows = new MeshRenderer[3];
+            for (int i = 0; i < 3; i++)
+            {
+                var at = new Vector3(0, .038f - i * .038f, -.001f);
+                signalGlows[i] = UiKit.Shape(signalT, "Glow " + i, UiKit.Disc(.022f), Color.clear, at + new Vector3(0, 0, .0005f), 1);
+                signalLamps[i] = UiKit.Shape(signalT, "Lamp " + i, UiKit.Disc(.0135f), LampOff, at, 2);
+            }
+            signalT.gameObject.SetActive(false);
+        }
+
+        int FindSignalApproach()
+        {
+            var net = Tatweer.RoadRules.RoadNetwork.Instance;
+            if (!net || !net.data || !net.Player.running) return -1;
+            if (signalOf == null)
+            {
+                signalOf = new System.Collections.Generic.Dictionary<int, Tatweer.RoadRules.IntersectionSignalCoordinator>();
+                foreach (var co in FindObjectsByType<Tatweer.RoadRules.IntersectionSignalCoordinator>(FindObjectsSortMode.None))
+                    if (co.approaches != null) foreach (int a in co.approaches) signalOf[a] = co;
+            }
+            Vector3 p = net.Player.position, f = net.Player.forward; int best = -1; float bestDist = float.MaxValue;
+            var aps = net.data.approaches;
+            for (int i = 0; i < aps.Length; i++)
+            {
+                var ap = aps[i];
+                if (ap.control != Tatweer.RoadRules.ApproachControl.Signal || !signalOf.ContainsKey(i)) continue;
+                if (Vector3.Dot(f, ap.travelDir) < .6f) continue;                                   // heading towards this stop line
+                Vector3 rel = p - ap.stopPoint; rel.y = 0;
+                float upstream = -Vector3.Dot(rel, ap.travelDir);                                    // metres before the line
+                float side = Vector3.Dot(rel, ap.rightDir);                                          // on this approach's lanes
+                if (upstream < -1.5f || upstream > signalRange || side < -.6f || side > ap.carriageWidth + .8f) continue;
+                if (upstream < bestDist) { bestDist = upstream; best = i; }
+            }
+            return best;
+        }
+
+        void UpdateSignal(float dt)
+        {
+            if (signalT == null) return;
+            int ap = drivingVisible ? FindSignalApproach() : -1;
+            if (ap >= 0) SignalApproach = ap;
+            float target = ap >= 0 ? 1f : 0f;
+            signalAlpha = Mathf.MoveTowards(signalAlpha, target, dt / (target > signalAlpha ? .25f : .4f));
+            bool show = signalAlpha > .01f && SignalApproach >= 0;
+            if (signalT.gameObject.activeSelf != show) signalT.gameObject.SetActive(show);
+            if (!show) { SignalShown = null; if (signalAlpha <= .01f) SignalApproach = -1; return; }
+            var state = signalOf[SignalApproach].StateForApproach(SignalApproach);
+            SignalShown = state;
+            int lit = state == Tatweer.RoadRules.SignalState.Red ? 0 : state == Tatweer.RoadRules.SignalState.Amber ? 1 : 2;
+            UiKit.SetColor(signalHousing, UiKit.WithAlpha(new Color(.04f, .05f, .06f, .95f), signalAlpha));
+            for (int i = 0; i < 3; i++)
+            {
+                UiKit.SetColor(signalLamps[i], UiKit.WithAlpha(i == lit ? LampOn[i] : LampOff, signalAlpha));
+                UiKit.SetColor(signalGlows[i], UiKit.WithAlpha(LampOn[i], i == lit ? .28f * signalAlpha : 0f));
+            }
+            signalT.localScale = Vector3.one * Mathf.Lerp(.9f, 1f, signalAlpha);
+        }
+
+        // ------------------------------------------------------------------ navigation card
+        // Icon + live distance (along the route) + short action for the ACTIVE instruction (NavigationGuide reads
+        // the real InstructionManager state). Recomputed 5x per second; the distance is smoothed then rounded
+        // (50 m steps far away, 20 / 10 m closer, 5 m near the point) and the text only changes when it differs.
+        public float NavDistanceShown => navShown;
+        public NavIcon NavIconShown => navIcon;
+        public string NavActionShown => progressBody ? progressBody.text : "";
+
+        void UpdateNavigation(float dt)
+        {
+            if (!progressT || !progressT.gameObject.activeInHierarchy) return;
+            navTimer -= dt;
+            if (navTimer > 0) return;
+            navTimer = .2f;
+            var nav = NavigationGuide.Current();
+            if (!nav.valid) { if (fallbackAction.Length > 0) progressBody.text = fallbackAction; return; }
+            ShowIcon(nav.icon);
+            if (progressBody.text != nav.action) progressBody.text = nav.action;
+            navSmooth = navSmooth < 0 || Mathf.Abs(nav.distance - navSmooth) > 60 ? nav.distance : Mathf.Lerp(navSmooth, nav.distance, .6f);
+            int shown = nav.showDistance ? RoundDistance(navSmooth) : -1;
+            if (shown != navShown) { navShown = shown; navDistance.text = shown >= 0 ? shown + " m" : ""; }
+            if (navIcon == NavIcon.TrafficLight && navLightLamps != null)
+            {
+                var im = InstructionManager.Instance; int lit = 0;
+                if (im && im.route && im.Current >= 0)
+                {
+                    var step = im.route.steps[im.Current];
+                    if (signalOf == null) FindSignalApproach();
+                    if (signalOf != null && signalOf.TryGetValue(step.approach, out var co))
+                    { var st = co.StateForApproach(step.approach); lit = st == Tatweer.RoadRules.SignalState.Red ? 0 : st == Tatweer.RoadRules.SignalState.Amber ? 1 : 2; }
+                }
+                for (int k = 0; k < 3; k++) UiKit.SetColor(navLightLamps[k], k == lit ? LampOn[k] : LampOff);
+            }
+        }
+
+        static int RoundDistance(float m)
+        {
+            float step = m >= 200 ? 50 : m >= 100 ? 20 : m >= 50 ? 10 : 5;
+            return Mathf.Max(5, Mathf.RoundToInt(m / step) * (int)step);
+        }
+
+        void ShowIcon(NavIcon icon)
+        {
+            if (icon == navIcon && icon != NavIcon.None) return;
+            navIcon = icon;
+            foreach (var kv in navIcons) kv.Value.SetActive(kv.Key == icon);
+        }
+
+        GameObject NavIconRoot(NavIcon k) { var g = new GameObject(k.ToString()); g.transform.SetParent(iconRoot, false); g.SetActive(false); navIcons[k] = g; return g; }
+
+        static MeshRenderer IconPoly(GameObject g, string n, Vector2[] pts, Color c, int order)
+        {
+            var m = new Mesh { name = n };
+            var v = new System.Collections.Generic.List<Vector3>(); var col = new System.Collections.Generic.List<Color>(); var t = new System.Collections.Generic.List<int>();
+            foreach (var p in pts) { v.Add(new Vector3(p.x, p.y, 0)); col.Add(Color.white); }
+            for (int i = 1; i < pts.Length - 1; i++) { t.Add(0); t.Add(i); t.Add(i + 1); }
+            m.SetVertices(v); m.SetColors(col); m.SetTriangles(t, 0); m.RecalculateBounds();
+            return UiKit.Shape(g.transform, n, m, c, Vector3.zero, order);
+        }
+
+        static MeshRenderer IconRect(GameObject g, float cx, float cy, float w, float h, Color c, int order) =>
+            IconPoly(g, "Bar", new[] { new Vector2(cx - w / 2, cy - h / 2), new Vector2(cx - w / 2, cy + h / 2), new Vector2(cx + w / 2, cy + h / 2), new Vector2(cx + w / 2, cy - h / 2) }, c, order);
+
+        void BuildNavIcons()
+        {
+            Color white = UiKit.Text;
+            var st = NavIconRoot(NavIcon.Straight);
+            IconRect(st, 0, -.012f, .014f, .036f, white, 2);
+            IconPoly(st, "Head", new[] { new Vector2(-.021f, .005f), new Vector2(0, .034f), new Vector2(.021f, .005f) }, white, 2);
+
+            var rt = NavIconRoot(NavIcon.TurnRight);
+            IconRect(rt, -.012f, -.014f, .014f, .034f, white, 2);
+            IconRect(rt, .001f, .006f, .04f, .014f, white, 2);
+            IconPoly(rt, "Head", new[] { new Vector2(.012f, .026f), new Vector2(.034f, .006f), new Vector2(.012f, -.014f) }, white, 2);
+
+            var lt = NavIconRoot(NavIcon.TurnLeft);
+            IconRect(lt, .012f, -.014f, .014f, .034f, white, 2);
+            IconRect(lt, -.001f, .006f, .04f, .014f, white, 2);
+            IconPoly(lt, "Head", new[] { new Vector2(-.012f, -.014f), new Vector2(-.034f, .006f), new Vector2(-.012f, .026f) }, white, 2);
+
+            var tl = NavIconRoot(NavIcon.TrafficLight);
+            UiKit.Shape(tl.transform, "Housing", UiKit.RoundedRect(.032f, .07f, .009f), new Color(.02f, .025f, .03f, 1), Vector3.zero, 1);
+            navLightLamps = new MeshRenderer[3];
+            for (int i = 0; i < 3; i++) navLightLamps[i] = UiKit.Shape(tl.transform, "Lamp", UiKit.Disc(.0085f), LampOff, new Vector3(0, .021f - i * .021f, -.001f), 2);
+
+            var cr = NavIconRoot(NavIcon.Crossing);
+            UiKit.Shape(cr.transform, "Plate", UiKit.RoundedRect(.064f, .064f, .01f), UiKit.BrandBlue, Vector3.zero, 1);
+            for (int i = 0; i < 5; i++) IconRect(cr, -.02f + i * .01f, -.008f, .006f, .026f, white, 2);
+            UiKit.Shape(cr.transform, "Head", UiKit.Disc(.0055f), white, new Vector3(.002f, .018f, -.001f), 2);
+
+            var ss = NavIconRoot(NavIcon.StopSign);
+            var oct = new Vector2[8]; for (int i = 0; i < 8; i++) { float a = (22.5f + i * 45f) * Mathf.Deg2Rad; oct[i] = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * .033f; }
+            var inner = new Vector2[8]; for (int i = 0; i < 8; i++) inner[i] = oct[i] * .86f;
+            IconPoly(ss, "Rim", oct, white, 1);
+            IconPoly(ss, "Face", inner, new Color(.82f, .06f, .07f), 2);
+            UiKit.Label(ss.transform, "STOP", "STOP", .0115f, Color.white, new Vector3(0, -.001f, -.001f), .06f, TextAlignmentOptions.Center, FontStyles.Bold, 3);
+
+            var de = NavIconRoot(NavIcon.Destination);
+            UiKit.Shape(de.transform, "Pin", UiKit.Disc(.017f), UiKit.Accent, new Vector3(0, .01f, 0), 2);
+            IconPoly(de, "Tip", new[] { new Vector2(-.0135f, .002f), new Vector2(0, -.03f), new Vector2(.0135f, .002f) }, UiKit.Accent, 2);
+            UiKit.Shape(de.transform, "Dot", UiKit.Disc(.0065f), new Color(.04f, .06f, .09f), new Vector3(0, .01f, -.001f), 3);
         }
 
         void AnimateLimit()

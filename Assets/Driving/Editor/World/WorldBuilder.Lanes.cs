@@ -40,7 +40,7 @@ public static partial class WorldBuilder
             s.laneDividerOffset = s.LaneBoundary(s.Lanes - 1);
         }
         EditorUtility.SetDirty(d);
-        log.AppendLine($"Lanes: {three} segments with 3 lanes per direction (lane width {d.segments.First(s => s.Lanes == 3).LaneWidth:0.00} m), {two} with 2 lanes ({d.segments.First(s => s.Lanes == 2).LaneWidth:0.00} m).");
+        log.AppendLine($"Lanes: {three} segments with 3 lanes per direction, {two} with 2; lane widths {string.Join(", ", d.segments.Select(s => s.LaneWidth.ToString("0.00")).Distinct())} m.");
 
         // ---- 2. remove legacy paint
         var city = GameObject.Find("ABU DHABI / curated city");

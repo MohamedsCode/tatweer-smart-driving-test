@@ -27,6 +27,9 @@ public static partial class WorldBuilder
             case "qa-materials-cc0": return QaMaterialsCC0();
             case "qa-signal-fix": return QaSignalFix();
             case "qa-signal-capture": return QaSignalCapture();
+            case "qa-widen-collectors": return QaWidenCollectors();
+            case "qa-widen-fixups": return QaWidenFixups();
+            case "qa-crossing-recenter": return QaCrossingRecenter();
             default: return null;
         }
     }

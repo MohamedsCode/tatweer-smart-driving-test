@@ -89,6 +89,52 @@ namespace Tatweer
                 hud.ShowWarning("Collision! Slow down and keep a safe distance from the vehicle in front of you.", HudTone.High, 4); yield return new WaitForSeconds(.6f); yield return Capture("hud-warning-long");
                 hud.ClearAll();
             }
+            {
+                // traffic-light HUD: lane-aware, mirrors the physical signal, hides after the stop line
+                var net = RoadNetwork.Instance; var d = net.data; var hud = VRHud.Instance;
+                int ai = System.Array.FindIndex(d.approaches, x => x.control == ApproachControl.Signal && x.node >= 0);
+                var ap = d.approaches[ai]; var seg = d.segments[ap.segment];
+                var co = FindObjectsByType<IntersectionSignalCoordinator>(FindObjectsSortMode.None).First(c => c.approaches.Contains(ai));
+                int local = System.Array.IndexOf(co.approaches, ai);
+                Vector3 lane = ap.stopPoint + ap.rightDir * (seg.LaneCentre(seg.Lanes - 1) - .15f);
+                sim.TestSetInputOverride(true); car.handbrake = false;
+                car.ResetTo(lane - ap.travelDir * 40f, Quaternion.LookRotation(ap.travelDir, Vector3.up)); car.brake = 1; car.throttle = 0;
+                bool agree = true; string seen = "";
+                foreach (var st in new[] { SignalState.Red, SignalState.Green, SignalState.Amber })
+                {
+                    co.TestHold(local, st); yield return new WaitForSeconds(.6f);
+                    seen += $"{st}->{(hud.SignalShown.HasValue ? hud.SignalShown.Value.ToString() : "none")} ";
+                    agree &= hud.SignalApproach == ai && hud.SignalShown == co.StateForApproach(ai);
+                    if (st == SignalState.Red) yield return Capture("hud-traffic-light");
+                }
+                car.ResetTo(lane + ap.travelDir * 25f, Quaternion.LookRotation(ap.travelDir, Vector3.up)); car.brake = 1;
+                yield return new WaitForSeconds(1f);
+                bool hidden = hud.SignalShown == null || hud.SignalApproach != ai;   // the passed light is gone (a further light ahead may show)
+                car.ResetTo(lane + ap.rightDir * -(seg.LaneCentre(1) * 2 + 1) - ap.travelDir * 30f, Quaternion.LookRotation(-ap.travelDir, Vector3.up));
+                yield return new WaitForSeconds(1f);
+                bool oppositeHidden = hud.SignalShown == null;
+                co.TestRelease(); sim.TestSetInputOverride(false);
+                Report("Traffic-light HUD shows the light for the driver's lane, matches the signal, hides after the stop line and for the opposite direction", agree && hidden && oppositeHidden, $"{seen}| after line hidden {hidden}, opposite hidden {oppositeHidden}");
+            }
+            {
+                // navigation card: icon for the active instruction, distance along the route counts down as the car moves
+                var im2 = InstructionManager.Instance; var hud2 = VRHud.Instance;
+                im2.ResetAll(); im2.Begin();
+                float tn = Time.time; while ((im2.Current != 0 || im2.PhaseName != "Active") && Time.time - tn < 25) yield return null;
+                var st0 = im2.route.steps[0];
+                Vector3 fwd = st0.resumeForward; fwd.y = 0; fwd.Normalize();
+                sim.TestSetInputOverride(true); car.handbrake = false;
+                car.ResetTo(st0.resumePosition, Quaternion.LookRotation(fwd, Vector3.up)); car.brake = 1;
+                yield return new WaitForSeconds(1.2f);
+                float d1 = hud2.NavDistanceShown; var icon1 = hud2.NavIconShown; string act1 = hud2.NavActionShown;
+                yield return Capture("hud-navigation");
+                car.ResetTo(st0.resumePosition + fwd * 40f, Quaternion.LookRotation(fwd, Vector3.up)); car.brake = 1;
+                yield return new WaitForSeconds(1.6f);
+                float d2 = hud2.NavDistanceShown;
+                sim.TestSetInputOverride(false);
+                Report("Navigation card: icon + action for the active instruction; distance along the route counts down as the car moves", d1 > 0 && d2 > 0 && Mathf.Abs((d1 - d2) - 40f) <= 12f && icon1 != NavIcon.None && act1.Length > 0, $"{icon1} '{act1}' {d1} m -> after 40 m: {d2} m");
+                im2.ResetAll();
+            }
             var vs = VehicleSounds.Instance;
             sim.TestSetIndicator(-1); int tk0 = vs ? vs.TicksPlayed : 0;
             yield return new WaitForSeconds(2f);

@@ -42,8 +42,8 @@ MonoBehaviour:
   indicatorMemory: 4
   laneHysteresis: 0.4
   laneWarningCooldown: 10
-  pedestrianActivationRange: 120
-  maxActivePedestrians: 8
+  pedestrianActivationRange: 220
+  maxActivePedestrians: 24
   zebraSafeGap: 45
   pedestrianWalkSpeed: 1.3
   redLight: 20

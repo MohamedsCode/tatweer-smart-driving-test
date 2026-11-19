@@ -96,7 +96,7 @@ namespace Tatweer
             startDistance = TargetDistance(s);
             Play(s.voiceId);
             PushProgress();
-            if (VRHud.Instance) VRHud.Instance.ShowWarning(s.prompt, HudTone.Info, 5f);
+            // The navigation card (icon + distance + action) and the voice carry the instruction; no duplicate popup.
             switch (s.kind)
             {
                 case InstructionKind.StopAtRedLight:

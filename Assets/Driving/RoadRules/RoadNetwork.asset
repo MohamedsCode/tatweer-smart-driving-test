@@ -518,10 +518,10 @@ MonoBehaviour:
     nodeB: 0
     type: 3
     speedLimitKmh: 60
-    lanesPerDirection: 2
-    halfWidth: 8
-    laneDividerOffset: 4.25
-    edgeLineOffset: 7.5
+    lanesPerDirection: 3
+    halfWidth: 11
+    laneDividerOffset: 7.3333335
+    edgeLineOffset: 10.5
     medianHalfWidth: 1
     medianStart: 27.631577
     medianEnd: 197.36844
@@ -645,16 +645,16 @@ MonoBehaviour:
     - 221.05264
     - 225
     solidZoneFromA: 33.5
-    solidZoneFromB: 33.500015
+    solidZoneFromB: 33.5
   - name: Road 12 to 13
     nodeA: 12
     nodeB: 13
     type: 1
     speedLimitKmh: 70
-    lanesPerDirection: 2
-    halfWidth: 8.000008
-    laneDividerOffset: 4.250004
-    edgeLineOffset: 7.5000076
+    lanesPerDirection: 3
+    halfWidth: 11.000008
+    laneDividerOffset: 7.3333383
+    edgeLineOffset: 10.500008
     medianHalfWidth: 1
     medianStart: 28.031164
     medianEnd: 118.585556
@@ -742,10 +742,10 @@ MonoBehaviour:
     nodeB: 1
     type: 3
     speedLimitKmh: 60
-    lanesPerDirection: 2
-    halfWidth: 8.000006
-    laneDividerOffset: 4.250003
-    edgeLineOffset: 7.5000057
+    lanesPerDirection: 3
+    halfWidth: 11.000006
+    laneDividerOffset: 7.3333373
+    edgeLineOffset: 10.500006
     medianHalfWidth: 1
     medianStart: 27.705513
     medianEnd: 237.47609
@@ -888,17 +888,17 @@ MonoBehaviour:
     - 257.26578
     - 261.22372
     - 265.18164
-    solidZoneFromA: 35
-    solidZoneFromB: 35.5
+    solidZoneFromA: 36.76117
+    solidZoneFromB: 35.499985
   - name: Road 13 to 14
     nodeA: 13
     nodeB: 14
     type: 1
     speedLimitKmh: 70
-    lanesPerDirection: 2
-    halfWidth: 8.000007
-    laneDividerOffset: 4.2500033
-    edgeLineOffset: 7.5000067
+    lanesPerDirection: 3
+    halfWidth: 11.000007
+    laneDividerOffset: 7.333338
+    edgeLineOffset: 10.500007
     medianHalfWidth: 1
     medianStart: 27.861706
     medianEnd: 130.73943
@@ -992,10 +992,10 @@ MonoBehaviour:
     nodeB: 15
     type: 1
     speedLimitKmh: 70
-    lanesPerDirection: 2
-    halfWidth: 8.000007
-    laneDividerOffset: 4.2500033
-    edgeLineOffset: 7.5000067
+    lanesPerDirection: 3
+    halfWidth: 11.000007
+    laneDividerOffset: 7.333338
+    edgeLineOffset: 10.500007
     medianHalfWidth: 1
     medianStart: 28.350632
     medianEnd: 131.22835
@@ -1089,10 +1089,10 @@ MonoBehaviour:
     nodeB: 3
     type: 3
     speedLimitKmh: 60
-    lanesPerDirection: 2
-    halfWidth: 8
-    laneDividerOffset: 4.25
-    edgeLineOffset: 7.5
+    lanesPerDirection: 3
+    halfWidth: 11
+    laneDividerOffset: 7.3333335
+    edgeLineOffset: 10.5
     medianHalfWidth: 1
     medianStart: 27.642227
     medianEnd: 150.0578
@@ -1192,16 +1192,16 @@ MonoBehaviour:
     - 173.75113
     - 177.70001
     solidZoneFromA: 33.5
-    solidZoneFromB: 33.500015
+    solidZoneFromB: 33.5
   - name: Road 15 to 16
     nodeA: 15
     nodeB: 16
     type: 1
     speedLimitKmh: 70
-    lanesPerDirection: 2
-    halfWidth: 8.000007
-    laneDividerOffset: 4.2500033
-    edgeLineOffset: 7.5000067
+    lanesPerDirection: 3
+    halfWidth: 11.000007
+    laneDividerOffset: 7.333338
+    edgeLineOffset: 10.500007
     medianHalfWidth: 1
     medianStart: 28.50652
     medianEnd: 119.06094
@@ -1289,10 +1289,10 @@ MonoBehaviour:
     nodeB: 4
     type: 3
     speedLimitKmh: 60
-    lanesPerDirection: 2
-    halfWidth: 8.000008
-    laneDividerOffset: 4.250004
-    edgeLineOffset: 7.5000076
+    lanesPerDirection: 3
+    halfWidth: 11.000008
+    laneDividerOffset: 7.3333383
+    edgeLineOffset: 10.500008
     medianHalfWidth: 1
     medianStart: 27.805002
     medianEnd: 190.66284
@@ -1411,17 +1411,17 @@ MonoBehaviour:
     - 210.52356
     - 214.49573
     - 218.46786
-    solidZoneFromA: 36
+    solidZoneFromA: 37.642498
     solidZoneFromB: 35
   - name: Road 16 to 17
     nodeA: 16
     nodeB: 17
     type: 1
     speedLimitKmh: 70
-    lanesPerDirection: 2
-    halfWidth: 8.000008
-    laneDividerOffset: 4.250004
-    edgeLineOffset: 7.5000076
+    lanesPerDirection: 3
+    halfWidth: 11.000008
+    laneDividerOffset: 7.3333383
+    edgeLineOffset: 10.500008
     medianHalfWidth: 1
     medianStart: 28.031168
     medianEnd: 118.58558
@@ -1509,10 +1509,10 @@ MonoBehaviour:
     nodeB: 6
     type: 3
     speedLimitKmh: 60
-    lanesPerDirection: 2
-    halfWidth: 8
-    laneDividerOffset: 4.25
-    edgeLineOffset: 7.5
+    lanesPerDirection: 3
+    halfWidth: 11
+    laneDividerOffset: 7.3333335
+    edgeLineOffset: 10.5
     medianHalfWidth: 1
     medianStart: 27.631577
     medianEnd: 197.36844
@@ -1636,16 +1636,16 @@ MonoBehaviour:
     - 221.05264
     - 225
     solidZoneFromA: 33.5
-    solidZoneFromB: 33.500015
+    solidZoneFromB: 33.5
   - name: Road 17 to 18
     nodeA: 17
     nodeB: 18
     type: 1
     speedLimitKmh: 70
-    lanesPerDirection: 2
-    halfWidth: 8.000007
-    laneDividerOffset: 4.2500033
-    edgeLineOffset: 7.5000067
+    lanesPerDirection: 3
+    halfWidth: 11.000007
+    laneDividerOffset: 7.333338
+    edgeLineOffset: 10.500007
     medianHalfWidth: 1
     medianStart: 27.8617
     medianEnd: 130.73941
@@ -1739,10 +1739,10 @@ MonoBehaviour:
     nodeB: 7
     type: 3
     speedLimitKmh: 60
-    lanesPerDirection: 2
-    halfWidth: 8.000008
-    laneDividerOffset: 4.250004
-    edgeLineOffset: 7.5000076
+    lanesPerDirection: 3
+    halfWidth: 11.000008
+    laneDividerOffset: 7.3333383
+    edgeLineOffset: 10.500008
     medianHalfWidth: 1
     medianStart: 27.947628
     medianEnd: 179.66344
@@ -1855,17 +1855,17 @@ MonoBehaviour:
     - 199.62608
     - 203.61858
     - 207.6111
-    solidZoneFromA: 36
+    solidZoneFromA: 37.62423
     solidZoneFromB: 35.5
   - name: Road 18 to 19
     nodeA: 18
     nodeB: 19
     type: 1
     speedLimitKmh: 70
-    lanesPerDirection: 2
-    halfWidth: 8.000008
-    laneDividerOffset: 4.250004
-    edgeLineOffset: 7.5000076
+    lanesPerDirection: 3
+    halfWidth: 11.000008
+    laneDividerOffset: 7.3333383
+    edgeLineOffset: 10.500008
     medianHalfWidth: 1
     medianStart: 28.350647
     medianEnd: 131.2284
@@ -1959,10 +1959,10 @@ MonoBehaviour:
     nodeB: 9
     type: 3
     speedLimitKmh: 60
-    lanesPerDirection: 2
-    halfWidth: 8
-    laneDividerOffset: 4.25
-    edgeLineOffset: 7.5
+    lanesPerDirection: 3
+    halfWidth: 11
+    laneDividerOffset: 7.3333335
+    edgeLineOffset: 10.5
     medianHalfWidth: 1
     medianStart: 27.56102
     medianEnd: 204.73901
@@ -2090,16 +2090,16 @@ MonoBehaviour:
     - 228.3627
     - 232.30002
     solidZoneFromA: 33.5
-    solidZoneFromB: 33.500015
+    solidZoneFromB: 33.50003
   - name: Road 19 to 10
     nodeA: 19
     nodeB: 10
     type: 3
     speedLimitKmh: 60
-    lanesPerDirection: 2
-    halfWidth: 8.000008
-    laneDividerOffset: 4.250004
-    edgeLineOffset: 7.5000076
+    lanesPerDirection: 3
+    halfWidth: 11.000008
+    laneDividerOffset: 7.3333383
+    edgeLineOffset: 10.500008
     medianHalfWidth: 1
     medianStart: 27.804996
     medianEnd: 190.6629
@@ -2218,17 +2218,17 @@ MonoBehaviour:
     - 210.52362
     - 214.49579
     - 218.46793
-    solidZoneFromA: 36
-    solidZoneFromB: 36
+    solidZoneFromA: 37.642494
+    solidZoneFromB: 35.999985
   - name: Road 19 to 12
     nodeA: 19
     nodeB: 12
     type: 1
     speedLimitKmh: 70
-    lanesPerDirection: 2
-    halfWidth: 8.000007
-    laneDividerOffset: 4.2500033
-    edgeLineOffset: 7.5000067
+    lanesPerDirection: 3
+    halfWidth: 11.000007
+    laneDividerOffset: 7.333338
+    edgeLineOffset: 10.500007
     medianHalfWidth: 1
     medianStart: 28.506514
     medianEnd: 119.06087
@@ -2562,7 +2562,7 @@ MonoBehaviour:
     - 201.05768
     - 205
     solidZoneFromA: 33.5
-    solidZoneFromB: 30.500008
+    solidZoneFromB: 31
   - name: Road 20 to 14
     nodeA: 20
     nodeB: 14
@@ -2675,7 +2675,7 @@ MonoBehaviour:
     - 181.06383
     - 185
     solidZoneFromA: 33.5
-    solidZoneFromB: 30.500008
+    solidZoneFromB: 30.5
   - name: Road 20 to 16
     nodeA: 20
     nodeB: 16
@@ -2798,7 +2798,7 @@ MonoBehaviour:
     - 201.05768
     - 205
     solidZoneFromA: 33.5
-    solidZoneFromB: 30.500008
+    solidZoneFromB: 31
   - name: Road 20 to 18
     nodeA: 20
     nodeB: 18
@@ -2911,7 +2911,7 @@ MonoBehaviour:
     - 181.06383
     - 185
     solidZoneFromA: 33.5
-    solidZoneFromB: 30.500008
+    solidZoneFromB: 30.5
   - name: Road 3 to 4
     nodeA: 3
     nodeB: 4
@@ -3815,12 +3815,12 @@ MonoBehaviour:
   - position: {x: 430, y: 0, z: 0}
     segments: 000000000300000004000000
     control: 2
-    junctionRadius: 20.500015
+    junctionRadius: 23.500015
     signalCoordinator: -1
   - position: {x: 398.4583, y: 0, z: 208.65001}
     segments: 000000000100000006000000
     control: 2
-    junctionRadius: 22.5
+    junctionRadius: 25.5
     signalCoordinator: -1
   - position: {x: 214.99998, y: 0, z: 337.74994}
     segments: 0100000014000000
@@ -3830,12 +3830,12 @@ MonoBehaviour:
   - position: {x: -0.000017479062, y: 0, z: 362.7}
     segments: 090000001400000019000000
     control: 2
-    junctionRadius: 20.500015
+    junctionRadius: 23.500015
     signalCoordinator: -1
   - position: {x: -215.00003, y: 0, z: 337.7499}
     segments: 0b000000190000001a000000
     control: 2
-    junctionRadius: 22
+    junctionRadius: 25
     signalCoordinator: -1
   - position: {x: -398.4583, y: 0, z: 208.65004}
     segments: 1a0000001b000000
@@ -3845,12 +3845,12 @@ MonoBehaviour:
   - position: {x: -430, y: 0, z: -0.000034093857}
     segments: 0d0000001b0000001c000000
     control: 2
-    junctionRadius: 20.500015
+    junctionRadius: 23.500015
     signalCoordinator: -1
   - position: {x: -346.32352, y: 0, z: -181.35007}
     segments: 0f0000001c0000001d000000
     control: 2
-    junctionRadius: 22.5
+    junctionRadius: 25.5
     signalCoordinator: -1
   - position: {x: -214.99995, y: 0, z: -337.74994}
     segments: 1d0000001e000000
@@ -3860,12 +3860,12 @@ MonoBehaviour:
   - position: {x: 0.0000054836273, y: 0, z: -417.30002}
     segments: 110000001e0000001f000000
     control: 2
-    junctionRadius: 20.500015
+    junctionRadius: 23.500015
     signalCoordinator: -1
   - position: {x: 214.99995, y: 0, z: -337.74994}
     segments: 02000000120000001f000000
     control: 2
-    junctionRadius: 23
+    junctionRadius: 26
     signalCoordinator: -1
   - position: {x: 346.32364, y: 0, z: -181.34991}
     segments: 0200000003000000
@@ -3875,42 +3875,42 @@ MonoBehaviour:
   - position: {x: 205, y: 0, z: 0}
     segments: 04000000050000001300000015000000
     control: 1
-    junctionRadius: 20.5
+    junctionRadius: 23.5
     signalCoordinator: 12
   - position: {x: 144.9569, y: 0, z: 130.81476}
     segments: 050000000600000007000000
     control: 2
-    junctionRadius: 22
+    junctionRadius: 25
     signalCoordinator: -1
   - position: {x: -0.000008583069, y: 0, z: 185}
     segments: 07000000080000000900000016000000
     control: 1
-    junctionRadius: 20.5
+    junctionRadius: 23.5
     signalCoordinator: 14
   - position: {x: -144.9569, y: 0, z: 130.81476}
     segments: 080000000a0000000b000000
     control: 2
-    junctionRadius: 23
+    junctionRadius: 26
     signalCoordinator: -1
   - position: {x: -205, y: 0, z: -0.000016212463}
     segments: 0a0000000c0000000d00000017000000
     control: 1
-    junctionRadius: 20.5
+    junctionRadius: 23.5
     signalCoordinator: 16
   - position: {x: -144.95686, y: 0, z: -130.81477}
     segments: 0c0000000e0000000f000000
     control: 2
-    junctionRadius: 23
+    junctionRadius: 26
     signalCoordinator: -1
   - position: {x: 0.000002861023, y: 0, z: -185}
     segments: 0e000000100000001100000018000000
     control: 1
-    junctionRadius: 20.5
+    junctionRadius: 23.5
     signalCoordinator: 18
   - position: {x: 144.95694, y: 0, z: -130.81471}
     segments: 100000001200000013000000
     control: 2
-    junctionRadius: 23
+    junctionRadius: 26
     signalCoordinator: -1
   - position: {x: 0, y: 0, z: 0}
     segments: 15000000160000001700000018000000
@@ -3926,8 +3926,8 @@ MonoBehaviour:
     stopPoint: {x: 411.5, y: 0, z: -0.15}
     travelDir: {x: 1, y: 0, z: 0}
     rightDir: {x: -0, y: -0, z: -1}
-    carriageWidth: 7.55
-    stopAlong: 206.49998
+    carriageWidth: 10.55
+    stopAlong: 206.5
     speedLimitKmh: 60
     movements: L,R
   - node: 1
@@ -3938,8 +3938,8 @@ MonoBehaviour:
     stopPoint: {x: 378.9053, y: 0, z: 202.48952}
     travelDir: {x: 0.9559544, y: 0, z: 0.29351526}
     rightDir: {x: 0.29351526, y: -0, z: -0.9559544}
-    carriageWidth: 7.550006
-    stopAlong: 244.68164
+    carriageWidth: 10.550006
+    stopAlong: 244.68166
     speedLimitKmh: 60
     movements: L,R
   - node: 3
@@ -3950,8 +3950,8 @@ MonoBehaviour:
     stopPoint: {x: 0.1499834, y: 0, z: 344.2}
     travelDir: {x: -0.00000012075242, y: 0, z: 1}
     rightDir: {x: 1, y: -0, z: 0.00000012075242}
-    carriageWidth: 7.55
-    stopAlong: 159.2
+    carriageWidth: 10.55
+    stopAlong: 159.20001
     speedLimitKmh: 60
     movements: L,R
   - node: 4
@@ -3962,7 +3962,7 @@ MonoBehaviour:
     stopPoint: {x: -208.44572, y: 0, z: 318.8538}
     travelDir: {x: -0.32060826, y: 0, z: 0.94721186}
     rightDir: {x: 0.94721186, y: -0, z: 0.32060826}
-    carriageWidth: 7.550008
+    carriageWidth: 10.550008
     stopAlong: 198.46786
     speedLimitKmh: 60
     movements: L,R
@@ -3974,8 +3974,8 @@ MonoBehaviour:
     stopPoint: {x: -411.5, y: 0, z: 0.1499675}
     travelDir: {x: -1, y: 0, z: -0.00000006039908}
     rightDir: {x: -0.00000006039908, y: -0, z: 1}
-    carriageWidth: 7.55
-    stopAlong: 206.49998
+    carriageWidth: 10.55
+    stopAlong: 206.5
     speedLimitKmh: 60
     movements: L,R
   - node: 7
@@ -3986,7 +3986,7 @@ MonoBehaviour:
     stopPoint: {x: -326.47662, y: 0, z: -176.2146}
     travelDir: {x: -0.96992266, y: 0, z: -0.2434132}
     rightDir: {x: -0.2434132, y: -0, z: 0.96992266}
-    carriageWidth: 7.550008
+    carriageWidth: 10.550008
     stopAlong: 187.1111
     speedLimitKmh: 60
     movements: L,R
@@ -3998,8 +3998,8 @@ MonoBehaviour:
     stopPoint: {x: -0.14999485, y: 0, z: -398.8}
     travelDir: {x: 0.00000012110901, y: 0, z: -1}
     rightDir: {x: -1, y: 0, z: -0.00000012110901}
-    carriageWidth: 7.55
-    stopAlong: 213.8
+    carriageWidth: 10.55
+    stopAlong: 213.79999
     speedLimitKmh: 60
     movements: L,R
   - node: 10
@@ -4010,8 +4010,8 @@ MonoBehaviour:
     stopPoint: {x: 208.12506, y: 0, z: -317.90662}
     travelDir: {x: 0.3206094, y: 0, z: -0.9472115}
     rightDir: {x: -0.9472115, y: 0, z: -0.3206094}
-    carriageWidth: 7.550008
-    stopAlong: 197.46793
+    carriageWidth: 10.550008
+    stopAlong: 197.46794
     speedLimitKmh: 60
     movements: L,R
   - node: 12
@@ -4022,7 +4022,7 @@ MonoBehaviour:
     stopPoint: {x: 223.5, y: 0, z: 0.15}
     travelDir: {x: -1, y: -0, z: -0}
     rightDir: {x: -0, y: -0, z: 1}
-    carriageWidth: 7.55
+    carriageWidth: 10.55
     stopAlong: 18.5
     speedLimitKmh: 60
     movements: L,R,S
@@ -4034,8 +4034,8 @@ MonoBehaviour:
     stopPoint: {x: 203.50589, y: 0, z: 18.414736}
     travelDir: {x: 0.13736518, y: -0, z: -0.9905204}
     rightDir: {x: -0.9905204, y: 0, z: -0.13736518}
-    carriageWidth: 7.550008
-    stopAlong: 18.5
+    carriageWidth: 10.550008
+    stopAlong: 18.499998
     speedLimitKmh: 70
     movements: L,R,S
   - node: 12
@@ -4046,7 +4046,7 @@ MonoBehaviour:
     stopPoint: {x: 203.80304, y: 0, z: -18.45595}
     travelDir: {x: 0.13736151, y: 0, z: 0.990521}
     rightDir: {x: 0.990521, y: -0, z: -0.13736151}
-    carriageWidth: 7.550007
+    carriageWidth: 10.550007
     stopAlong: 128.59201
     speedLimitKmh: 70
     movements: L,R,S
@@ -4055,11 +4055,11 @@ MonoBehaviour:
     segment: 21
     travelAToB: 1
     control: 1
-    stopPoint: {x: 189.5, y: 0, z: -0.15}
+    stopPoint: {x: 189, y: 0, z: -0.15}
     travelDir: {x: 1, y: 0, z: 0}
     rightDir: {x: -0, y: -0, z: -1}
     carriageWidth: 10.55
-    stopAlong: 189.5
+    stopAlong: 189
     speedLimitKmh: 60
     movements: L,R,S
   - node: 13
@@ -4067,11 +4067,11 @@ MonoBehaviour:
     segment: 6
     travelAToB: 0
     control: 2
-    stopPoint: {x: 164.03195, y: 0, z: 136.82848}
+    stopPoint: {x: 165.48651, y: 0, z: 138.09135}
     travelDir: {x: -0.9559544, y: -0, z: -0.29351526}
     rightDir: {x: -0.29351526, y: -0, z: 0.9559544}
-    carriageWidth: 7.550006
-    stopAlong: 20
+    carriageWidth: 10.550006
+    stopAlong: 21.76117
     speedLimitKmh: 60
     movements: L,R
   - node: 14
@@ -4082,7 +4082,7 @@ MonoBehaviour:
     stopPoint: {x: 18.493984, y: 0, z: 184.46942}
     travelDir: {x: -0.9974852, y: 0, z: 0.070874326}
     rightDir: {x: 0.070874326, y: -0, z: 0.9974852}
-    carriageWidth: 7.550007
+    carriageWidth: 10.550007
     stopAlong: 140.59006
     speedLimitKmh: 70
     movements: L,R,S
@@ -4094,7 +4094,7 @@ MonoBehaviour:
     stopPoint: {x: -18.47275, y: 0, z: 184.17018}
     travelDir: {x: 0.9974852, y: -0, z: 0.07087429}
     rightDir: {x: 0.07087429, y: -0, z: -0.9974852}
-    carriageWidth: 7.550007
+    carriageWidth: 10.550007
     stopAlong: 18.5
     speedLimitKmh: 70
     movements: L,R,S
@@ -4106,7 +4106,7 @@ MonoBehaviour:
     stopPoint: {x: -0.1500097, y: 0, z: 203.5}
     travelDir: {x: 0.000000060375974, y: -0, z: -1}
     rightDir: {x: -1, y: 0, z: -0.000000060375974}
-    carriageWidth: 7.55
+    carriageWidth: 10.55
     stopAlong: 18.5
     speedLimitKmh: 60
     movements: L,R,S
@@ -4127,11 +4127,11 @@ MonoBehaviour:
     segment: 11
     travelAToB: 0
     control: 2
-    stopPoint: {x: -151.83179, y: 0, z: 150.6581}
+    stopPoint: {x: -153.07272, y: 0, z: 151.9721}
     travelDir: {x: 0.32061282, y: -0, z: -0.9472103}
     rightDir: {x: -0.9472103, y: 0, z: -0.32061282}
-    carriageWidth: 7.550008
-    stopAlong: 21
+    carriageWidth: 10.550008
+    stopAlong: 22.642498
     speedLimitKmh: 60
     movements: L,R
   - node: 16
@@ -4142,7 +4142,7 @@ MonoBehaviour:
     stopPoint: {x: -203.80304, y: 0, z: 18.45594}
     travelDir: {x: -0.13736142, y: 0, z: -0.990521}
     rightDir: {x: -0.990521, y: -0, z: 0.13736142}
-    carriageWidth: 7.550007
+    carriageWidth: 10.550007
     stopAlong: 128.5921
     speedLimitKmh: 70
     movements: L,R,S
@@ -4154,8 +4154,8 @@ MonoBehaviour:
     stopPoint: {x: -203.50589, y: 0, z: -18.414753}
     travelDir: {x: -0.13736518, y: -0, z: 0.9905204}
     rightDir: {x: 0.9905204, y: -0, z: 0.13736518}
-    carriageWidth: 7.550008
-    stopAlong: 18.5
+    carriageWidth: 10.550008
+    stopAlong: 18.499998
     speedLimitKmh: 70
     movements: L,R,S
   - node: 16
@@ -4166,7 +4166,7 @@ MonoBehaviour:
     stopPoint: {x: -223.5, y: 0, z: -0.15001774}
     travelDir: {x: 1, y: -0, z: 0.0000001208005}
     rightDir: {x: 0.0000001208005, y: -0, z: -1}
-    carriageWidth: 7.55
+    carriageWidth: 10.55
     stopAlong: 18.5
     speedLimitKmh: 60
     movements: L,R,S
@@ -4175,11 +4175,11 @@ MonoBehaviour:
     segment: 23
     travelAToB: 1
     control: 1
-    stopPoint: {x: -189.5, y: 0, z: 0.14998475}
+    stopPoint: {x: -189, y: 0, z: 0.14998475}
     travelDir: {x: -1, y: 0, z: 0}
     rightDir: {x: -0, y: -0, z: 1}
     carriageWidth: 10.55
-    stopAlong: 189.5
+    stopAlong: 189
     speedLimitKmh: 60
     movements: L,R,S
   - node: 17
@@ -4187,11 +4187,11 @@ MonoBehaviour:
     segment: 15
     travelAToB: 0
     control: 2
-    stopPoint: {x: -165.28873, y: 0, z: -136.07195}
+    stopPoint: {x: -166.67015, y: 0, z: -137.24014}
     travelDir: {x: 0.9699225, y: -0, z: 0.2434141}
     rightDir: {x: 0.2434141, y: -0, z: -0.9699225}
-    carriageWidth: 7.550008
-    stopAlong: 21
+    carriageWidth: 10.550008
+    stopAlong: 22.624231
     speedLimitKmh: 60
     movements: L,R
   - node: 18
@@ -4202,7 +4202,7 @@ MonoBehaviour:
     stopPoint: {x: -18.494, y: 0, z: -184.46942}
     travelDir: {x: 0.9974852, y: 0, z: -0.070874326}
     rightDir: {x: -0.070874326, y: 0, z: -0.9974852}
-    carriageWidth: 7.550007
+    carriageWidth: 10.550007
     stopAlong: 140.59003
     speedLimitKmh: 70
     movements: L,R,S
@@ -4214,7 +4214,7 @@ MonoBehaviour:
     stopPoint: {x: 18.472744, y: 0, z: -184.17018}
     travelDir: {x: -0.9974852, y: -0, z: -0.07087426}
     rightDir: {x: -0.07087426, y: -0, z: 0.9974852}
-    carriageWidth: 7.550008
+    carriageWidth: 10.550008
     stopAlong: 18.5
     speedLimitKmh: 70
     movements: L,R,S
@@ -4226,7 +4226,7 @@ MonoBehaviour:
     stopPoint: {x: 0.15000287, y: 0, z: -203.5}
     travelDir: {x: -0, y: -0, z: 1}
     rightDir: {x: 1, y: -0, z: -0}
-    carriageWidth: 7.55
+    carriageWidth: 10.55
     stopAlong: 18.5
     speedLimitKmh: 60
     movements: L,R,S
@@ -4247,11 +4247,11 @@ MonoBehaviour:
     segment: 18
     travelAToB: 0
     control: 2
-    stopPoint: {x: 151.83182, y: 0, z: -150.65805}
+    stopPoint: {x: 153.07275, y: 0, z: -151.97206}
     travelDir: {x: -0.320614, y: -0, z: 0.94720995}
     rightDir: {x: 0.94720995, y: -0, z: 0.320614}
-    carriageWidth: 7.550008
-    stopAlong: 21
+    carriageWidth: 10.550008
+    stopAlong: 22.642496
     speedLimitKmh: 60
     movements: L,R
   - node: 20
@@ -4310,7 +4310,7 @@ MonoBehaviour:
     stopPoint: {x: 81.850784, y: 0, z: 172.27148}
     travelDir: {x: -0.93891174, y: 0, z: 0.34415817}
     rightDir: {x: 0.34415817, y: -0, z: 0.93891174}
-    carriageWidth: 6.550007
+    carriageWidth: 10.550007
     stopAlong: 76.04503
     speedLimitKmh: 70
     movements: S
@@ -4322,7 +4322,7 @@ MonoBehaviour:
     stopPoint: {x: 74.57234, y: 0, z: 172.63158}
     travelDir: {x: 0.9518465, y: -0, z: -0.306575}
     rightDir: {x: -0.306575, y: 0, z: -0.9518465}
-    carriageWidth: 6.550007
+    carriageWidth: 10.550007
     stopAlong: 83.04503
     speedLimitKmh: 70
     movements: S
@@ -4334,8 +4334,8 @@ MonoBehaviour:
     stopPoint: {x: -75.1855, y: 0, z: 174.53528}
     travelDir: {x: -0.9518427, y: 0, z: -0.3065866}
     rightDir: {x: -0.3065866, y: 0, z: 0.9518427}
-    carriageWidth: 6.550007
-    stopAlong: 76.04502
+    carriageWidth: 10.550007
+    stopAlong: 76.04503
     speedLimitKmh: 70
     movements: S
   - node: -1
@@ -4346,7 +4346,7 @@ MonoBehaviour:
     stopPoint: {x: -81.16245, y: 0, z: 170.39369}
     travelDir: {x: 0.9389075, y: -0, z: 0.34416974}
     rightDir: {x: 0.34416974, y: 0, z: -0.9389075}
-    carriageWidth: 6.550007
+    carriageWidth: 10.550007
     stopAlong: 83.04502
     speedLimitKmh: 70
     movements: S
@@ -4358,7 +4358,7 @@ MonoBehaviour:
     stopPoint: {x: -81.85077, y: 0, z: -172.27148}
     travelDir: {x: 0.93891174, y: 0, z: -0.34415817}
     rightDir: {x: -0.34415817, y: 0, z: -0.93891174}
-    carriageWidth: 6.550007
+    carriageWidth: 10.550007
     stopAlong: 76.04501
     speedLimitKmh: 70
     movements: S
@@ -4370,7 +4370,7 @@ MonoBehaviour:
     stopPoint: {x: -74.57233, y: 0, z: -172.63158}
     travelDir: {x: -0.9518461, y: -0, z: 0.30657607}
     rightDir: {x: 0.30657607, y: -0, z: 0.9518461}
-    carriageWidth: 6.550007
+    carriageWidth: 10.550007
     stopAlong: 83.04501
     speedLimitKmh: 70
     movements: S
@@ -4382,8 +4382,8 @@ MonoBehaviour:
     stopPoint: {x: 75.185524, y: 0, z: -174.53526}
     travelDir: {x: 0.95184296, y: 0, z: 0.3065861}
     rightDir: {x: 0.3065861, y: 0, z: -0.95184296}
-    carriageWidth: 6.550008
-    stopAlong: 76.045044
+    carriageWidth: 10.550008
+    stopAlong: 76.04505
     speedLimitKmh: 70
     movements: S
   - node: -1
@@ -4394,7 +4394,7 @@ MonoBehaviour:
     stopPoint: {x: 81.162476, y: 0, z: -170.39368}
     travelDir: {x: -0.9389063, y: -0, z: -0.34417298}
     rightDir: {x: -0.34417298, y: 0, z: 0.9389063}
-    carriageWidth: 6.550008
+    carriageWidth: 10.550008
     stopAlong: 83.045044
     speedLimitKmh: 70
     movements: S
@@ -4498,11 +4498,11 @@ MonoBehaviour:
   - type: 2
     segment: 4
     node: 0
-    along: 209.99998
+    along: 210
     center: {x: 415, y: 0, z: 0}
     roadDir: {x: 1, y: 0, z: 0}
     acrossDir: {x: 0, y: 0, z: -1}
-    halfLength: 8
+    halfLength: 11
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4516,7 +4516,7 @@ MonoBehaviour:
     center: {x: 382.2071, y: 0, z: 203.66022}
     roadDir: {x: 0.95595264, y: 0, z: 0.29352096}
     acrossDir: {x: 0.29352096, y: 0, z: -0.95595264}
-    halfLength: 8.000006
+    halfLength: 11.000006
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4526,11 +4526,11 @@ MonoBehaviour:
   - type: 2
     segment: 9
     node: 3
-    along: 162.7
+    along: 162.69998
     center: {x: -0.00001692772, y: 0, z: 347.69998}
     roadDir: {x: 0, y: 0, z: 1}
     acrossDir: {x: 1, y: 0, z: 0}
-    halfLength: 8
+    halfLength: 11
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4540,11 +4540,11 @@ MonoBehaviour:
   - type: 2
     segment: 11
     node: 4
-    along: 201.96786
+    along: 201.96788
     center: {x: -209.70995, y: 0, z: 322.12094}
     roadDir: {x: -0.32061172, y: 0, z: 0.9472107}
     acrossDir: {x: 0.9472107, y: -0, z: 0.32061172}
-    halfLength: 8.000008
+    halfLength: 11.000008
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4554,11 +4554,11 @@ MonoBehaviour:
   - type: 2
     segment: 13
     node: 6
-    along: 209.99998
+    along: 210
     center: {x: -415, y: 0, z: -0.00003280639}
     roadDir: {x: -1, y: 0, z: -0.00000018119863}
     acrossDir: {x: -0.00000018119863, y: 0, z: 1}
-    halfLength: 8
+    halfLength: 11
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4572,7 +4572,7 @@ MonoBehaviour:
     center: {x: -329.83484, y: 0, z: -177.21205}
     roadDir: {x: -0.96992266, y: 0, z: -0.2434132}
     acrossDir: {x: -0.2434132, y: 0, z: 0.96992266}
-    halfLength: 8.000008
+    halfLength: 11.000008
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4582,11 +4582,11 @@ MonoBehaviour:
   - type: 2
     segment: 17
     node: 9
-    along: 217.3
+    along: 217.29999
     center: {x: 0.0000054836273, y: 0, z: -402.3}
     roadDir: {x: 0, y: 0, z: -1}
     acrossDir: {x: -1, y: 0, z: 0}
-    halfLength: 8
+    halfLength: 11
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4596,11 +4596,11 @@ MonoBehaviour:
   - type: 2
     segment: 18
     node: 10
-    along: 200.96793
+    along: 200.96791
     center: {x: 209.38928, y: 0, z: -321.17374}
     roadDir: {x: 0.3206106, y: 0, z: -0.9472111}
     acrossDir: {x: -0.9472111, y: 0, z: -0.3206106}
-    halfLength: 8.000008
+    halfLength: 11.000008
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4614,7 +4614,7 @@ MonoBehaviour:
     center: {x: 220, y: 0, z: 0}
     roadDir: {x: 1, y: 0, z: 0}
     acrossDir: {x: 0, y: 0, z: -1}
-    halfLength: 8
+    halfLength: 11
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4624,11 +4624,11 @@ MonoBehaviour:
   - type: 0
     segment: 5
     node: 12
-    along: 15
+    along: 15.000002
     center: {x: 204.10645, y: 0, z: 14.964957}
     roadDir: {x: -0.10831115, y: 0, z: 0.994117}
     acrossDir: {x: 0.994117, y: -0, z: 0.10831115}
-    halfLength: 8.000008
+    halfLength: 11.000008
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4642,7 +4642,7 @@ MonoBehaviour:
     center: {x: 204.10645, y: 0, z: -14.964956}
     roadDir: {x: 0.10830735, y: 0, z: 0.9941174}
     acrossDir: {x: 0.9941174, y: 0, z: -0.10830735}
-    halfLength: 8.000007
+    halfLength: 11.000007
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4652,8 +4652,8 @@ MonoBehaviour:
   - type: 0
     segment: 21
     node: 12
-    along: 193
-    center: {x: 193, y: 0, z: 0}
+    along: 192.5
+    center: {x: 192.5, y: 0, z: 0}
     roadDir: {x: 1, y: 0, z: 0}
     acrossDir: {x: 0, y: 0, z: -1}
     halfLength: 11
@@ -4666,11 +4666,11 @@ MonoBehaviour:
   - type: 2
     segment: 6
     node: 13
-    along: 16.5
-    center: {x: 160.73013, y: 0, z: 135.65778}
-    roadDir: {x: 0.9559536, y: 0, z: 0.2935177}
-    acrossDir: {x: 0.2935177, y: 0, z: -0.9559536}
-    halfLength: 8.000006
+    along: 19.006458
+    center: {x: 163.12619, y: 0, z: 136.39346}
+    roadDir: {x: 0.95595366, y: 0, z: 0.29351774}
+    acrossDir: {x: 0.29351774, y: 0, z: -0.95595366}
+    halfLength: 11.000006
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4684,7 +4684,7 @@ MonoBehaviour:
     center: {x: 14.991084, y: 0, z: 184.55087}
     roadDir: {x: -0.9984803, y: 0, z: 0.05510974}
     acrossDir: {x: 0.05510974, y: -0, z: 0.9984803}
-    halfLength: 8.000007
+    halfLength: 11.000007
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4698,7 +4698,7 @@ MonoBehaviour:
     center: {x: -14.991112, y: 0, z: 184.55089}
     roadDir: {x: -0.99848044, y: 0, z: -0.055106007}
     acrossDir: {x: -0.055106007, y: 0, z: 0.99848044}
-    halfLength: 8.000007
+    halfLength: 11.000007
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4712,7 +4712,7 @@ MonoBehaviour:
     center: {x: -0.000009536743, y: 0, z: 200}
     roadDir: {x: 0, y: 0, z: 1}
     acrossDir: {x: 1, y: 0, z: 0}
-    halfLength: 8
+    halfLength: 11
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4736,11 +4736,11 @@ MonoBehaviour:
   - type: 2
     segment: 11
     node: 15
-    along: 17.5
-    center: {x: -150.56758, y: 0, z: 147.39095}
-    roadDir: {x: -0.32060716, y: 0, z: 0.9472122}
-    acrossDir: {x: 0.9472122, y: -0, z: 0.32060716}
-    halfLength: 8.000008
+    along: 19.84122
+    center: {x: -151.31819, y: 0, z: 149.60858}
+    roadDir: {x: -0.3206072, y: 0, z: 0.9472123}
+    acrossDir: {x: 0.9472123, y: -0, z: 0.3206072}
+    halfLength: 11.000008
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4754,7 +4754,7 @@ MonoBehaviour:
     center: {x: -204.10645, y: 0, z: 14.964949}
     roadDir: {x: -0.10830727, y: 0, z: -0.99411744}
     acrossDir: {x: -0.99411744, y: 0, z: 0.10830727}
-    halfLength: 8.000007
+    halfLength: 11.000007
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4764,11 +4764,11 @@ MonoBehaviour:
   - type: 0
     segment: 12
     node: 16
-    along: 15
+    along: 15.000002
     center: {x: -204.10645, y: 0, z: -14.964973}
     roadDir: {x: 0.10831118, y: 0, z: -0.994117}
     acrossDir: {x: -0.994117, y: 0, z: -0.10831118}
-    halfLength: 8.000008
+    halfLength: 11.000008
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4782,7 +4782,7 @@ MonoBehaviour:
     center: {x: -220, y: 0, z: -0.00001735687}
     roadDir: {x: -1, y: 0, z: -0.00000006039885}
     acrossDir: {x: -0.00000006039885, y: 0, z: 1}
-    halfLength: 8
+    halfLength: 11
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4792,8 +4792,8 @@ MonoBehaviour:
   - type: 0
     segment: 23
     node: 16
-    along: 193
-    center: {x: -193, y: 0, z: -0.000015258789}
+    along: 192.5
+    center: {x: -192.5, y: 0, z: -0.000015258789}
     roadDir: {x: -1, y: 0, z: 0}
     acrossDir: {x: 0, y: -0, z: 1}
     halfLength: 11
@@ -4806,11 +4806,11 @@ MonoBehaviour:
   - type: 2
     segment: 15
     node: 17
-    along: 17.5
-    center: {x: -161.93051, y: 0, z: -135.07451}
+    along: 19.828474
+    center: {x: -164.18895, y: 0, z: -135.64128}
     roadDir: {x: -0.96992266, y: 0, z: -0.2434132}
     acrossDir: {x: -0.2434132, y: 0, z: 0.96992266}
-    halfLength: 8.000008
+    halfLength: 11.000008
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4824,7 +4824,7 @@ MonoBehaviour:
     center: {x: -14.991099, y: 0, z: -184.55087}
     roadDir: {x: 0.9984803, y: 0, z: -0.055109765}
     acrossDir: {x: -0.055109765, y: 0, z: -0.9984803}
-    halfLength: 8.000007
+    halfLength: 11.000007
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4838,7 +4838,7 @@ MonoBehaviour:
     center: {x: 14.991105, y: 0, z: -184.55089}
     roadDir: {x: 0.99848044, y: 0, z: 0.055105954}
     acrossDir: {x: 0.055105954, y: 0, z: -0.99848044}
-    halfLength: 8.000008
+    halfLength: 11.000008
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4852,7 +4852,7 @@ MonoBehaviour:
     center: {x: 0.0000028156585, y: 0, z: -200}
     roadDir: {x: 0.00000006055357, y: 0, z: -1}
     acrossDir: {x: -1, y: 0, z: -0.00000006055357}
-    halfLength: 8
+    halfLength: 11
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4876,11 +4876,11 @@ MonoBehaviour:
   - type: 2
     segment: 18
     node: 19
-    along: 17.5
-    center: {x: 150.5676, y: 0, z: -147.39091}
+    along: 19.841227
+    center: {x: 151.31822, y: 0, z: -149.60855}
     roadDir: {x: 0.32060826, y: 0, z: -0.94721186}
     acrossDir: {x: -0.94721186, y: 0, z: -0.32060826}
-    halfLength: 8.000008
+    halfLength: 11.000008
     width: 4
     hasMedianRefuge: 0
     medianHalfWidth: 0
@@ -4950,7 +4950,7 @@ MonoBehaviour:
     center: {x: 317.5, y: 0, z: 0}
     roadDir: {x: 1, y: 0, z: 0}
     acrossDir: {x: 0, y: 0, z: -1}
-    halfLength: 8
+    halfLength: 11
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1
@@ -4964,7 +4964,7 @@ MonoBehaviour:
     center: {x: 267.40582, y: 0, z: 168.41156}
     roadDir: {x: 0.95595485, y: 0, z: 0.29351392}
     acrossDir: {x: 0.29351392, y: 0, z: -0.95595485}
-    halfLength: 8.000006
+    halfLength: 11.000006
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1
@@ -4978,7 +4978,7 @@ MonoBehaviour:
     center: {x: 78.20183, y: 0, z: 172.48473}
     roadDir: {x: -0.94563794, y: 0, z: 0.32522127}
     acrossDir: {x: 0.32522127, y: -0, z: 0.94563794}
-    halfLength: 8.000007
+    halfLength: 11.000007
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1
@@ -4992,7 +4992,7 @@ MonoBehaviour:
     center: {x: -78.20182, y: 0, z: 172.48474}
     roadDir: {x: -0.94564193, y: 0, z: -0.3252097}
     acrossDir: {x: -0.3252097, y: 0, z: 0.94564193}
-    halfLength: 8.000007
+    halfLength: 11.000007
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1
@@ -5006,7 +5006,7 @@ MonoBehaviour:
     center: {x: -0.00001335144, y: 0, z: 273.85}
     roadDir: {x: 0, y: 0, z: 1}
     acrossDir: {x: 1, y: 0, z: 0}
-    halfLength: 8
+    halfLength: 11
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1
@@ -5020,7 +5020,7 @@ MonoBehaviour:
     center: {x: -179.97847, y: 0, z: 234.28233}
     roadDir: {x: -0.32060826, y: 0, z: 0.94721186}
     acrossDir: {x: 0.94721186, y: -0, z: 0.32060826}
-    halfLength: 8.000008
+    halfLength: 11.000008
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1
@@ -5034,7 +5034,7 @@ MonoBehaviour:
     center: {x: -317.5, y: 0, z: -0.00002515316}
     roadDir: {x: -1, y: 0, z: -0.00000018119724}
     acrossDir: {x: -0.00000018119724, y: 0, z: 1}
-    halfLength: 8
+    halfLength: 11
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1
@@ -5048,7 +5048,7 @@ MonoBehaviour:
     center: {x: -78.20181, y: 0, z: -172.48473}
     roadDir: {x: 0.9456382, y: 0, z: -0.3252207}
     acrossDir: {x: -0.3252207, y: 0, z: -0.9456382}
-    halfLength: 8.000007
+    halfLength: 11.000007
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1
@@ -5058,11 +5058,11 @@ MonoBehaviour:
   - type: 2
     segment: 15
     node: -1
-    along: 106.80555
+    along: 106.80554
     center: {x: -248.54997, y: 0, z: -156.81268}
     roadDir: {x: -0.9699229, y: 0, z: -0.2434123}
     acrossDir: {x: -0.2434123, y: 0, z: 0.9699229}
-    halfLength: 8.000008
+    halfLength: 11.000008
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1
@@ -5076,7 +5076,7 @@ MonoBehaviour:
     center: {x: 78.20184, y: 0, z: -172.48473}
     roadDir: {x: 0.94564193, y: 0, z: 0.3252097}
     acrossDir: {x: 0.3252097, y: 0, z: -0.94564193}
-    halfLength: 8.000008
+    halfLength: 11.000008
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1
@@ -5086,11 +5086,11 @@ MonoBehaviour:
   - type: 2
     segment: 17
     node: -1
-    along: 116.15001
+    along: 116.150024
     center: {x: 0.0000038146973, y: 0, z: -301.15002}
     roadDir: {x: 0, y: 0, z: -1}
     acrossDir: {x: -1, y: 0, z: 0}
-    halfLength: 8
+    halfLength: 11
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1
@@ -5104,7 +5104,7 @@ MonoBehaviour:
     center: {x: 179.97845, y: 0, z: -234.28235}
     roadDir: {x: 0.32061514, y: 0, z: -0.94720954}
     acrossDir: {x: -0.94720954, y: 0, z: -0.32061514}
-    halfLength: 8.000008
+    halfLength: 11.000008
     width: 4
     hasMedianRefuge: 1
     medianHalfWidth: 1

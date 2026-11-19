@@ -60,7 +60,7 @@ MonoBehaviour:
     routeSegments: 04000000
     destination: {x: 0, y: 0, z: 0}
     destinationRadius: 7
-    resumePosition: {x: 239, y: 0, z: -5.875}
+    resumePosition: {x: 239, y: 0, z: -5.75}
     resumeForward: {x: 1, y: 0, z: 0}
     successText: you gave way to the pedestrian.
     failText: you did not give way to the pedestrian.
@@ -77,7 +77,7 @@ MonoBehaviour:
     routeSegments: 0400000000000000
     destination: {x: 0, y: 0, z: 0}
     destinationRadius: 7
-    resumePosition: {x: 339.5, y: 0, z: -5.875}
+    resumePosition: {x: 339.5, y: 0, z: -5.75}
     resumeForward: {x: 1, y: 0, z: 0}
     successText: you stopped at the stop sign and turned left.
     failText: you did not turn left onto the perimeter road.

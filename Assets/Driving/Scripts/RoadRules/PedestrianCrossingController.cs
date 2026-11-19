@@ -116,7 +116,8 @@ namespace Tatweer.RoadRules
         {
             bool anyCrossing = false;
             foreach (var p in peds) if (p.mode == PedMode.Crossing || p.mode == PedMode.Retreat) anyCrossing = true;
-            bool want = d < cfg.pedestrianActivationRange || (active && anyCrossing) || (active && d < cfg.pedestrianActivationRange + 25);
+            bool want = d < cfg.pedestrianActivationRange || (active && anyCrossing) || (active && d < cfg.pedestrianActivationRange + 40);
+            activeCount = 0; foreach (var o in All) if (o && o.active) activeCount++;      // derived each time: never drifts
             if (want && !active && activeCount < cfg.maxActivePedestrians)
             {
                 active = true; activeCount++;
@@ -278,8 +279,8 @@ namespace Tatweer.RoadRules
                     {
                         lastContact = Time.time;
                         vm?.Record(ViolationCategory.PedestrianContact, Severity.Serious, cfg.pedestrianContact, "Vehicle made contact with a pedestrian on the crossing");
-                        ins?.Warn("ped_contact", "Pedestrian hit. Drive paused", WarningPriority.High, 2);
-                        net.simulator.SafetyStop("SAFETY STOP\nContact with a pedestrian.\nB / P: continue when ready");
+                        // The drive continues: the contact is a serious violation and fails the current instruction.
+                        ins?.Warn("ped_contact", "Pedestrian hit", WarningPriority.High, 2);
                         foreach (var q in peds) if (q.mode == PedMode.Crossing) q.mode = PedMode.Retreat;
                         break;
                     }

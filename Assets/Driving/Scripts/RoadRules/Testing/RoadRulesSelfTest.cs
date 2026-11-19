@@ -145,14 +145,14 @@ namespace Tatweer.RoadRules
             yield return PlaceAt(zc.center - zc.roadDir * 30 + zc.acrossDir * outer, zc.roadDir);
             zctl.TestPlaceOnCrossing(0, outer, 0f);
             int contactBefore = vm.Count(ViolationCategory.PedestrianContact);
-            // Contact triggers a safety stop that pauses the session (time scale 0), so wait in real time.
+            // Contact is recorded once (failing the current instruction) and the drive carries on - no pause.
             heading = zc.roadDir; driveVel = zc.roadDir * 6f; driving = true;
             float tr = Time.realtimeSinceStartup;
-            while (sim.State != SessionState.Paused && Time.realtimeSinceStartup - tr < 10) yield return null;
+            while (vm.Count(ViolationCategory.PedestrianContact) == contactBefore && Time.realtimeSinceStartup - tr < 10) yield return null;
+            yield return new WaitForSeconds(1f);
             driving = false; rb.linearVelocity = Vector3.zero;
-            bool paused = sim.Paused && sim.State == SessionState.Paused && Time.timeScale == 0;
-            Report("Contact with a pedestrian: recorded once and the drive is safely paused", vm.Count(ViolationCategory.PedestrianContact) == contactBefore + 1 && paused, $"paused={paused}");
-            sim.ResumeSession();
+            bool running = !sim.Paused && sim.State == SessionState.Driving && Time.timeScale > 0;
+            Report("Contact with a pedestrian: recorded once, the drive continues (no pause)", vm.Count(ViolationCategory.PedestrianContact) == contactBefore + 1 && running, $"running={running}, state {sim.State}");
             zctl.TestHoldAll(9999); zctl.testSpeedScale = 1;
 
             // ---------------- signal soak: phase safety and pedestrians under accelerated time
