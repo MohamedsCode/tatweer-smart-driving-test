@@ -1,8 +1,8 @@
 Road-rules self-test: 28 passed, 0 failed
 
 [PASS] Welcome screen: the car does not drive before Start Driving  (state Welcome, 0.0 km/h with W held)
-[PASS] Start Driving begins the session; W accelerates  (state Driving, 38 km/h after 2.5 s)
-[PASS] D steers right (wheel and vehicle)  (yaw change 43.0 deg, steer 1.00, wheel 177 deg)
+[PASS] Start Driving begins the session; W accelerates  (state Driving, 39 km/h after 2.5 s)
+[PASS] D steers right (wheel and vehicle)  (yaw change 41.1 deg, steer 1.00, wheel 179 deg)
 [PASS] S brakes to a stop  (0.0 km/h minimum)
 [PASS] Holding the brake at a standstill keeps the car stopped (no automatic reverse)  (gear Drive, 0.0 km/h)
 [PASS] Holding W never exceeds 120 km/h  (max 120.0 km/h (limiter 120))

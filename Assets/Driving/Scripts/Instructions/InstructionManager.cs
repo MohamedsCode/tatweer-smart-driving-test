@@ -127,7 +127,7 @@ namespace Tatweer
             Results[Current] = success ? InstructionResult.Successful : InstructionResult.Failed;
             Reasons[Current] = reason;
             CleanupStep();
-            Play(success ? "instr_success" : "instr_fail");
+            // Outcome is shown as a popup only: the voice is reserved for the instructions themselves.
             if (success && HapticsManager.Instance) HapticsManager.Instance.PulseBoth(HapticsManager.Kind.Success);
             if (VRHud.Instance) VRHud.Instance.ShowWarning((success ? "Instruction complete: " : "Instruction failed: ") + reason, success ? HudTone.Success : HudTone.Medium, 3.5f);
             PushProgress();
@@ -294,7 +294,6 @@ namespace Tatweer
             Repositions++;
             if (simulator && simulator.Car) simulator.Car.ResetTo(s.resumePosition, Quaternion.LookRotation(Flat(s.resumeForward).normalized, Vector3.up));
             if (simulator && simulator.Car) simulator.Car.handbrake = false;
-            Play("instr_reroute");
             if (VRHud.Instance) VRHud.Instance.ShowWarning("Back on route", HudTone.Low, 3.5f);
             prevPast = -999; enteredJunction = false;
         }

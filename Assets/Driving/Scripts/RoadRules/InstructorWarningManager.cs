@@ -6,7 +6,7 @@ namespace Tatweer.RoadRules
     public enum WarningPriority { Low = 0, Medium = 1, High = 2 }
 
     // Single owner of rule-related warnings (voice + XR popup). Never overlaps audio:
-    // higher priority interrupts lower, equal/lower priority queues briefly, repeats are rate-limited per id.
+    // Alerts are visual popups only (no voice); repeats are rate-limited per id.
     // Instruction prompts (InstructionManager) keep precedence over Low/Medium warnings and are paused
     // only for High-priority safety warnings. Text is shown in the XR warning popup (VRHud), never on the car.
     [DefaultExecutionOrder(-40)]
@@ -55,50 +55,18 @@ namespace Tatweer.RoadRules
             return c;
         }
 
-        // Returns true if the warning was played or queued.
+        // Rule alerts are visual only (HUD popup, priority-coloured, cooled down per id). The instructor's voice is
+        // reserved for the driving instructions, so she never talks over herself or nags about mistakes.
         public bool Warn(string id, string text, WarningPriority priority, float cooldown = 8f)
         {
             if (simulator && simulator.State != SessionState.Driving) return false;
             if (lastPlayed.TryGetValue(id, out float t) && Time.time - t < cooldown) return false;
-            foreach (var p in queue) if (p.id == id) return false;
-            bool busy = voice.isPlaying || RouteVoice();
-            if (!busy) { Play(id, text, priority); return true; }
-            if (voice.isPlaying && priority > currentPriority) { Play(id, text, priority); return true; }
-            if (!voice.isPlaying && priority == WarningPriority.High) { Play(id, text, priority); return true; }
-            queue.Add(new Pending { id = id, text = text, priority = priority, time = Time.time });
-            queue.Sort((a, b) => b.priority.CompareTo(a.priority));
-            if (queue.Count > 3) queue.RemoveAt(queue.Count - 1);
-            return true;
-        }
-
-        void Play(string id, string text, WarningPriority priority)
-        {
-            voice.Stop();
-            var route = RouteVoice();
-            if (priority == WarningPriority.High && route) { route.Pause(); pausedRoute = route; }
-            var clip = Clip(id);
-            currentPriority = priority;
             lastPlayed[id] = Time.time;
+            currentPriority = priority;
             LastText = text;
-            if (clip) { voice.clip = clip; voice.Play(); }
-            else Debug.LogWarning("[Instructor] Missing voice clip Resources/Voice/Rules/" + id + " (text only).");
             if (Tatweer.VRHud.Instance)
-                Tatweer.VRHud.Instance.ShowWarning(text, priority == WarningPriority.High ? Tatweer.HudTone.High : priority == WarningPriority.Medium ? Tatweer.HudTone.Medium : Tatweer.HudTone.Low, (clip ? clip.length : 2f) + 1.5f);
-        }
-
-        void Update()
-        {
-            if (!voice.isPlaying && pausedRoute) { pausedRoute.UnPause(); pausedRoute = null; }
-            // An instruction prompt started while a low/medium warning is speaking: yield to the instruction.
-            if (voice.isPlaying && currentPriority < WarningPriority.High && RouteVoice() && !pausedRoute) voice.Stop();
-            queue.RemoveAll(p => Time.time - p.time > queueTimeout);
-            bool busy = voice.isPlaying || RouteVoice();
-            if (!busy && queue.Count > 0)
-            {
-                var next = queue[0];
-                queue.RemoveAt(0);
-                Play(next.id, next.text, next.priority);
-            }
+                Tatweer.VRHud.Instance.ShowWarning(text, priority == WarningPriority.High ? Tatweer.HudTone.High : priority == WarningPriority.Medium ? Tatweer.HudTone.Medium : Tatweer.HudTone.Low, priority == WarningPriority.High ? 4f : 3f);
+            return true;
         }
 
         public void ResetState() { queue.Clear(); lastPlayed.Clear(); if (voice) voice.Stop(); pausedRoute = null; LastText = null; }

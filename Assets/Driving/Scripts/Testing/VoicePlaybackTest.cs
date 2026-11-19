@@ -55,7 +55,9 @@ namespace Tatweer
             float t4 = Time.realtimeSinceStartup;
             while (Time.realtimeSinceStartup - t4 < 4) yield return null;
 
-            var expected = new[] { "intro", "instr1", "instr_success", "instr2", "instr_success", "instr3", "instr_success", "instr4", "instr_fail", "instr5", "instr_success", "results_pass", "speed_l1" };
+            bool alertSilent = !ins.voice.isPlaying && !played.Contains("speed_l1") && !played.Contains("instr_success") && !played.Contains("instr_fail");
+            Report("Mistakes and outcomes are popups only (no voice for warnings, success or failure)", alertSilent, $"warning voice playing {ins.voice.isPlaying}");
+            var expected = new[] { "intro", "instr1", "instr2", "instr3", "instr4", "instr5", "results_pass" };
             int k = 0; foreach (var c in played) if (k < expected.Length && c == expected[k]) k++;
             Report("Every expected clip was started, in order", k == expected.Length, $"played [{string.Join(", ", played)}]");
             Report("Session result is Success (4/5) and the pass clip started", played.Contains("results_pass") && resultsShown, $"results shown {resultsShown}; realtime {Time.realtimeSinceStartup:0} s vs game time {Time.time:0} s");
