@@ -9,5 +9,5 @@
 [PASS] AI car 1 (45 km/h): player stopped in its lane (facing it) - AI stops short, never touches, then drives on  (closest 9.2 m, moving contacts 0, impacts 0, stopped True, resumed True, holds [player path])
 [PASS] AI car 1 (45 km/h): player drives the wrong way towards it - AI stops, never drives into the player  (closest 2.8 m, moving contacts 0, impacts 0, holds [player path])
 [PASS] AI car 1 (45 km/h): player stopped in the next lane - AI passes carefully without touching  (closest 1.4 m, passed True in 8.1 s, slowest 9 km/h, holds [])
-[PASS] AI car 1 (45 km/h): player stopped inside junction 1 - AI waits outside it, then continues once clear  (closest 30.1 m, entered while occupied 0, waited outside True, went through after True, holds [junction], after: speed 12.5, hold '', player at 497 m from junction)
-[PASS] AI car 1 (45 km/h): player drives across its path through junction 6 - AI gives way, no contact  (closest 21.7 m, entered while player inside 0, slowest 0 km/h, holds [junction])
+[PASS] AI car 1 (45 km/h): player stopped inside junction 1 - AI waits outside it, then continues once clear  (closest 30.1 m, entered while occupied 0, waited outside True, went through after True, holds [junction], after: speed 12.5, hold '', player at 496 m from junction)
+[PASS] AI car 1 (45 km/h): player drives across its path through junction 6 - AI gives way, no contact  (closest 23.2 m, entered while player inside 0, slowest 0 km/h, holds [junction])

@@ -69,10 +69,13 @@ namespace Tatweer.RoadRules
             // ---------------- junction turn: no lane/red/wrong-way penalties
             center.TestHold(0, SignalState.Green);
             var exit = data.approaches.Where(a => a.node == 20 && a != ap).OrderBy(a => Mathf.Abs(Vector3.SignedAngle(ap.travelDir, -a.travelDir, Vector3.up) - 90)).First();
-            yield return Approach(ap, 35, .7f);
+            // right turn from the centre of the kerb lane into the centre of the kerb lane (any lane count)
+            var apSeg = data.segments[ap.segment]; var exSeg = data.segments[exit.segment];
+            float apLat = apSeg.LaneCentre(apSeg.Lanes - 1) - .15f, exLat = exSeg.LaneCentre(exSeg.Lanes - 1) + .15f;
+            yield return Approach(ap, 35, apLat / ap.carriageWidth);
             var p0 = rb.position;
-            var p1 = ap.stopPoint + ap.rightDir * ap.carriageWidth * .7f;
-            var exitStart = exit.stopPoint - exit.rightDir * (exit.carriageWidth * .7f + .3f);
+            var p1 = ap.stopPoint + ap.rightDir * apLat;
+            var exitStart = exit.stopPoint - exit.rightDir * exLat;
             var curve = new List<Vector3> { p1 };
             Vector3 ctrl = p1 + ap.travelDir * Vector3.Distance(p1, exitStart) * .6f;
             for (int k = 1; k <= 12; k++) { float t = k / 12f; curve.Add((1 - t) * (1 - t) * p1 + 2 * (1 - t) * t * ctrl + t * t * exitStart); }

@@ -84,15 +84,14 @@ public static partial class WorldBuilder
                 {
                     float x1 = Mathf.Min(x + 1f, end);
                     if (InCrossing(d, si, aToB ? (x + x1) * .5f : s.length - (x + x1) * .5f)) continue;
-                    float distToEnd = s.length - x;                                        // in this direction's distance terms
-                    // edge line (kerb side) and median edge line (only where the raised median exists)
-                    Strip(b, s, aToB, x, x1, s.edgeLineOffset, .075f, white);
-                    float mid = aToB ? (x + x1) * .5f : s.length - (x + x1) * .5f;
-                    if (mid > s.medianStart + 1 && mid < s.medianEnd - 1) Strip(b, s, aToB, x, x1, s.medianHalfWidth + .18f, .07f, yellow);
+                    // edge line (kerb side) and yellow line along the median edge (raised or painted median)
+                    if (Clear(d, si, s, aToB, x, x1, s.edgeLineOffset)) Strip(b, s, aToB, x, x1, s.edgeLineOffset, .075f, white);
+                    if (Clear(d, si, s, aToB, x, x1, s.medianHalfWidth + .18f, true)) Strip(b, s, aToB, x, x1, s.medianHalfWidth + .18f, .07f, yellow);
                     // lane dividers
                     bool solid = solidFromEnd > 0 && s.length - x1 < solidFromEnd;
                     for (int k = 1; k < s.Lanes; k++)
                     {
+                        if (!Clear(d, si, s, aToB, x, x1, s.LaneBoundary(k))) continue;
                         if (solid) { Strip(b, s, aToB, x, x1, s.LaneBoundary(k), .065f, white); solidM++; }
                         else if (Mathf.Repeat(x - start, 9f) < 3f) { Strip(b, s, aToB, x, x1, s.LaneBoundary(k), .065f, white); dashes++; }
                     }
@@ -151,9 +150,33 @@ public static partial class WorldBuilder
                 log.AppendLine($"Start pose moved from lateral {Mathf.Abs(bestLat):0.00} m to lane centre {target:0.00} m on {s.name}.");
             }
         }
+        // ---- 5. instruction resume poses (used for restarts / recovery) also go to lane centres
+        var im = Object.FindFirstObjectByType<InstructionManager>();
+        if (im && im.route)
+        {
+            int moved = 0;
+            foreach (var step in im.route.steps)
+                if (SnapToLane(d, step.resumePosition, out var snapped) && (snapped - step.resumePosition).sqrMagnitude > .01f) { step.resumePosition = snapped; moved++; }
+            EditorUtility.SetDirty(im.route);
+            log.AppendLine($"Instruction resume poses snapped to lane centres: {moved} of {im.route.steps.Length}.");
+        }
         AssetDatabase.SaveAssets();
         SaveSceneNow();
         return log.ToString();
+    }
+
+    // Nearest lane centre on the same side of the road (keeps the height).
+    static bool SnapToLane(RoadNetworkData d, Vector3 p, out Vector3 snapped)
+    {
+        snapped = p; int best = -1; float bestAbs = float.MaxValue, bestAlong = 0, bestLat = 0;
+        for (int si = 0; si < d.segments.Length; si++)
+            if (Project(d.segments[si], p, out float al, out float lt) && Mathf.Abs(lt) < d.segments[si].halfWidth && Mathf.Abs(lt) < bestAbs) { bestAbs = Mathf.Abs(lt); best = si; bestAlong = al; bestLat = lt; }
+        if (best < 0) return false;
+        var s = d.segments[best];
+        float target = s.LaneCentre(s.LaneIndex(Mathf.Abs(bestLat)));
+        Vector3 c = SegPoint(s, bestAlong, out var tan);
+        snapped = c + Vector3.Cross(Vector3.up, tan).normalized * Mathf.Sign(bestLat) * target; snapped.y = p.y;
+        return true;
     }
 
     // Lane movement assignment (right-hand traffic): left turns from the median-side lane, right turns from the kerb lane.
@@ -183,7 +206,7 @@ public static partial class WorldBuilder
     {
         int node = atStartOfTravel == aToB ? s.nodeA : s.nodeB;      // which end of the segment we are measuring
         bool endIsA = node == s.nodeA;
-        float clear = Mathf.Max(d.nodes[node].junctionRadius, 4f) + 1.5f;
+        float clear = .5f;          // bends / through roads: paint continues; crossing carriageways are skipped by Clear()
         // inbound end with a stop line: stop exactly there
         if (!atStartOfTravel)
             foreach (var ap in d.approaches)
@@ -205,6 +228,54 @@ public static partial class WorldBuilder
         foreach (var cr in d.crossings)
             if (cr.segment == si && Mathf.Abs(segAlong - cr.along) < cr.width * .5f + .4f) return true;
         return false;
+    }
+
+    // False where the paint would lie on another road's carriageway (junction boxes, side-road mouths).
+    static bool Clear(RoadNetworkData d, int si, RoadSegment s, bool aToB, float x0, float x1, float lateral, bool centreLine = false)
+    {
+        float xm = (x0 + x1) * .5f, a = aToB ? xm : s.length - xm;
+        Vector3 c = SegPoint(s, a, out var tan); Vector3 dir = aToB ? tan : -tan;
+        Vector3 p = c + Vector3.Cross(Vector3.up, dir).normalized * lateral;
+        bool nearJunction = false;
+        for (int n = 0; n < d.nodes.Length; n++)
+        {
+            if ((d.nodes[n].position - p).sqrMagnitude > 45f * 45f) continue;
+            int degree = 0; foreach (var o in d.segments) if (o.nodeA == n || o.nodeB == n) degree++;
+            if (degree < 3) continue;
+            nearJunction = true;
+            // centre lines open across the whole junction mouth (turning traffic crosses them)
+            if (centreLine)
+            {
+                float side = 0;
+                foreach (var o in d.segments)
+                {
+                    if (o == s || (o.nodeA != n && o.nodeB != n)) continue;
+                    if (EndTangent(o, n) is Vector3 to && EndTangent(s, n) is Vector3 ts && Vector3.Dot(to, ts) < -.8f) continue;
+                    side = Mathf.Max(side, o.halfWidth);
+                }
+                Vector3 q = p - d.nodes[n].position; q.y = 0;
+                if (side > 0 && q.magnitude < side + 2.5f) return false;
+            }
+        }
+        if (!nearJunction) return true;
+        for (int i = 0; i < d.segments.Length; i++)
+        {
+            if (i == si) continue;
+            var o = d.segments[i];
+            if (o.nodeA != s.nodeA && o.nodeA != s.nodeB && o.nodeB != s.nodeA && o.nodeB != s.nodeB) continue;   // only roads meeting this one
+            int shared = o.nodeA == s.nodeA || o.nodeB == s.nodeA ? s.nodeA : s.nodeB;
+            if (EndTangent(o, shared) is Vector3 to && EndTangent(s, shared) is Vector3 ts && Vector3.Dot(to, ts) < -.8f) continue;   // straight continuation of this road
+            if (Project(o, p, out _, out float lat) && Mathf.Abs(lat) < o.halfWidth + .3f) return false;
+        }
+        return true;
+    }
+
+    // Unit direction pointing away from 'node' at that end of the segment.
+    static Vector3? EndTangent(RoadSegment s, int node)
+    {
+        if (s.points.Length < 2) return null;
+        Vector3 t = s.nodeA == node ? s.points[Mathf.Min(3, s.points.Length - 1)] - s.points[0] : s.points[Mathf.Max(0, s.points.Length - 4)] - s.points[s.points.Length - 1];
+        t.y = 0; return t.normalized;
     }
 
     // Strip of paint between distances x0..x1 measured along the direction of travel, at a lateral offset to the
@@ -284,8 +355,9 @@ public static partial class WorldBuilder
         }
         if (sim && sim.vehicle)
         {
-            Vector3 eye = sim.vehicle.position + sim.vehicle.rotation * new Vector3(-.4f, 1.55f, .2f);
-            shots.Add(("driver-start", eye, eye + sim.vehicle.transform.forward * 50 - Vector3.up * 3, false, 75f));
+            Vector3 eye = sim.head ? sim.head.position : sim.vehicle.position + Vector3.up * 1.6f;
+            Vector3 fwd = sim.vehicle.transform.forward; fwd.y = 0; fwd.Normalize();
+            shots.Add(("driver-start", eye, eye + fwd * 50 - Vector3.up * 2.5f, false, 80f));
             shots.Add(("street-elevated", sim.vehicle.position + new Vector3(-14, 9, -18), sim.vehicle.position + sim.vehicle.transform.forward * 60, false, 60f));
         }
         var sb = new StringBuilder();

@@ -15,4 +15,4 @@ Vehicle physics test: 16 passed, 0 failed
 [PASS] Full steering lock at 60 km/h: bounded yaw, no spin-out, recovers when released  (max yaw 0.50 rad/s (limit 1.10), max side slip 0.6 m/s, yaw after release 0.000)
 [PASS] Full steering lock at 100 km/h: bounded yaw, no spin-out, recovers when released  (max yaw 0.31 rad/s (limit 0.78), max side slip 0.6 m/s, yaw after release 0.000)
 [PASS] Repeated collisions (5 x 30 km/h, varied angles): no torque accumulation, settles every time  (worst yaw 2.19 rad/s, settled=True; #1: yaw 2.19 -> 0.000, 15.9 km/h; #2: yaw 1.65 -> 0.000, 0.7 km/h; #3: yaw 0.73 -> 0.000, 0.0 km/h; #4: yaw 0.42 -> 0.000, 0.0 km/h; #5: yaw 1.53 -> 0.000, 0.0 km/h;)
-[PASS] Restart after a collision: car back at the start, at rest  (pos (5.00, -0.15, -95.00) speed 0.00)
+[PASS] Restart after a collision: car back at the start, at rest  (pos (5.75, -0.15, -95.00) speed 0.00)

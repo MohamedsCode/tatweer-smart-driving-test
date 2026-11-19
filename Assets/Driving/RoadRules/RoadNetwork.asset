@@ -18,9 +18,9 @@ MonoBehaviour:
     nodeB: 1
     type: 0
     speedLimitKmh: 80
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11.000016
-    laneDividerOffset: 5.500008
+    laneDividerOffset: 7.333344
     edgeLineOffset: 10.500016
     medianHalfWidth: 1
     medianStart: 28.122114
@@ -143,9 +143,9 @@ MonoBehaviour:
     nodeB: 2
     type: 0
     speedLimitKmh: 80
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11.000016
-    laneDividerOffset: 5.500008
+    laneDividerOffset: 7.333344
     edgeLineOffset: 10.500016
     medianHalfWidth: 1
     medianStart: 27.100481
@@ -276,9 +276,9 @@ MonoBehaviour:
     nodeB: 11
     type: 0
     speedLimitKmh: 80
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11.000014
-    laneDividerOffset: 5.500007
+    laneDividerOffset: 7.333343
     edgeLineOffset: 10.500014
     medianHalfWidth: 1
     medianStart: 27.49934
@@ -399,9 +399,9 @@ MonoBehaviour:
     nodeB: 0
     type: 0
     speedLimitKmh: 80
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11.000013
-    laneDividerOffset: 5.5000067
+    laneDividerOffset: 7.333342
     edgeLineOffset: 10.500013
     medianHalfWidth: 1
     medianStart: 28.355635
@@ -520,7 +520,7 @@ MonoBehaviour:
     speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8
-    laneDividerOffset: 4
+    laneDividerOffset: 4.25
     edgeLineOffset: 7.5
     medianHalfWidth: 1
     medianStart: 27.631577
@@ -653,7 +653,7 @@ MonoBehaviour:
     speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000008
-    laneDividerOffset: 4.000004
+    laneDividerOffset: 4.250004
     edgeLineOffset: 7.5000076
     medianHalfWidth: 1
     medianStart: 28.031164
@@ -744,7 +744,7 @@ MonoBehaviour:
     speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8.000006
-    laneDividerOffset: 4.000003
+    laneDividerOffset: 4.250003
     edgeLineOffset: 7.5000057
     medianHalfWidth: 1
     medianStart: 27.705513
@@ -897,7 +897,7 @@ MonoBehaviour:
     speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000007
-    laneDividerOffset: 4.0000033
+    laneDividerOffset: 4.2500033
     edgeLineOffset: 7.5000067
     medianHalfWidth: 1
     medianStart: 27.861706
@@ -994,7 +994,7 @@ MonoBehaviour:
     speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000007
-    laneDividerOffset: 4.0000033
+    laneDividerOffset: 4.2500033
     edgeLineOffset: 7.5000067
     medianHalfWidth: 1
     medianStart: 28.350632
@@ -1091,7 +1091,7 @@ MonoBehaviour:
     speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8
-    laneDividerOffset: 4
+    laneDividerOffset: 4.25
     edgeLineOffset: 7.5
     medianHalfWidth: 1
     medianStart: 27.642227
@@ -1200,7 +1200,7 @@ MonoBehaviour:
     speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000007
-    laneDividerOffset: 4.0000033
+    laneDividerOffset: 4.2500033
     edgeLineOffset: 7.5000067
     medianHalfWidth: 1
     medianStart: 28.50652
@@ -1291,7 +1291,7 @@ MonoBehaviour:
     speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8.000008
-    laneDividerOffset: 4.000004
+    laneDividerOffset: 4.250004
     edgeLineOffset: 7.5000076
     medianHalfWidth: 1
     medianStart: 27.805002
@@ -1420,7 +1420,7 @@ MonoBehaviour:
     speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000008
-    laneDividerOffset: 4.000004
+    laneDividerOffset: 4.250004
     edgeLineOffset: 7.5000076
     medianHalfWidth: 1
     medianStart: 28.031168
@@ -1511,7 +1511,7 @@ MonoBehaviour:
     speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8
-    laneDividerOffset: 4
+    laneDividerOffset: 4.25
     edgeLineOffset: 7.5
     medianHalfWidth: 1
     medianStart: 27.631577
@@ -1644,7 +1644,7 @@ MonoBehaviour:
     speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000007
-    laneDividerOffset: 4.0000033
+    laneDividerOffset: 4.2500033
     edgeLineOffset: 7.5000067
     medianHalfWidth: 1
     medianStart: 27.8617
@@ -1741,7 +1741,7 @@ MonoBehaviour:
     speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8.000008
-    laneDividerOffset: 4.000004
+    laneDividerOffset: 4.250004
     edgeLineOffset: 7.5000076
     medianHalfWidth: 1
     medianStart: 27.947628
@@ -1864,7 +1864,7 @@ MonoBehaviour:
     speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000008
-    laneDividerOffset: 4.000004
+    laneDividerOffset: 4.250004
     edgeLineOffset: 7.5000076
     medianHalfWidth: 1
     medianStart: 28.350647
@@ -1961,7 +1961,7 @@ MonoBehaviour:
     speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8
-    laneDividerOffset: 4
+    laneDividerOffset: 4.25
     edgeLineOffset: 7.5
     medianHalfWidth: 1
     medianStart: 27.56102
@@ -2098,7 +2098,7 @@ MonoBehaviour:
     speedLimitKmh: 60
     lanesPerDirection: 2
     halfWidth: 8.000008
-    laneDividerOffset: 4.000004
+    laneDividerOffset: 4.250004
     edgeLineOffset: 7.5000076
     medianHalfWidth: 1
     medianStart: 27.804996
@@ -2227,7 +2227,7 @@ MonoBehaviour:
     speedLimitKmh: 70
     lanesPerDirection: 2
     halfWidth: 8.000007
-    laneDividerOffset: 4.0000033
+    laneDividerOffset: 4.2500033
     edgeLineOffset: 7.5000067
     medianHalfWidth: 1
     medianStart: 28.506514
@@ -2316,9 +2316,9 @@ MonoBehaviour:
     nodeB: 3
     type: 0
     speedLimitKmh: 80
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11.000015
-    laneDividerOffset: 5.5000076
+    laneDividerOffset: 7.3333435
     edgeLineOffset: 10.500015
     medianHalfWidth: 1
     medianStart: 27.220299
@@ -2445,9 +2445,9 @@ MonoBehaviour:
     nodeB: 12
     type: 2
     speedLimitKmh: 60
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11
-    laneDividerOffset: 5.5
+    laneDividerOffset: 7.3333335
     edgeLineOffset: 10.5
     medianHalfWidth: 1
     medianStart: 27.596153
@@ -2568,9 +2568,9 @@ MonoBehaviour:
     nodeB: 14
     type: 2
     speedLimitKmh: 60
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11
-    laneDividerOffset: 5.5
+    laneDividerOffset: 7.3333335
     edgeLineOffset: 10.5
     medianHalfWidth: 1
     medianStart: 27.553192
@@ -2681,9 +2681,9 @@ MonoBehaviour:
     nodeB: 16
     type: 2
     speedLimitKmh: 60
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11
-    laneDividerOffset: 5.5
+    laneDividerOffset: 7.3333335
     edgeLineOffset: 10.5
     medianHalfWidth: 1
     medianStart: 27.596153
@@ -2804,9 +2804,9 @@ MonoBehaviour:
     nodeB: 18
     type: 2
     speedLimitKmh: 60
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11
-    laneDividerOffset: 5.5
+    laneDividerOffset: 7.3333335
     edgeLineOffset: 10.5
     medianHalfWidth: 1
     medianStart: 27.553192
@@ -2917,9 +2917,9 @@ MonoBehaviour:
     nodeB: 4
     type: 0
     speedLimitKmh: 80
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11.000016
-    laneDividerOffset: 5.500008
+    laneDividerOffset: 7.333344
     edgeLineOffset: 10.500016
     medianHalfWidth: 1
     medianStart: 27.968037
@@ -3046,9 +3046,9 @@ MonoBehaviour:
     nodeB: 5
     type: 0
     speedLimitKmh: 80
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11.000016
-    laneDividerOffset: 5.500008
+    laneDividerOffset: 7.333344
     edgeLineOffset: 10.500016
     medianHalfWidth: 1
     medianStart: 27.958662
@@ -3179,9 +3179,9 @@ MonoBehaviour:
     nodeB: 6
     type: 0
     speedLimitKmh: 80
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11.000015
-    laneDividerOffset: 5.5000076
+    laneDividerOffset: 7.3333435
     edgeLineOffset: 10.500015
     medianHalfWidth: 1
     medianStart: 27.761194
@@ -3304,9 +3304,9 @@ MonoBehaviour:
     nodeB: 7
     type: 0
     speedLimitKmh: 80
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11.000014
-    laneDividerOffset: 5.500007
+    laneDividerOffset: 7.333343
     edgeLineOffset: 10.500014
     medianHalfWidth: 1
     medianStart: 27.566948
@@ -3423,9 +3423,9 @@ MonoBehaviour:
     nodeB: 8
     type: 0
     speedLimitKmh: 80
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11.000014
-    laneDividerOffset: 5.500007
+    laneDividerOffset: 7.333343
     edgeLineOffset: 10.500014
     medianHalfWidth: 1
     medianStart: 27.690157
@@ -3546,9 +3546,9 @@ MonoBehaviour:
     nodeB: 9
     type: 0
     speedLimitKmh: 80
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11.000016
-    laneDividerOffset: 5.500008
+    laneDividerOffset: 7.333344
     edgeLineOffset: 10.500016
     medianHalfWidth: 1
     medianStart: 27.922832
@@ -3681,9 +3681,9 @@ MonoBehaviour:
     nodeB: 10
     type: 0
     speedLimitKmh: 80
-    lanesPerDirection: 2
+    lanesPerDirection: 3
     halfWidth: 11.000016
-    laneDividerOffset: 5.500008
+    laneDividerOffset: 7.333344
     edgeLineOffset: 10.500016
     medianHalfWidth: 1
     medianStart: 27.616926
@@ -5190,8 +5190,8 @@ MonoBehaviour:
     s for 40/50/60 km/h; all-red 2 s; no turn on red (unverified for the UAE, so
     every signalled movement waits for green);
 
-    stop signs on minor arms of
-    T junctions; mid-block crossings signalised on boulevards/inner ring and zebra
+    stop signs on minor arms of T
+    junctions; mid-block crossings signalised on boulevards/inner ring and zebra
     only on local roads;
 
     no at-grade crossings on the perimeter; player-aware

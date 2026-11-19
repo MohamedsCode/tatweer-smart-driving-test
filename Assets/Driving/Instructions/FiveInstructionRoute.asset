@@ -27,7 +27,7 @@ MonoBehaviour:
     routeSegments: 1800000015000000
     destination: {x: 0, y: 0, z: 0}
     destinationRadius: 7
-    resumePosition: {x: 5, y: 0.3, z: -95}
+    resumePosition: {x: 5.750001, y: 0.3, z: -95}
     resumeForward: {x: 0, y: 0, z: 1}
     successText: you turned right at the junction.
     failText: you did not turn right at the central junction.
@@ -44,7 +44,7 @@ MonoBehaviour:
     routeSegments: 1500000004000000
     destination: {x: 0, y: 0, z: 0}
     destinationRadius: 7
-    resumePosition: {x: 38, y: 0, z: -8}
+    resumePosition: {x: 38, y: 0, z: -8.916667}
     resumeForward: {x: 1, y: 0, z: 0}
     successText: you stopped at the red light and waited for green.
     failText: you did not stop correctly at the red light.
@@ -60,7 +60,7 @@ MonoBehaviour:
     routeSegments: 04000000
     destination: {x: 0, y: 0, z: 0}
     destinationRadius: 7
-    resumePosition: {x: 239, y: 0, z: -5.75}
+    resumePosition: {x: 239, y: 0, z: -5.875}
     resumeForward: {x: 1, y: 0, z: 0}
     successText: you gave way to the pedestrian.
     failText: you did not give way to the pedestrian.
@@ -77,7 +77,7 @@ MonoBehaviour:
     routeSegments: 0400000000000000
     destination: {x: 0, y: 0, z: 0}
     destinationRadius: 7
-    resumePosition: {x: 339.5, y: 0, z: -5.75}
+    resumePosition: {x: 339.5, y: 0, z: -5.875}
     resumeForward: {x: 1, y: 0, z: 0}
     successText: you stopped at the stop sign and turned left.
     failText: you did not turn left onto the perimeter road.
@@ -93,7 +93,7 @@ MonoBehaviour:
     routeSegments: 00000000
     destination: {x: 434.87814, y: 0, z: 119.12198}
     destinationRadius: 7
-    resumePosition: {x: 437.96643, y: 0, z: 30.043453}
+    resumePosition: {x: 438.88306, y: 0, z: 30.04844}
     resumeForward: {x: -0.0054401075, y: 0, z: 0.99998516}
     successText: you stopped at the destination.
     failText: you did not stop at the destination.
