@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -62,9 +63,9 @@ namespace Tatweer
         public void ShowReady(System.Action start)
         {
             Begin("Tutorial", .6f, .3f, false);
-            var t = Text("You're ready to drive", .036f, UiKit.Text, new Vector2(0, .068f), .56f, FontStyles.Bold);
+            var t = Text("You're ready to drive", .036f, UiKit.Text, new Vector2(0, .085f), .56f, FontStyles.Bold);
             t.enableWordWrapping = false;
-            Text("Complete your driving test", .019f, UiKit.TextDim, new Vector2(0, .018f), .56f).enableWordWrapping = false;
+            Text("Press <b>B</b> any time to pause.  Hold the <b>right thumbstick</b> down to recenter your view.", .0165f, UiKit.TextDim, new Vector2(0, .022f), .54f);
             Button("Start Driving", start, new Vector2(0, -.075f), .32f, .068f, true);
             AllowDefaultActivate = true;
             focus = 0; Refresh();
@@ -102,7 +103,7 @@ namespace Tatweer
             Button("Resume", () => simulator.ResumeSession(), new Vector2(0, y), .34f, .066f, true);
             Button("Restart", () => simulator.RestartSession(), new Vector2(-.0875f, y - .088f), .165f, .058f);
             Button("Settings", () => ShowSettings(true), new Vector2(.0875f, y - .088f), .165f, .058f);
-            Button("Exit to Menu", () => simulator.NewUser(), new Vector2(0, y - .163f), .34f, .058f);
+            Button("Exit to Menu", () => simulator.ExitToMenu(), new Vector2(0, y - .163f), .34f, .058f);
             focus = 0; Refresh();
         }
 
@@ -147,10 +148,14 @@ namespace Tatweer
             }
             // personalised feedback
             string fb;
-            if (resOk == resTotal) fb = "Every instruction completed safely.";
+            var vmR = RoadRules.DrivingViolationManager.Instance;
+            int serious = vmR ? vmR.records.Count(r => r.severity == RoadRules.Severity.Serious) : 0;
+            if (resOk == resTotal && serious == 0) fb = "Every instruction completed safely.";
+            else if (resOk == resTotal) fb = serious == 1 ? "All instructions completed, but a serious violation was recorded." : $"All instructions completed, but {serious} serious violations were recorded.";
             else if (passed) fb = "Next time, focus on " + FirstFailed(im) + ".";
             else fb = "Practise " + string.Join(", ", AllFailed(im)) + ", then try again.";
-            Text(fb, .017f, UiKit.Text, new Vector2(0, -.215f), .9f, FontStyles.Normal);
+            Text(fb, .017f, UiKit.Text, new Vector2(0, -.205f), .9f, FontStyles.Normal);
+            if (vmR) Text(vmR.ShortSummary(), .0135f, vmR.records.Count == 0 ? UiKit.TextDim : UiKit.Medium, new Vector2(0, -.243f), .9f, FontStyles.Normal);
             Button("Restart", () => simulator.RestartSession(), new Vector2(-.17f, -.31f), .3f, .066f, true);
             Button("New User", () => simulator.NewUser(), new Vector2(.17f, -.31f), .3f, .066f);
             panel.localScale = Vector3.one * .92f;
@@ -236,6 +241,10 @@ namespace Tatweer
         {
             Hide();
             CurrentPanel = name;
+            // a new panel needs a fresh press: a trigger / A / X already held (braking, pausing) must not click it
+            triggerBefore = true;
+            var inpB = DriverInput.Instance; aBefore = inpB && (inpB.A || inpB.X);
+            kbBefore = Keyboard.current != null && Keyboard.current.spaceKey.isPressed;
             panel = new GameObject("Menu: " + name).transform;
             panel.SetParent(transform, false);
             Place();

@@ -77,6 +77,15 @@ namespace Tatweer.RoadRules
 
         public int Count(ViolationCategory c) => records.Count(r => r.category == c);
 
+        // One line for the results card: "Road rules: Red light x1, Speeding x2" (worst first).
+        public string ShortSummary()
+        {
+            if (records.Count == 0) return "No road-rule violations recorded.";
+            var parts = records.GroupBy(r => r.category).OrderByDescending(g => g.Max(r => (int)r.severity)).ThenByDescending(g => g.Count()).Take(4)
+                .Select(g => $"{Names[g.Key]} x{g.Count()}");
+            return "Road rules: " + string.Join(", ", parts);
+        }
+
         public string BuildReport()
         {
             if (records.Count == 0) return "No road-rule violations. Excellent driving!";

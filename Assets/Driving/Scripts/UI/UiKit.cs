@@ -260,6 +260,17 @@ namespace Tatweer
             UiSoundsPlayed++;
         }
 
+        // A soft two-note descending alert for safety-critical warnings (the voice is reserved for instructions).
+        static AudioClip alertClip; static float lastAlert = -9;
+        public static void PlayAlertSound()
+        {
+            if (!Application.isPlaying || Time.unscaledTime - lastAlert < 1.5f) return;
+            lastAlert = Time.unscaledTime;
+            PlayUiSound(false);                                   // makes sure the 2D UI source exists
+            if (!alertClip) alertClip = Blip("UI alert", .32f, new[] { 988f, 740f }, .75f);
+            uiAudio.PlayOneShot(alertClip, .42f);
+        }
+
         static AudioClip Blip(string name, float seconds, float[] tones, float gain)
         {
             const int rate = 44100;

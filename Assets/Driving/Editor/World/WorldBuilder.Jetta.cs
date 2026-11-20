@@ -16,7 +16,7 @@ public static partial class WorldBuilder
 {
     const string JettaPath = "Assets/Driving/ThirdParty/volkswagen_jetta_gli_2025/scene.gltf";
     const string JettaName = "VW Jetta GLI model";
-    static readonly string[] JettaSkip = { "INT_AIRBAGS_6", "BRAKES_130", "EXT_TRUNK_203", "INT_TRUNK_96", "Ext_Headlight#Material_Atlas_AO_146", "Ext_Taillight#Material_Atlas_AO_AR_159" };
+    static readonly string[] JettaSkip = { "INT_AIRBAGS_6", "BRAKES_130", "INT_TRUNK_96", "Ext_Headlight#Material_Atlas_AO_146", "Ext_Taillight#Material_Atlas_AO_AR_159" };
 
     static string QaJettaInstall()
     {

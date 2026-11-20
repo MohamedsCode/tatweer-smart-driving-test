@@ -37,7 +37,7 @@ namespace Tatweer
         Rigidbody body;
         static readonly List<TrafficCar> all = new List<TrafficCar>();
         public static IReadOnlyList<TrafficCar> All => all;
-        AudioSource engine;
+        AudioSource engine; float enginePitch = 1f;
         const float PlayerHalfLength = 2.6f, PlayerHalfWidth = 1.05f;
         const float IdmA = 1.9f, IdmB = 2.6f, IdmS0 = 2f, IdmT = 1.2f;   // Intelligent Driver Model (GITEXVR values)
 
@@ -51,6 +51,15 @@ namespace Tatweer
             body = GetComponent<Rigidbody>();
             Place(along);
             engine = GetComponentInChildren<AudioSource>();
+            if (engine)
+            {
+                // heard from inside a closed car: muffled, quieter, ducked under the instructor, and never eight
+                // identical loops in phase
+                if (!engine.GetComponent<AudioLowPassFilter>()) engine.gameObject.AddComponent<AudioLowPassFilter>().cutoffFrequency = 1500f;
+                engine.minDistance = 2f; engine.maxDistance = 35f;
+                enginePitch = Random.Range(.85f, 1.12f);
+                if (engine.clip) engine.time = Random.Range(0f, engine.clip.length * .9f);
+            }
             DrivingSimulator.RestartListeners += ResetPose;
         }
 
@@ -202,7 +211,12 @@ namespace Tatweer
             SpeedMs = Mathf.MoveTowards(SpeedMs, Mathf.Max(0, target), accel * dt);
             along = Mathf.Repeat(along + SpeedMs * dt, length);
             Place(along);
-            if (engine) { engine.pitch = .8f + SpeedMs / 14f; engine.volume = .5f + SpeedMs / 30f; }
+            if (engine)
+            {
+                float g = AmbientAudio.Instance ? AmbientAudio.Instance.TrafficGain : 1f;
+                engine.pitch = enginePitch * (.8f + SpeedMs / 24f);
+                engine.volume = (.10f + SpeedMs / 90f) * g;
+            }
         }
 
         static float StopSpeed(float distance, float decel) => Mathf.Sqrt(2 * decel * Mathf.Max(0, distance));

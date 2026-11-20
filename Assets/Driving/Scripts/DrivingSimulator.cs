@@ -43,6 +43,7 @@ namespace Tatweer
 
         // Field names kept stable (editor self-test and older tools use them).
         int indicator, checkpoint, score = 100, mistakes;
+        bool indicatorArmed;
         bool running, paused;
         float blink, steer, lastCollision = -10, recenterHold, lastRecoveryPrompt = -99, gearHold;
         bool gripBefore, throttleArmed;
@@ -66,6 +67,7 @@ namespace Tatweer
             if (!Car) Car = vehicle.gameObject.AddComponent<VehicleController>();
             Car.maxSpeedKmh = maxSpeed;
             Car.Impact += OnImpact;
+            if (!GetComponent<BodyMotionVisual>()) gameObject.AddComponent<BodyMotionVisual>();
             start = vehicle.position; startRotation = vehicle.rotation;
             origin = head ? head.parent : null;
             if (origin) eyeLocal = origin.localPosition;
@@ -83,6 +85,7 @@ namespace Tatweer
         // ------------------------------------------------------------------ session flow
         void EnterWelcome()
         {
+            if (State == SessionState.Results || State == SessionState.Paused || State == SessionState.Driving) ScreenFade.Blink(head);
             SetPaused(false);
             ResetSession();
             State = SessionState.Welcome;
@@ -96,6 +99,7 @@ namespace Tatweer
 
         public void StartSession()
         {
+            ScreenFade.Blink(head);                 // recenter + car reset happen behind a brief black frame
             SetPaused(false);
             ResetSession();
             Recenter();
@@ -128,11 +132,15 @@ namespace Tatweer
             PlayerPrefs.SetInt("SteeringMode", Steering == SteeringMode.Tilt ? 1 : 0); PlayerPrefs.Save();
         }
 
+        // Pause menu "Exit to Menu": back to the welcome card, keeping this user's seat and tutorial state.
+        public void ExitToMenu() => EnterWelcome();
+
         public void NewUser()
         {
             PlayerPrefs.DeleteKey("LastScore");
             seatOffset = Vector3.zero;
             TutorialDone = false;
+            if (Steering != SteeringMode.Thumbstick) ToggleSteeringMode();   // the tutorial teaches thumbstick steering
             EnterWelcome();
         }
 
@@ -149,8 +157,20 @@ namespace Tatweer
             if (State != SessionState.Paused) return;
             State = SessionState.Driving;
             SetPaused(false);
+            throttleArmed = false;                                   // the trigger that clicked "Resume" must not drive the car
+            if (DriverInput.Instance) DriverInput.Instance.ResetStates();
             if (VRMenu.Instance) VRMenu.Instance.Hide();
         }
+
+        // Safety: the drive pauses (and stays paused until Resume) when the headset loses focus (Quest menu, headset
+        // removed, boundary) or a hand controller disconnects - otherwise the car would coast on with no brake.
+        void OnEnable() { InputDevices.deviceDisconnected += OnDeviceLost; }
+        void OnDisable() { InputDevices.deviceDisconnected -= OnDeviceLost; }
+        bool LifecyclePauseApplies => !Application.isEditor || XRSettings.isDeviceActive;
+        void OnApplicationFocus(bool focus) { if (!focus && LifecyclePauseApplies) PauseSession(); }
+        void OnApplicationPause(bool pausedByOs) { if (pausedByOs && LifecyclePauseApplies) PauseSession(); }
+        void OnDeviceLost(UnityEngine.XR.InputDevice d) { if ((d.characteristics & InputDeviceCharacteristics.Controller) != 0) PauseSession(); }
+        public void TestLifecycle(bool focusLost) { if (focusLost) PauseSession(); }
 
         // Called by InstructionManager when all five instructions are resolved.
         public void FinishSession(string summary, bool passed)
@@ -169,6 +189,7 @@ namespace Tatweer
             float t0 = Time.time;
             while (Car.SpeedKmh > .5f && Time.time - t0 < 4f) yield return null;
             yield return new WaitForSeconds(.4f);
+            if (VRHud.Instance) VRHud.Instance.HideWarning();
             if (State == SessionState.Results && VRMenu.Instance) VRMenu.Instance.ShowResults(summary, passed);
         }
 
@@ -176,7 +197,8 @@ namespace Tatweer
         {
             Car.handbrake = true;
             Car.ResetTo(start, startRotation);
-            indicator = 0; checkpoint = 0; score = 100; mistakes = 0; steer = 0; blink = 0; gearHold = 0;
+            var body = GetComponent<BodyMotionVisual>(); if (body) body.ResetMotion();
+            indicator = 0; indicatorArmed = false; checkpoint = 0; score = 100; mistakes = 0; steer = 0; blink = 0; gearHold = 0;
             lastCollision = -10;
             if (voice) voice.Stop();
             RestartListeners?.Invoke();
@@ -230,9 +252,9 @@ namespace Tatweer
 
         public void AdjustSeat(Vector3 delta)
         {
-            seatOffset += delta;
-            seatOffset = new Vector3(0, Mathf.Clamp(seatOffset.y, -.12f, .12f), Mathf.Clamp(seatOffset.z, -.12f, .12f));
-            if (origin) origin.position += transform.TransformVector(delta);
+            var before = seatOffset;
+            seatOffset = new Vector3(0, Mathf.Clamp(seatOffset.y + delta.y, -.12f, .12f), Mathf.Clamp(seatOffset.z + delta.z, -.12f, .12f));
+            if (origin) origin.position += transform.TransformVector(seatOffset - before);   // never past the clamp
         }
 
         static void SetDeviceTrackingOrigin()
@@ -244,6 +266,7 @@ namespace Tatweer
 
         public void ResetVehicleToRoad()
         {
+            ScreenFade.Blink(head);
             var net = RoadRules.RoadNetwork.Instance;
             Vector3 p = vehicle.position; Quaternion r = vehicle.rotation;
             if (net && net.data)
@@ -289,8 +312,8 @@ namespace Tatweer
             bool driving = State == SessionState.Driving;
             if (driving)
             {
-                if (inp.XPressed) indicator = indicator == -1 ? 0 : -1;
-                if (inp.YPressed) indicator = indicator == 1 ? 0 : 1;
+                if (inp.XPressed) { indicator = indicator == -1 ? 0 : -1; blink = 0; indicatorArmed = false; }   // lamp + tick at once
+                if (inp.YPressed) { indicator = indicator == 1 ? 0 : 1; blink = 0; indicatorArmed = false; }
             }
 
             // ---- steering target
@@ -350,6 +373,14 @@ namespace Tatweer
             // The real wheel shows the steering input; in the welcome/tutorial state it moves while the car stays parked.
             if (wheel) wheel.localRotation = Quaternion.Euler(0, 0, -(driving ? Car.steerInput : State == SessionState.Welcome ? steer : 0) * steeringWheelLockDeg);
             blink += Time.deltaTime;
+            // Self-cancelling stalk (as in a real car): once the wheel has turned well into the signalled direction,
+            // unwinding it to near centre switches the indicator off. Lane changes (small steering) keep it on.
+            if (driving && indicator != 0 && !testInputOverride)
+            {
+                float sDir = steer * indicator;
+                if (sDir > .35f) indicatorArmed = true;
+                else if (indicatorArmed && sDir < .08f) { indicator = 0; indicatorArmed = false; }
+            }
 
             if (driving && Car.NeedsRecovery && Time.time - lastRecoveryPrompt > 6)
             {

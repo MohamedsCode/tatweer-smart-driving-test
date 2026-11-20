@@ -41,7 +41,7 @@ namespace Tatweer
         public float rollingResistance = .12f;   // m/s^2
         public float aeroDrag = .00055f;         // m/s^2 per (m/s)^2
         public float engineBraking = .45f;       // m/s^2 off-throttle
-        public float maxBrakeDecel = 9.0f;       // m/s^2 (~0.92 g, ABS-equipped SUV on dry asphalt)
+        public float maxBrakeDecel = 9.0f;       // m/s^2, gameplay-tuned firm brake
         public float brakeBuildRate = 7f;        // pressure units per second
 
         [Header("Steering and grip")]
@@ -49,18 +49,28 @@ namespace Tatweer
         public float maxSteerDeg = 33f;
         public float highSpeedSteerRef = 17f;    // m/s at which available steer angle halves
         public float tyreMu = .95f;
-        public float lateralStiffness = 14f;     // 1/s, how fast sideways slip is removed (before the grip limit)
-        public float yawResponse = 9f;           // 1/s
-        public float maxYawAccel = 9f;           // rad/s^2 the tyres can produce
+        public float lateralStiffness = 16.4f;   // 1/s (exact-decay form; same as the old per-step 14 at 50 Hz)
+        public float yawResponse = 9.9f;         // 1/s (exact form; same as the old per-step 9 at 50 Hz)
+        public float maxYawAccel = 6f;           // rad/s^2: softer snap-back after impacts (steering needs < 4)
         public float maxYawRate = 2.2f;          // rad/s hard safety clamp (a car at the grip limit is < 1.5)
 
         [Header("Suspension (raycast)")]
         public Vector3[] wheelAnchors = { new Vector3(-.8f, .75f, 1.45f), new Vector3(.8f, .75f, 1.45f), new Vector3(-.8f, .75f, -1.45f), new Vector3(.8f, .75f, -1.45f) };
         public float restLength = .63f, maxLength = .95f;
-        public float springRate = 82000f, damperRate = 7400f;
+        public float springRate = 82000f, damperRate = 9400f;   // damping ratio ~0.7: ~5% overshoot (was ~13%)
 
         [Header("Safeguards")]
         public float stuckSeconds = 3.5f;
+
+        [Header("Comfort and collision limits (gameplay-tuned, not measured car data)")]
+        public float maxLateralAccel = 7f;          // m/s^2 the yaw target approaches softly
+        public float throttleRiseRate = 2.5f;       // pedal units/s: full throttle builds over 0.4 s (no lurch)
+        public float throttleFallRate = 6f;
+        public float impactYawMargin = .6f;         // rad/s a collision may add on top of the steering-demanded yaw
+        public float maxDepenetrationSpeed = 1.5f;  // m/s PhysX push-out cap (Unity default 10)
+        public float maxRiseSpeed = 1.2f;           // m/s cap on upward body speed (no launches)
+        public float kerbClimbRate = .6f;           // m/s (+ |v| * maxRampGrade): how fast the ground under a wheel may rise
+        public float maxRampGrade = .15f;
 
         public bool externalControl;             // editor self-test drives the body directly
         public VehicleGear Gear { get; private set; } = VehicleGear.Park;
@@ -73,9 +83,12 @@ namespace Tatweer
         public event Action<float, Collision> Impact;         // impact speed (km/h) along the contact normal
 
         Rigidbody rb;
-        float brakePressure, stuckTime, contactUntil;
+        float brakePressure, stuckTime, contactUntil, throttleSmoothed, lastTargetYaw;
         readonly RaycastHit[] hits = new RaycastHit[6];
         int groundedWheels;
+        readonly float[] wheelGround = new float[8];
+        readonly bool[] wheelHad = new bool[8];
+        public float LongitudinalAccel { get; private set; }   // m/s^2, filtered 0.1 s (vignette / body motion)
 
         void Awake()
         {
@@ -85,6 +98,7 @@ namespace Tatweer
             rb.linearDamping = 0;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            rb.maxDepenetrationVelocity = maxDepenetrationSpeed;
             rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
         }
 
@@ -109,7 +123,7 @@ namespace Tatweer
                 float best = float.MaxValue, ground = 0;
                 for (int i = 0; i < c; i++)
                 {
-                    if (hits[i].rigidbody == rb || hits[i].collider.attachedRigidbody == rb) continue;
+                    if (hits[i].rigidbody) continue;            // own chassis, AI cars, pedestrians
                     if (hits[i].distance < best) { best = hits[i].distance; ground = hits[i].point.y; }
                 }
                 if (best == float.MaxValue) continue;
@@ -141,6 +155,7 @@ namespace Tatweer
             rb.isKinematic = false;
             rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero;
             steerInput = throttle = brake = 0; brakePressure = 0;
+            throttleSmoothed = 0; LongitudinalAccel = 0; for (int i = 0; i < wheelHad.Length; i++) wheelHad[i] = false;
             stuckTime = 0; NeedsRecovery = false; SignedSpeed = 0; LastImpactKmh = 0;
             Gear = handbrake ? VehicleGear.Park : VehicleGear.Drive;
         }
@@ -161,6 +176,7 @@ namespace Tatweer
             Vector3 right = Vector3.Cross(Vector3.up, fwd);
             Vector3 v = rb.linearVelocity;
             float vLong = Vector3.Dot(v, fwd), vLat = Vector3.Dot(v, right);
+            LongitudinalAccel += ((vLong - SignedSpeed) / dt - LongitudinalAccel) * (1 - Mathf.Exp(-dt / .1f));
             SignedSpeed = vLong;
             if (externalControl) { UpdateSteerAngle(vLong); return; }
 
@@ -168,8 +184,10 @@ namespace Tatweer
             else if (Gear == VehicleGear.Park) Gear = VehicleGear.Drive;
             // Right trigger = accelerator (forward in Drive, backward in Reverse), left trigger = brake in every gear.
             // Braking takes priority: any brake input cuts the throttle.
-            float accelPedal = brake > .05f ? 0f : throttle, brakePedal = brake;
-            if (Gear == VehicleGear.Park) { accelPedal = 0; brakePedal = 1; }
+            float brakePedal = Gear == VehicleGear.Park ? 1f : brake;
+            if (brake > .05f || Gear == VehicleGear.Park) throttleSmoothed = 0;          // the brake still cuts at once
+            else throttleSmoothed = Mathf.MoveTowards(throttleSmoothed, throttle, (throttle > throttleSmoothed ? throttleRiseRate : throttleFallRate) * dt);
+            float accelPedal = throttleSmoothed;
             brakePressure = Mathf.MoveTowards(brakePressure, brakePedal, brakeBuildRate * dt);
 
             float speedAbs = Mathf.Abs(vLong);
@@ -190,39 +208,51 @@ namespace Tatweer
                 }
                 float resist = speedAbs > .05f ? rollingResistance + aeroDrag * vLong * vLong + (accelPedal < .05f ? engineBraking : 0) : 0;
                 float stopping = resist + brakePressure * maxBrakeDecel;
-                float newLong = vLong + drive * dt;
+                float traction = Mathf.Clamp01(groundedWheels / 4f + .25f);
+                float newLong = vLong + drive * traction * dt;
                 float dec = stopping * dt;
                 if (Mathf.Abs(newLong) <= dec) newLong = 0; else newLong -= Mathf.Sign(newLong) * dec;
                 if (newLong > maxSpeedKmh / 3.6f) newLong = maxSpeedKmh / 3.6f;
                 if (newLong < -reverseMaxKmh / 3.6f) newLong = -reverseMaxKmh / 3.6f;
 
                 // ---- lateral grip (friction-limited)
-                float latChange = -vLat * Mathf.Min(1, lateralStiffness * dt);
-                float maxLat = tyreMu * 9.81f * dt * Mathf.Clamp01(groundedWheels / 4f + .25f);
+                float latChange = -vLat * (1 - Mathf.Exp(-lateralStiffness * dt));
+                float maxLat = tyreMu * 9.81f * dt * traction;
                 latChange = Mathf.Clamp(latChange, -maxLat, maxLat);
                 // Standstill hold (no creeping on the frictionless chassis). Applied INSTEAD of the velocity change:
                 // queuing a velocity change and then zeroing the velocity in the same step made the car oscillate
                 // at +-0.19 m/s (0.7 km/h) indefinitely.
-                bool hold = accelPedal < .05f && Mathf.Abs(newLong) < .05f && Mathf.Abs(vLat) < .3f && brakePressure > .05f;
+                bool hold = accelPedal < .05f && Mathf.Abs(newLong) < .05f && Mathf.Abs(vLat) < .3f && brakePressure > .05f
+                            && Time.time >= contactUntil;   // while something pushes, brake through forces instead of zeroing
                 if (hold) { var lv = rb.linearVelocity; rb.linearVelocity = new Vector3(0, lv.y, 0); }
                 else rb.AddForce(fwd * (newLong - vLong) + right * latChange, ForceMode.VelocityChange);
 
                 // ---- yaw from the tyres
                 float delta = UpdateSteerAngle(vLong) * Mathf.Deg2Rad;
-                float targetYaw = vLong * Mathf.Tan(delta) / wheelBase;
-                float gripYaw = tyreMu * 9.81f / Mathf.Max(speedAbs, 1f);
-                targetYaw = Mathf.Clamp(targetYaw, -gripYaw, gripYaw);
+                float kinYaw = vLong * Mathf.Tan(delta) / wheelBase;
+                // soft cornering limit: linear for small inputs, rounds off towards the limit instead of a hard clamp
+                float gripYaw = Mathf.Min(tyreMu * 9.81f, maxLateralAccel) * traction / Mathf.Max(speedAbs, 1f);
+                float x = kinYaw / gripYaw;
+                float targetYaw = gripYaw * x / Mathf.Pow(1 + x * x * x * x, .25f);
+                lastTargetYaw = targetYaw;
                 float yaw = rb.angularVelocity.y;
-                float yawAccel = Mathf.Clamp((targetYaw - yaw) * yawResponse, -maxYawAccel, maxYawAccel);
+                // a collision may add at most impactYawMargin on top of the steering demand (no camera-whipping spins)
+                rb.maxAngularVelocity = Mathf.Min(maxYawRate, Mathf.Abs(targetYaw) + impactYawMargin);
+                if (Time.time < contactUntil && Mathf.Abs(yaw - targetYaw) > impactYawMargin)
+                { yaw = targetYaw + Mathf.Sign(yaw - targetYaw) * impactYawMargin; rb.angularVelocity = new Vector3(0, yaw, 0); }
+                float yawGain = (1 - Mathf.Exp(-yawResponse * dt)) / dt;
+                float yawAccel = Mathf.Clamp((targetYaw - yaw) * yawGain, -maxYawAccel * traction, maxYawAccel * traction);
                 rb.AddTorque(Vector3.up * yawAccel, ForceMode.Acceleration);
 
-                if (hold) rb.angularVelocity = new Vector3(0, rb.angularVelocity.y * .5f, 0);
+                if (hold) rb.angularVelocity = new Vector3(0, rb.angularVelocity.y * Mathf.Exp(-35f * dt), 0);
             }
             else UpdateSteerAngle(vLong);
 
             // ---- safeguards against abnormal states
             var av = rb.angularVelocity;
             if (Mathf.Abs(av.y) > maxYawRate) rb.angularVelocity = new Vector3(0, Mathf.Sign(av.y) * maxYawRate, 0);
+            var lv2 = rb.linearVelocity;
+            if (lv2.y > maxRiseSpeed) rb.linearVelocity = new Vector3(lv2.x, maxRiseSpeed, lv2.z);   // no launches
             bool pushing = throttle > .5f && brake < .05f && speedAbs < .8f && Time.time < contactUntil;
             stuckTime = pushing ? stuckTime + dt : Mathf.Max(0, stuckTime - dt * 2);
             NeedsRecovery = stuckTime > stuckSeconds;
@@ -238,23 +268,24 @@ namespace Tatweer
         void Suspension(float dt)
         {
             groundedWheels = 0;
-            float up = Vector3.Dot(rb.linearVelocity, Vector3.up);
-            float force = 0;
-            foreach (var a in wheelAnchors)
+            float up = Vector3.Dot(rb.linearVelocity, Vector3.up), speed = Mathf.Abs(SignedSpeed), force = 0;
+            for (int w = 0; w < wheelAnchors.Length; w++)
             {
-                Vector3 origin = transform.TransformPoint(a);
+                Vector3 origin = transform.TransformPoint(wheelAnchors[w]);
                 int n = Physics.RaycastNonAlloc(origin, Vector3.down, hits, maxLength, ~0, QueryTriggerInteraction.Ignore);
                 float best = float.MaxValue;
-                for (int i = 0; i < n; i++)
-                {
-                    if (hits[i].rigidbody == rb || hits[i].collider.attachedRigidbody == rb) continue;
-                    if (hits[i].distance < best) best = hits[i].distance;
-                }
-                if (best > maxLength) continue;
+                for (int i = 0; i < n; i++) { if (hits[i].rigidbody) continue; if (hits[i].distance < best) best = hits[i].distance; }   // never stand on moving bodies
+                if (best > maxLength) { wheelHad[w] = false; continue; }
+                // A ray "wheel" sees a kerb face as an instant step: let the ground under a wheel rise no faster than a
+                // tyre rolling up an edge (m/s, so independent of the timestep). Drops and first contact are immediate.
+                float ground = origin.y - best;
+                if (wheelHad[w] && ground > wheelGround[w])
+                    ground = Mathf.Min(ground, wheelGround[w] + (kerbClimbRate + speed * maxRampGrade) * dt);
+                wheelGround[w] = ground; wheelHad[w] = true;
                 groundedWheels++;
-                float compression = restLength - best;
+                float compression = restLength - (origin.y - ground);
                 if (compression <= 0) continue;
-                force += springRate * compression - damperRate * up;
+                force += Mathf.Max(0, springRate * compression - damperRate * up);   // a wheel pushes, never pulls
             }
             Grounded = groundedWheels > 0;
             if (force > 0) rb.AddForce(Vector3.up * force, ForceMode.Force);
@@ -273,6 +304,16 @@ namespace Tatweer
             return true;
         }
 
+        // Runs right after PhysX resolved the contact (same step): the spin a hit may add on top of the steering demand
+        // is capped before the camera ever sees it.
+        void LimitImpactYaw()
+        {
+            if (externalControl || !rb) return;
+            float yaw = rb.angularVelocity.y;
+            if (Mathf.Abs(yaw - lastTargetYaw) > impactYawMargin)
+                rb.angularVelocity = new Vector3(0, lastTargetYaw + Mathf.Sign(yaw - lastTargetYaw) * impactYawMargin, 0);
+        }
+
         void OnCollisionEnter(Collision c)
         {
             if (c.contactCount == 0) return;
@@ -280,6 +321,7 @@ namespace Tatweer
             Vector3 nh = Vector3.ProjectOnPlane(n, Vector3.up);
             if (nh.magnitude < .5f) return;                      // ground / curb top contact, not an impact
             contactUntil = Time.time + .5f;
+            LimitImpactYaw();
             float impact = Mathf.Abs(Vector3.Dot(c.relativeVelocity, nh.normalized)) * 3.6f;
             LastImpactKmh = impact;
             Impact?.Invoke(impact, c);
@@ -287,7 +329,7 @@ namespace Tatweer
 
         void OnCollisionStay(Collision c)
         {
-            if (c.contactCount > 0 && Vector3.ProjectOnPlane(c.GetContact(0).normal, Vector3.up).magnitude >= .5f) contactUntil = Time.time + .25f;
+            if (c.contactCount > 0 && Vector3.ProjectOnPlane(c.GetContact(0).normal, Vector3.up).magnitude >= .5f) { contactUntil = Time.time + .25f; LimitImpactYaw(); }
         }
     }
 }

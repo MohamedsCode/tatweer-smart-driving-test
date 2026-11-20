@@ -133,9 +133,20 @@ namespace Tatweer
             progressT.gameObject.SetActive(drivingVisible);
         }
 
-        public void ShowWarning(string message, HudTone tone, float seconds)
+        public void HideWarning() { warnUntil = 0; pendingMsg = null; }
+        static float ReadingSeconds(string s) { int w = 1; foreach (char c in s) if (c == ' ') w++; return Mathf.Clamp(1.2f + .3f * w, 2.5f, 6f); }
+
+        public void ShowWarning(string message, HudTone tone, float seconds, int priority)
         {
-            int pr = (int)tone;
+            seconds = Mathf.Max(seconds, ReadingSeconds(message));
+            ShowWarningCore(message, tone, seconds, priority);
+        }
+
+        public void ShowWarning(string message, HudTone tone, float seconds) => ShowWarning(message, tone, seconds, (int)tone);
+
+        void ShowWarningCore(string message, HudTone tone, float seconds, int priority)
+        {
+            int pr = priority;
             if (warnMsg != null && Time.time < warnUntil && pr < warnPriority)
             {
                 // Lower priority while something more important is showing: keep only the latest one waiting.
@@ -143,6 +154,9 @@ namespace Tatweer
                 return;
             }
             if (warnMsg == message && Time.time < warnUntil) { warnUntil = Time.time + seconds; return; }
+            // the message being replaced still had time to run: show it again after this one (keeps outcomes visible)
+            if (warnMsg != null && warnMsg != message && Time.time < warnUntil - .8f && warnPriority >= pendingPriority)
+            { pendingMsg = warnMsg; pendingTone = warnTone; pendingDuration = warnUntil - Time.time; pendingPriority = warnPriority; }
             warnMsg = message; warnTone = tone; warnPriority = pr; warnUntil = Time.time + Mathf.Max(2.5f, seconds);
             LayoutWarning(message);
             Color c = ToneColor(tone);
@@ -409,7 +423,7 @@ namespace Tatweer
             if (!showing && warnMsg != null && warnAlpha <= .01f)
             {
                 warnMsg = null; warnPriority = -1;
-                if (pendingMsg != null) { var m = pendingMsg; pendingMsg = null; int p = pendingPriority; pendingPriority = -1; ShowWarning(m, pendingTone, pendingDuration); }
+                if (pendingMsg != null) { var m = pendingMsg; pendingMsg = null; int p = pendingPriority; pendingPriority = -1; ShowWarningCore(m, pendingTone, pendingDuration, p); }
             }
             float target = showing ? 1 : 0;
             warnAlpha = Mathf.MoveTowards(warnAlpha, target, dt / .25f);

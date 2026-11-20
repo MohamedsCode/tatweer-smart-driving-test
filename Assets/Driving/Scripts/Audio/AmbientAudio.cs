@@ -14,12 +14,17 @@ namespace Tatweer
         public DrivingSimulator simulator;
         public AudioMixerGroup voiceGroup, warningGroup, vehicleGroup, ambienceGroup;
         [Header("Base volumes (deliberately low)")]
-        public float bedVolume = .14f, windVolume = .07f, birdVolume = .09f, engineVolume = .16f, roadVolume = .2f;
-        public float duckTo = .4f;
+        public float bedVolume = .14f, windVolume = .06f, birdVolume = .22f, engineVolume = .16f, roadVolume = .2f, speedWindVolume = .25f;
+        [Header("Gain while the instructor speaks (graded: the car itself barely dips, so it never 'pumps')")]
+        public float duckAmbience = .45f, duckTraffic = .5f, duckVehicle = .75f;
+        public float duckAttack = .15f, duckRelease = .6f, duckHold = .25f;     // hold bridges gaps between sentences
 
-        AudioSource bed, wind, engine, road, bird;
+        AudioSource bed, wind, engine, road, bird, speedWind;
+        AudioLowPassFilter roadLp, speedWindLp;
+        PatrolDashboard dash;
         AudioClip[] birds;
-        float duck = 1, nextBird, level = 1;
+        float duck = 1, open = 1, lastSpeech = -9, nextBird, level = 1;
+        public float TrafficGain { get; private set; } = 1f;               // read by AI traffic engines
         static readonly string[] LevelNames = { "Off", "Low", "Normal" };
         int levelIndex = 2;
         public string LevelName => LevelNames[levelIndex];
@@ -48,7 +53,15 @@ namespace Tatweer
             road.transform.localPosition = new Vector3(0, .5f, 0);
             // cabin muffling for the outside world
             foreach (var s in new[] { bed, wind }) { var lp = s.gameObject.AddComponent<AudioLowPassFilter>(); lp.cutoffFrequency = 2200; }
+            // air over the body: silent in town, rises with speed squared (separate from the outdoor breeze)
+            speedWind = Loop("Speed wind", wind.clip, vehicleGroup, car, .3f, false);
+            speedWind.transform.localPosition = new Vector3(0, 1.3f, .8f);
+            speedWindLp = speedWind.gameObject.AddComponent<AudioLowPassFilter>(); speedWindLp.cutoffFrequency = 700;
+            roadLp = road.gameObject.AddComponent<AudioLowPassFilter>(); roadLp.cutoffFrequency = 700;
+            bird.minDistance = 8;
+            dash = FindFirstObjectByType<PatrolDashboard>();
             bed.time = Random.Range(0, bed.clip ? bed.clip.length : 0); bed.Play(); wind.Play(); engine.Play(); road.Play();
+            if (speedWind.clip) { speedWind.time = Random.Range(0, speedWind.clip.length); speedWind.Play(); }
             nextBird = Time.time + Random.Range(6, 14);
             if (voiceGroup || warningGroup) RouteVoices();
         }
@@ -92,26 +105,36 @@ namespace Tatweer
         void Update()
         {
             if (!simulator) return;
-            float dt = Time.unscaledDeltaTime;
-            duck = Mathf.MoveTowards(duck, VoiceSpeaking() ? duckTo : 1f, dt * (VoiceSpeaking() ? 3f : .8f));
+            float dt = Time.unscaledDeltaTime, now = Time.unscaledTime;
+            if (VoiceSpeaking()) lastSpeech = now;
+            bool duckOn = now - lastSpeech < duckHold;
+            open = Mathf.MoveTowards(open, duckOn ? 0f : 1f, dt / (duckOn ? duckAttack : duckRelease));
+            duck = Mathf.Lerp(duckAmbience, 1f, open);
+            float dV = Mathf.Lerp(duckVehicle, 1f, open);
+            TrafficGain = Mathf.Lerp(duckTraffic, 1f, open);
             bool paused = simulator.State == SessionState.Paused;
-            float a = level * duck * (paused ? .5f : 1f);
+            float a = level * duck * (paused ? .5f : 1f), run = paused ? 0f : 1f;
             var car = simulator.Car;
-            float kmh = car ? car.SpeedKmh : 0;
+            float kmh = car ? car.SpeedKmh : 0, load = car ? car.throttle : 0;
             bed.volume = bedVolume * a;
-            wind.volume = windVolume * a * (1 + kmh / 120f);                  // a little more air at speed
-            // engine: pitch follows a simple automatic-gearbox RPM model; volume rises gently with load
-            float load = car ? car.throttle : 0;
-            float band = Mathf.Repeat(kmh, 22f) / 22f;
-            float rpmN = kmh < 1 ? 0 : .25f + .55f * band + .2f * load;
-            engine.pitch = Mathf.Lerp(engine.pitch, 1f + rpmN * 1.6f, 1 - Mathf.Exp(-6 * dt));
-            engine.volume = engineVolume * Mathf.Lerp(.55f, 1.4f, Mathf.Max(rpmN, load * .6f)) * duck * (paused ? 0 : 1);
-            road.volume = roadVolume * Mathf.Clamp01(kmh / 90f) * duck * (paused ? 0 : 1);
-            road.pitch = .85f + .3f * Mathf.Clamp01(kmh / 120f);
+            wind.volume = windVolume * a;                                       // outdoor breeze: constant and very low
+            // engine pitch follows the tachometer (same automatic-gearbox RPM the driver sees), modest range
+            float rpm = dash ? dash.Rpm : (kmh < 1 ? 750f : 1300f + kmh * 25f);
+            float rpmN = Mathf.InverseLerp(750f, 5200f, rpm);
+            engine.pitch = Mathf.Lerp(engine.pitch, Mathf.Lerp(.92f, 1.9f, rpmN), 1 - Mathf.Exp(-8 * dt));
+            engine.volume = engineVolume * Mathf.Lerp(.6f, 1.25f, Mathf.Max(rpmN * .6f, load)) * dV * run;
+            // tyres: low rumble in town, brighter hiss with speed
+            float sN = Mathf.Clamp01(kmh / 80f);
+            road.volume = roadVolume * Mathf.Pow(sN, .7f) * dV * run; road.pitch = .8f + .35f * sN;
+            roadLp.cutoffFrequency = Mathf.Lerp(700f, 4000f, sN);
+            float w = Mathf.Clamp01((kmh - 25f) / 75f);
+            speedWind.volume = speedWindVolume * w * w * dV * run; speedWind.pitch = .75f + .45f * w;
+            speedWindLp.cutoffFrequency = Mathf.Lerp(700f, 2600f, w);
             // occasional distant bird, placed in the world near the player (localized, never constant)
             if (Time.time > nextBird && level > 0 && birds.Length > 0)
             {
                 nextBird = Time.time + Random.Range(12f, 30f);
+                if (kmh > 40f) return;                                              // birds are heard when slow / stopped
                 Vector3 p = simulator.vehicle.position + Quaternion.Euler(0, Random.Range(0, 360f), 0) * Vector3.forward * Random.Range(15f, 35f) + Vector3.up * Random.Range(4f, 9f);
                 bird.transform.position = p;
                 bird.PlayOneShot(birds[Random.Range(0, birds.Length)], birdVolume * a * Random.Range(.6f, 1f));

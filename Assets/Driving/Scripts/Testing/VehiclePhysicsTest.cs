@@ -135,7 +135,7 @@ namespace Tatweer
                 per.Append($" #{i + 1}: yaw {maxYaw:0.00} -> {rb.angularVelocity.y:0.000}, {car.SpeedKmh:0.0} km/h;");
                 if (Mathf.Abs(rb.angularVelocity.y) > .05f) allSettled = false;
             }
-            Report("Repeated collisions (5 x 30 km/h, varied angles): no torque accumulation, settles every time", worst < 2.25f && allSettled && !nan, $"worst yaw {worst:0.00} rad/s, settled={allSettled};{per}");
+            Report("Repeated collisions (5 x 30 km/h, varied angles): no torque accumulation, settles every time", worst < .7f && allSettled && !nan, $"worst yaw {worst:0.00} rad/s, settled={allSettled};{per}");
             Kill(wall2);
 
             // ---- 9. restart after a collision

@@ -59,7 +59,7 @@ namespace Tatweer
             ReactionTime = -1; stepOutTime = -1;
             int n = route ? route.steps.Length : 0;
             Results = new InstructionResult[n]; Reasons = new string[n];
-            Current = -1; Repositions = 0; Finished = false; phase = Phase.Idle;
+            Current = -1; Repositions = 0; Finished = false; phase = Phase.Idle; introVoiceAt = -1;
             stepViolations.Clear();
             if (voice) voice.Stop();
             ShowMarker(false);
@@ -70,9 +70,10 @@ namespace Tatweer
             ResetAll();
             if (!route || route.steps.Length == 0) return;
             phase = Phase.Intro;
-            float len = Play(route.introVoiceId);
-            if (VRHud.Instance) VRHud.Instance.ShowWarning(route.introText, HudTone.Info, Mathf.Max(4f, len));
-            phaseUntil = Time.time + Mathf.Max(3.5f, len + .4f);
+            // The welcome card already shows the rules and the welcome voice already said "Welcome": the intro
+            // voice starts after the door has closed and skips its opening "Welcome.". No popup repeating it.
+            introVoiceAt = Time.time + .9f;
+            phaseUntil = float.MaxValue;
         }
 
         float Play(string id)
@@ -126,6 +127,8 @@ namespace Tatweer
             ShowMarker(false);
         }
 
+        static string Capital(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1);
+
         void Resolve(bool success, string reason)
         {
             if (phase != Phase.Active || Results[Current] != InstructionResult.Pending) return;
@@ -135,7 +138,7 @@ namespace Tatweer
             CleanupStep();
             // Outcome is shown as a popup only: the voice is reserved for the instructions themselves.
             if (success && HapticsManager.Instance) HapticsManager.Instance.PulseBoth(HapticsManager.Kind.Success);
-            if (VRHud.Instance) VRHud.Instance.ShowWarning((success ? "Instruction complete: " : "Instruction failed: ") + reason, success ? HudTone.Success : HudTone.Medium, 3.5f);
+            if (VRHud.Instance) VRHud.Instance.ShowWarning(success ? Capital(reason) : "Missed: " + reason, success ? HudTone.Success : HudTone.Medium, 3.5f, 3);
             PushProgress();
             Debug.Log($"[Instructions] {Current + 1}. {s.title}: {(success ? "SUCCESS" : "FAILED")} - {reason}");
             phase = Phase.Between;
@@ -150,7 +153,14 @@ namespace Tatweer
             switch (phase)
             {
                 case Phase.Intro:
-                    if (Time.time >= phaseUntil) Activate(0);
+                    if (introVoiceAt > 0 && Time.time >= introVoiceAt)
+                    {
+                        introVoiceAt = -1;
+                        float len = Play(route.introVoiceId);
+                        if (len > 1.5f && voice) { voice.time = .85f; len -= .85f; }
+                        phaseUntil = Time.time + Mathf.Max(3f, len + .6f);
+                    }
+                    else if (introVoiceAt < 0 && Time.time >= phaseUntil) Activate(0);
                     break;
                 case Phase.Between:
                     if (Time.time < phaseUntil || Speaking) break;
@@ -174,7 +184,7 @@ namespace Tatweer
         void Evaluate(InstructionStep s)
         {
             var P = net.Player;
-            if (Time.time - stepStart > s.timeLimit) { Resolve(false, "the instruction was not completed in time."); return; }
+            if (Time.time - stepStart > s.timeLimit) { Resolve(false, "time ran out for this instruction."); return; }
             switch (s.kind)
             {
                 case InstructionKind.Turn:
@@ -199,7 +209,7 @@ namespace Tatweer
                     bool inLanes = net.PlayerInApproachLanes(a, 2f);
                     var st = co ? co.StateForApproach(s.approach) : SignalState.Green;
                     if (inLanes && past < 0 && past > -40 && st != SignalState.Green) sawRed = true;
-                    if (inLanes && past < .5f && past > -25 && P.speedKmh < 1.5f && st == SignalState.Red) stoppedAtLine = true;
+                    if (inLanes && past < .5f && past > -30 && P.speedKmh < 1.5f && st == SignalState.Red) stoppedAtLine = true;   // same 30 m zone the signal accepts
                     if (inLanes && prevPast > -900 && prevPast < 0 && past >= 0)
                     {
                         if (st == SignalState.Red) Resolve(false, "the car crossed the stop line on red.");
@@ -232,7 +242,7 @@ namespace Tatweer
                         crossingArmed = true;
                         pc.ScriptGo();
                         stepOutTime = Time.time; ReactionTime = -1;
-                        if (InstructorWarningManager.Instance) InstructorWarningManager.Instance.Warn("ped_ahead", "Pedestrian crossing ahead", WarningPriority.Low, 20);
+                        // (no popup: the instruction voice and the navigation card already announce the crossing)
                     }
                     // Reaction time: from the pedestrian stepping out to the first firm brake (GITEXVR-style measure).
                     if (crossingArmed && ReactionTime < 0 && simulator && simulator.Car && simulator.Car.brake > .2f && Time.time - stepOutTime > .05f)
@@ -292,7 +302,7 @@ namespace Tatweer
                 // Took a different exit: this is the instruction's own failure condition.
                 if (enteredJunction) { offRouteTime = 0; Resolve(false, s.failText); return; }
             }
-            if (!Rerouting) { Rerouting = true; if (VRHud.Instance) VRHud.Instance.ShowInfo("Re-routing", 2.5f); }
+            if (!Rerouting) Rerouting = true;                // the navigation card shows "Re-routing" and the way back
             float back = NavigationGuide.Current().distance;
             if (offRouteTime > offRouteSeconds + offRouteFallbackSeconds || back > 900f)
             {
@@ -317,9 +327,11 @@ namespace Tatweer
         void Reposition(InstructionStep s)
         {
             Repositions++;
+            ScreenFade.Blink(simulator ? simulator.head : null);
+            stepStart = Time.time; offRouteTime = 0;                  // a fresh time limit after being put back
             if (simulator && simulator.Car) simulator.Car.ResetTo(s.resumePosition, Quaternion.LookRotation(Flat(s.resumeForward).normalized, Vector3.up));
             if (simulator && simulator.Car) simulator.Car.handbrake = false;
-            if (VRHud.Instance) VRHud.Instance.ShowWarning("Back on route", HudTone.Low, 3.5f);
+            if (VRHud.Instance) VRHud.Instance.ShowWarning("Car moved back to the route", HudTone.Low, 3.5f);
             prevPast = -999; enteredJunction = false;
         }
 
@@ -398,7 +410,8 @@ namespace Tatweer
 
         // ---- self-test hooks
         public void TestResolve(bool success) { if (phase == Phase.Active) Resolve(success, success ? "test pass" : "test fail"); }
-        public void TestSkipWaits() { phaseUntil = 0; if (voice) voice.Stop(); }
+        public void TestSkipWaits() { phaseUntil = 0; if (introVoiceAt > 0) introVoiceAt = Time.time; if (voice) voice.Stop(); }
+        float introVoiceAt = -1;
         public string PhaseName => phase.ToString();
     }
 }

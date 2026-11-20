@@ -29,7 +29,8 @@ namespace Tatweer.RoadRules
             float kmh = net.Player.speedKmh;
             if (dashboard) { dashboard.speedLimit = limit; dashboard.overspeedLevel = level; }
             if (VRHud.Instance) VRHud.Instance.SetSpeedLimit(limit, level);
-            if (!net.Player.running || net.Player.paused) { if (level > 0) Close(); return; }
+            if (!net.Player.running) { if (level > 0) Close(); return; }
+            if (net.Player.paused) return;                            // pause holds the episode (no double record, no reset)
             float excess = kmh - limit;
             if (excess > cfg.speedNoiseToleranceKmh)
             {

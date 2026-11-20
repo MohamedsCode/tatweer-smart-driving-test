@@ -76,6 +76,7 @@ namespace Tatweer
                 bool stopped = net.Player.speedKmh < 2f;
                 if (st == SignalState.Green) info.action = info.distance < 25f ? "Green: go when clear" : "Traffic light ahead";
                 else if (stopped && info.distance < 12f) { info.action = "Wait for green"; info.showDistance = false; }
+                else if (stopped && info.distance < 70f) info.action = "Move up to the stop line";
                 else info.action = info.distance < 60f ? "Prepare to stop" : "Stop at the red light";
             }
             if (step.kind == InstructionKind.ReachDestination && Vector3.Distance(Flat(net.Player.position), Flat(step.destination)) < step.destinationRadius) { info.action = "You have arrived"; info.showDistance = false; }

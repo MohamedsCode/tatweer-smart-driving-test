@@ -57,15 +57,21 @@ namespace Tatweer.RoadRules
 
         // Rule alerts are visual only (HUD popup, priority-coloured, cooled down per id). The instructor's voice is
         // reserved for the driving instructions, so she never talks over herself or nags about mistakes.
+        // "Ahead" notices the active instruction already gives (voice + navigation card) are not repeated as popups.
+        static readonly System.Collections.Generic.HashSet<string> CoveredByInstruction = new System.Collections.Generic.HashSet<string> { "tl_ahead", "tl_wait_green", "stop_ahead", "ped_ahead" };
+
         public bool Warn(string id, string text, WarningPriority priority, float cooldown = 8f)
         {
             if (simulator && simulator.State != SessionState.Driving) return false;
+            var imNow = Tatweer.InstructionManager.Instance;
+            if (CoveredByInstruction.Contains(id) && imNow && imNow.Current >= 0) return true;
             if (lastPlayed.TryGetValue(id, out float t) && Time.time - t < cooldown) return false;
             lastPlayed[id] = Time.time;
             currentPriority = priority;
             LastText = text;
             if (Tatweer.VRHud.Instance)
                 Tatweer.VRHud.Instance.ShowWarning(text, priority == WarningPriority.High ? Tatweer.HudTone.High : priority == WarningPriority.Medium ? Tatweer.HudTone.Medium : Tatweer.HudTone.Low, priority == WarningPriority.High ? 4f : 3f);
+            if (priority == WarningPriority.High) Tatweer.UiKit.PlayAlertSound();       // audible without a voice
             return true;
         }
 

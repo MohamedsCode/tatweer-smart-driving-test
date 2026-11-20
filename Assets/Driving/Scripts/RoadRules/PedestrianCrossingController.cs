@@ -12,7 +12,7 @@ namespace Tatweer.RoadRules
 
         // Stroll = walking along the footway (approaching the crossing, or carrying on after crossing).
         enum PedMode { Waiting, Crossing, Retreat, Stroll }
-        class Ped { public PedestrianAgent agent; public PedMode mode; public float side = -1; public float s; public float waitUntil; public float laneOffset; public bool held; public float along, alongTarget, pauseUntil; }
+        class Ped { public PedestrianAgent agent; public PedMode mode; public float side = -1; public float s; public float waitUntil; public float laneOffset; public bool held; public float along, alongTarget, pauseUntil; public float pace = 1f; }
         Ped[] peds;
         RoadNetwork net; RoadRulesConfig cfg; Crossing c;
         static int activeCount;
@@ -61,7 +61,7 @@ namespace Tatweer.RoadRules
             peds = new Ped[agents.Length];
             for (int i = 0; i < agents.Length; i++)
             {
-                peds[i] = new Ped { agent = agents[i], side = i % 2 == 0 ? -1 : 1, laneOffset = (i - (agents.Length - 1) * .5f) * 1.1f };
+                peds[i] = new Ped { agent = agents[i], side = i % 2 == 0 ? -1 : 1, laneOffset = (i - (agents.Length - 1) * .5f) * 1.1f, pace = .85f + .3f * ((i * 37 + 11) % 10) / 9f };   // strolling pedestrians do not walk in lockstep
                 peds[i].s = peds[i].side * (c.halfLength + 1.3f);
                 peds[i].waitUntil = Time.time + 2 + (float)rnd.NextDouble() * 6;
                 Place(peds[i]);
@@ -163,8 +163,8 @@ namespace Tatweer.RoadRules
             {
                 // Walk along the footway; when back at the crossing point, wait at the kerb.
                 bool walking = Time.time >= p.pauseUntil && Mathf.Abs(p.alongTarget - p.along) > .01f;
-                if (walking) p.along = Mathf.MoveTowards(p.along, p.alongTarget, cfg.pedestrianWalkSpeed * .9f * dt);
-                p.agent.Animate(walking, cfg.pedestrianWalkSpeed * .9f);
+                if (walking) p.along = Mathf.MoveTowards(p.along, p.alongTarget, cfg.pedestrianWalkSpeed * .9f * p.pace * dt);
+                p.agent.Animate(walking, cfg.pedestrianWalkSpeed * .9f * p.pace);
                 Place(p);
                 if (!walking && Time.time >= p.pauseUntil)
                 {

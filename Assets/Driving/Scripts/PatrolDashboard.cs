@@ -29,6 +29,7 @@ namespace Tatweer
         DrivingSimulator sim;
         VehicleController car;
         float shownSpeed, shownRpm;
+        public float Rpm => shownRpm;                       // shared with the engine sound
         int shownKmh = -1; string shownGear = "";
         bool lastLit, leftWas, rightWas;
         AudioClip tick, tock;
@@ -88,7 +89,7 @@ namespace Tatweer
             if (leftArrow && leftLit != leftWas) { leftArrow.sharedMaterial = leftLit ? arrowOn : arrowOff; leftWas = leftLit; }
             if (rightArrow && rightLit != rightWas) { rightArrow.sharedMaterial = rightLit ? arrowOn : arrowOff; rightWas = rightLit; }
             bool lit = leftLit || rightLit;
-            if (indicator != 0 && lit != lastLit && relay) relay.PlayOneShot(lit ? tick : tock, .5f);
+            // the relay sound is played once by VehicleSounds (mixer-routed); playing it here too doubled every tick
             lastLit = lit;
         }
     }

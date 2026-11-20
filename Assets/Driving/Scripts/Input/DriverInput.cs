@@ -108,10 +108,13 @@ namespace Tatweer
             if (!haveRot && rRot.activeControl != null) { rot = rRot.ReadValue<Quaternion>(); haveRot = true; }
 
             // Desktop keyboard (editor testing): W accelerate, S brake, A/D steer, Q/E indicators, Enter confirm, P/Esc pause, V reverse.
-            var k = Keyboard.current;
+            // Every connected keyboard is read (OR'ed): "Keyboard.current" can switch between devices from frame to
+            // frame, which made a held key flicker and produce false presses.
             KeyboardSteer = false; KeyboardReverseToggle = false; KeyRestart = KeyNewUser = KeyRecenter = false;
-            if (k != null)
+            bool kv = false, kr = false, kn = false, kf = false;
+            foreach (var dev in InputSystem.devices)
             {
+                if (!(dev is Keyboard k) || !k.added) continue;
                 if (k.wKey.isPressed) rt = 1;
                 if (k.sKey.isPressed) lt = 1;
                 if (k.aKey.isPressed) { rs.x = -1; KeyboardSteer = true; }
@@ -119,18 +122,19 @@ namespace Tatweer
                 x |= k.qKey.isPressed; y |= k.eKey.isPressed;
                 a |= k.enterKey.isPressed || k.numpadEnterKey.isPressed;
                 b |= k.pKey.isPressed || k.escapeKey.isPressed;
-                // Edges tracked here from isPressed (works for every keyboard device, including test/virtual ones).
-                bool v = k.vKey.isPressed, r = k.rKey.isPressed, n = k.nKey.isPressed, f = k.fKey.isPressed;
-                KeyboardReverseToggle = v && !vWas; KeyRestart = r && !rWas; KeyNewUser = n && !nWas; KeyRecenter = f && !fWas;
-                vWas = v; rWas = r; nWas = n; fWas = f;
+                kv |= k.vKey.isPressed; kr |= k.rKey.isPressed; kn |= k.nKey.isPressed; kf |= k.fKey.isPressed;
             }
+            KeyboardReverseToggle = kv && !vWas; KeyRestart = kr && !rWas; KeyNewUser = kn && !nWas; KeyRecenter = kf && !fWas;
+            vWas = kv; rWas = kr; nWas = kn; fWas = kf;
 
-            if (Time.frameCount <= suppressUntilFrame) { rt = lt = 0; rs = ls = Vector2.zero; a = b = x = y = menu = false; }
+            bool sup = Time.frameCount <= suppressUntilFrame;
+            if (sup) { rt = lt = 0; rs = ls = Vector2.zero; }
             RightTrigger = Mathf.Clamp01(rt); LeftTrigger = Mathf.Clamp01(lt);
             RightStick = rs; LeftStick = ls;
             RightGrip = grip; RightStickClick = click; if (haveRot) RightRotation = rot;
-            APressed = a && !aWas; BPressed = b && !bWas; XPressed = x && !xWas; YPressed = y && !yWas; MenuPressed = menu && !menuWas;
-            A = a; B = b; X = x; Y = y; Menu = menu;
+            // edges come from the RAW state: a button held through a menu -> drive transition never re-edges
+            APressed = !sup && a && !aWas; BPressed = !sup && b && !bWas; XPressed = !sup && x && !xWas; YPressed = !sup && y && !yWas; MenuPressed = !sup && menu && !menuWas;
+            A = !sup && a; B = !sup && b; X = !sup && x; Y = !sup && y; Menu = !sup && menu;
             aWas = a; bWas = b; xWas = x; yWas = y; menuWas = menu;
         }
 

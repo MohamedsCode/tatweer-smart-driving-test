@@ -47,7 +47,7 @@ namespace Tatweer
         void Awake()
         {
             Instance = this;
-            sfx = gameObject.AddComponent<AudioSource>(); sfx.playOnAwake = false; sfx.spatialBlend = 0; sfx.volume = .55f;
+            sfx = gameObject.AddComponent<AudioSource>(); sfx.playOnAwake = false; sfx.spatialBlend = 0; sfx.volume = .35f;
             chime = MakeChime();
         }
 
@@ -229,7 +229,7 @@ namespace Tatweer
             if (doneAt >= 0 || Step < 0 || Step >= Done.Length) return;
             Done[Step] = true; doneAt = Time.unscaledTime;
             sfx.PlayOneShot(chime);
-            DriverInput.Pulse(hand, .35f, .07f);
+            if (HapticsManager.Instance) HapticsManager.Instance.Pulse(hand, HapticsManager.Kind.Success, .5f);   // respects the Vibration setting
             UiKit.SetColor(highlightR, UiKit.Success); UiKit.SetColor(highlight2R, UiKit.Success);
             check.text = ""; if (checkMark) checkMark.gameObject.SetActive(true);
             status.text = Step == 0 ? "Nice steering!" : Step == 1 ? "Accelerator detected" : Step == 2 ? "Brakes detected" : "Both indicators working";

@@ -52,9 +52,7 @@ namespace Tatweer
             if (driving && rb && Level > 0)
             {
                 float v = simulator.Car.SignedSpeed;
-                float dt = Mathf.Max(Time.deltaTime, 1e-3f);
-                float accel = hasPrev ? Mathf.Abs(v - prevSpeed) / dt : 0;
-                prevSpeed = v; hasPrev = true;
+                float accel = Mathf.Abs(simulator.Car.LongitudinalAccel);   // per physics step: no 50/72 Hz aliasing flicker
                 float yaw = Mathf.Abs(rb.angularVelocity.y);
                 float moving = Mathf.InverseLerp(1.5f, 4f, Mathf.Abs(v));
                 float turn = Mathf.InverseLerp(.3f, 1f, yaw) * moving;

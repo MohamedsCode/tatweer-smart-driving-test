@@ -28,7 +28,7 @@ namespace Tatweer
         class Hand
         {
             public XRNode node; public bool valid, near, grabbing, gripWas; public Vector3 pos;
-            public float angle0, wheel0; public Transform marker; public MeshRenderer markerR;
+            public float angle0, wheel0, lastAngle, accum; public Transform marker; public MeshRenderer markerR;
         }
         readonly Hand left = new Hand { node = XRNode.LeftHand }, right = new Hand { node = XRNode.RightHand };
         MeshRenderer rimGlow;
@@ -102,7 +102,7 @@ namespace Tatweer
                 bool tiltOwnsRight = h.node == XRNode.RightHand && simulator.Steering == SteeringMode.Tilt && !h.grabbing;
                 if (grip && !h.gripWas && h.near && !tiltOwnsRight)
                 {
-                    h.grabbing = true; h.angle0 = HandAngle(h.pos); h.wheel0 = current;
+                    h.grabbing = true; h.angle0 = h.lastAngle = HandAngle(h.pos); h.accum = 0; h.wheel0 = current;
                     if (HapticsManager.Instance) HapticsManager.Instance.Pulse(h.node, HapticsManager.Kind.Grab);
                 }
                 if (h.grabbing && (!grip || !allow || !h.valid))
@@ -127,7 +127,12 @@ namespace Tatweer
             {
                 float sum = 0; int n = 0;
                 foreach (var h in new[] { left, right })
-                    if (h.grabbing) { sum += h.wheel0 + Mathf.DeltaAngle(h.angle0, HandAngle(h.pos)); n++; }
+                    if (h.grabbing)
+                    {
+                        // accumulate frame to frame: a hand turning the rim past 180 deg keeps winding, never wraps
+                        float ang = HandAngle(h.pos); h.accum += Mathf.DeltaAngle(h.lastAngle, ang); h.lastAngle = ang;
+                        sum += h.wheel0 + h.accum; n++;
+                    }
                 float target = Mathf.Clamp(sum / n, -lockDeg, lockDeg);
                 WheelAngle = Mathf.Lerp(WheelAngle, target, 1 - Mathf.Exp(-smoothing * Time.deltaTime));
                 simulator.PhysicalSteer = WheelAngle / lockDeg;
@@ -153,7 +158,7 @@ namespace Tatweer
             float a = angleDeg * Mathf.Deg2Rad;
             Vector3 world = column.TransformPoint(new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0) * rimRadius);
             float current = simulator.SteerValue * simulator.steeringWheelLockDeg;
-            if (grip && !h.grabbing) { h.grabbing = true; h.angle0 = HandAngle(world); h.wheel0 = current; }
+            if (grip && !h.grabbing) { h.grabbing = true; h.angle0 = h.lastAngle = HandAngle(world); h.accum = 0; h.wheel0 = current; }
             if (!grip) h.grabbing = false;
             h.pos = world; h.valid = true; h.near = Near(world);
         }
