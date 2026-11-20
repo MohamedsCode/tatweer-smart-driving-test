@@ -1180,42 +1180,46 @@ public static partial class WorldBuilder
             for (int i = 0; i < 2; i++) s.Cyl(new Vector3(-w * .3f + i * 1.6f, h + 1, -d * .3f), 1.3f, .6f, .6f, 6, new Color(.94f, .94f, .92f), .1f);
     }
 
+    // Distant skyline tower in the kit's architectural language (Abu Dhabi palette): podium, banded shaft
+    // (glass ribbons every ~3 floors on stone bodies, stone spandrels on glass bodies), and a crown. ~60-110 triangles.
     static void FarTower(MB s, Vector3 p, float w, float d, float h, Rng r)
     {
-        int kind = r.Int(0, 7);
-        Color glass = r.Pick(new[] { new Color(.40f, .50f, .58f), new Color(.46f, .55f, .60f), new Color(.52f, .56f, .58f), new Color(.36f, .45f, .52f) });
-        Color stone = r.Pick(new[] { new Color(.82f, .78f, .70f), new Color(.88f, .86f, .82f), new Color(.78f, .72f, .62f) });
-        Color body = r.Chance(.6f) ? glass : stone;
-        float gl = body == glass ? .6f : 0;
-        switch (kind)
+        bool glassBody = r.Chance(.35f);
+        Color stone = r.Pick(new[] { Hex("EDE3CF"), Hex("E3D3B5"), Hex("D1C9B5"), Hex("F4F1EA"), Hex("D8C7A6") });
+        Color glass = r.Pick(new[] { Hex("5E7A80"), Hex("6B8790"), Hex("53707A"), Hex("7A8F94") });
+        Color body = glassBody ? glass : stone, band = glassBody ? stone : glass;
+        float gl = glassBody ? .6f : 0f, glB = glassBody ? 0f : .6f;
+        float podium = Mathf.Min(10f, h * .15f);
+        s.Box(p + Vector3.up * podium / 2, new Vector3(w * 1.25f, podium, d * 1.25f), stone * .96f, 0, 15 | 16);
+        int crown = r.Int(0, 4);
+        float shaft = h * (crown == 0 ? .82f : .9f);
+        bool round = r.Chance(.18f);
+        if (round) s.Cyl(p + Vector3.up * podium, shaft - podium, w * .55f, w * .52f, 10, body, gl, true);
+        else s.Box(p + Vector3.up * (podium + (shaft - podium) / 2), new Vector3(w, shaft - podium, d), body, gl, 31);
+        // horizontal bands every ~3 floors (10.8 m): strong enough to read at 1-3 km without shimmering
+        int bands = Mathf.Clamp(Mathf.FloorToInt((shaft - podium) / 10.8f), 1, 14);
+        for (int i = 1; i <= bands; i++)
         {
-            case 0:
-            case 1:
-                s.Box(p + Vector3.up * h / 2, new Vector3(w, h, d), body, gl, 31);
-                for (int i = 1; i < 4; i++) s.Box(p + Vector3.up * (h * i / 4), new Vector3(w + .4f, 1.5f, d + .4f), body == glass ? stone : glass, .2f, 15);
+            float y = podium + i * (shaft - podium) / (bands + 1);
+            if (round) s.Cyl(p + Vector3.up * (y - .8f), 1.6f, w * .56f, w * .56f, 10, band, glB, false);
+            else s.Box(p + Vector3.up * y, new Vector3(w + .3f, glassBody ? 1.2f : 2.6f, d + .3f), band, glB, 15);
+        }
+        switch (crown)
+        {
+            case 0:   // setback crown
+                s.Box(p + Vector3.up * (shaft + (h - shaft) * .5f), new Vector3(w * .72f, h - shaft, d * .72f), body, gl, 31);
+                s.Box(p + Vector3.up * (h + .6f), new Vector3(w * .76f, 1.2f, d * .76f), stone, 0, 31);
                 break;
-            case 2:
-                float h1 = h * .55f, h2 = h * .3f, h3 = h * .15f;
-                s.Box(p + Vector3.up * h1 / 2, new Vector3(w, h1, d), body, gl, 31);
-                s.Box(p + Vector3.up * (h1 + h2 / 2), new Vector3(w * .75f, h2, d * .75f), body, gl, 31);
-                s.Box(p + Vector3.up * (h1 + h2 + h3 / 2), new Vector3(w * .5f, h3, d * .5f), body, gl, 31);
+            case 1:   // slim spire
+                s.Box(p + Vector3.up * (shaft + .8f), new Vector3(w + .6f, 1.6f, d + .6f), stone, 0, 31);
+                s.Cyl(p + Vector3.up * (shaft + 1.6f), h * .18f, .7f, .1f, 4, stone, .2f, false);
                 break;
-            case 3:
-                s.Cyl(p, h, w * .55f, w * .5f, 10, body, gl, true);
+            case 2:   // louvred plant-room crown
+                s.Box(p + Vector3.up * (shaft + 3f), new Vector3(w * .6f, 6f, d * .6f), band, glB, 31);
+                s.Box(p + Vector3.up * (shaft + .5f), new Vector3(w + .4f, 1f, d + .4f), stone, 0, 31);
                 break;
-            case 4:
-                s.Box(p + Vector3.up * h / 2, new Vector3(w, h, d), body, gl, 31);
-                s.Cyl(p + Vector3.up * h, h * .25f, .6f, .05f, 4, stone, .2f, false);
-                break;
-            case 5:
-                s.Box(p + Vector3.up * h * .45f, new Vector3(w, h * .9f, d), body, gl, 15);
-                s.Quad(p + new Vector3(-w / 2, h * .9f, -d / 2), p + new Vector3(-w / 2, h, d / 2), p + new Vector3(w / 2, h, d / 2), p + new Vector3(w / 2, h * .9f, -d / 2), body, gl);
-                s.Tri(p + new Vector3(-w / 2, h * .9f, -d / 2), p + new Vector3(-w / 2, h * .9f, d / 2), p + new Vector3(-w / 2, h, d / 2), body, gl);
-                s.Tri(p + new Vector3(w / 2, h * .9f, -d / 2), p + new Vector3(w / 2, h, d / 2), p + new Vector3(w / 2, h * .9f, d / 2), body, gl);
-                s.Quad(p + new Vector3(-w / 2, h * .9f, d / 2), p + new Vector3(w / 2, h * .9f, d / 2), p + new Vector3(w / 2, h, d / 2), p + new Vector3(-w / 2, h, d / 2), body, gl);
-                break;
-            default:
-                s.Cyl(p, h, w * .6f, w * .6f, 8, body, gl, true, false, Mathf.PI / 8);
+            default:  // parapet
+                s.Box(p + Vector3.up * (shaft + .9f), new Vector3(w + .4f, 1.8f, d + .4f), stone, 0, 31);
                 break;
         }
     }

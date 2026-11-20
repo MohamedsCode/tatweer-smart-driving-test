@@ -12,6 +12,7 @@ namespace Tatweer
     // 'convexity' > 1 widens the field like an aspheric/convex mirror (objects appear smaller).
     public class VehicleMirror : MonoBehaviour
     {
+        public const int DriverHiddenLayer = 30;   // car parts the driver can never see (skipped by the head and mirror cameras)
         public Vector2 glassSize = new Vector2(.2f, .13f);
         public Renderer glass;
         public int width = 256, height = 168;
@@ -40,7 +41,7 @@ namespace Tatweer
                 Cam.clearFlags = CameraClearFlags.Skybox;
                 Cam.allowHDR = false; Cam.allowMSAA = false; Cam.useOcclusionCulling = true;
                 Cam.depth = -20;
-                Cam.cullingMask = ~(1 << 5);             // never reflect the XR UI layer
+                Cam.cullingMask = ~((1 << 5) | (1 << DriverHiddenLayer));   // never reflect the XR UI layer or hidden car parts
                 var data = Cam.GetUniversalAdditionalCameraData();
                 data.renderShadows = false; data.renderPostProcessing = false;
                 data.requiresColorTexture = false; data.requiresDepthTexture = false;

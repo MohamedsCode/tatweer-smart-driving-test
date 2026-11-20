@@ -241,6 +241,7 @@ namespace Tatweer
         {
             Hide();
             CurrentPanel = name;
+            panelOpenedAt = Time.unscaledTime;
             // a new panel needs a fresh press: a trigger / A / X already held (braking, pausing) must not click it
             triggerBefore = true;
             var inpB = DriverInput.Instance; aBefore = inpB && (inpB.A || inpB.X);
@@ -375,6 +376,9 @@ namespace Tatweer
                 }
                 Refresh();
             }
+            // a panel ignores activation for its first 0.15 s: a button pressed together with the one that opened it
+            // (B + A, trigger held while pausing) never selects anything on the new panel
+            if (Time.unscaledTime - panelOpenedAt < .15f) { click = false; act = false; }
             int target = click ? hover : act ? focus : -1;
             if (target >= 0 && target < buttons.Count)
             {
@@ -386,6 +390,7 @@ namespace Tatweer
         }
 
         XRNode hoverNode = XRNode.RightHand;
+        float panelOpenedAt = -9f;
 
         void MoveFocus(int d) { if (buttons.Count == 0) return; focus = (focus + d + buttons.Count) % buttons.Count; hover = -1; UiKit.PlayUiSound(false); Refresh(); }
 

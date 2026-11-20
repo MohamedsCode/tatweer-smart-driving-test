@@ -12,7 +12,7 @@ public static partial class WorldBuilder
     static string QaMaterialsCC0()
     {
         var log = new StringBuilder();
-        string[] ids = { "clean_asphalt", "rectangular_paving", "coast_sand_01", "leafy_grass", "brushed_concrete" };
+        string[] ids = { "clean_asphalt", "rectangular_paving", "coast_sand_01", "leafy_grass", "brushed_concrete", "manicured_lawn" };
         foreach (var id in ids) { ImportTex(CC0 + id + "_albedo.jpg", false, true, 1024, 4); ImportTex(CC0 + id + "_normal.jpg", true, false, 1024, 4); }
         ImportTex(CC0 + "white_stucco_detail.png", false, false, 512, 2);
         Texture2D A(string id) => AssetDatabase.LoadAssetAtPath<Texture2D>(CC0 + id + "_albedo.jpg");
@@ -24,7 +24,7 @@ public static partial class WorldBuilder
         n += Surface("Assets/Driving/Art/IvoryConcrete.mat", A("brushed_concrete"), N("brushed_concrete"), new Color(1.92f, 1.98f, 1.97f), new Vector2(1.5f, 1.5f), .08f, .6f) ? 1 : 0;
         n += Surface(Folder + "/WB_SidewalkPavers.mat", A("rectangular_paving"), N("rectangular_paving"), new Color(1.32f, 1.41f, 1.55f), new Vector2(1.5f, 1.5f), .1f, 1f) ? 1 : 0;
         n += Surface(Folder + "/WB_UrbanSand.mat", A("coast_sand_01"), N("coast_sand_01"), new Color(1.57f, 1.52f, 1.39f), new Vector2(700, 700), .04f, 1f) ? 1 : 0;
-        n += Surface(Folder + "/WB_IrrigatedLawn.mat", A("leafy_grass"), N("leafy_grass"), new Color(.37f, .74f, .31f), new Vector2(1.2f, 1.2f), .06f, 1f) ? 1 : 0;
+        n += Surface(Folder + "/WB_IrrigatedLawn.mat", A("manicured_lawn"), N("manicured_lawn"), new Color(.8f, .9f, .74f), new Vector2(1.2f, 1.2f), .05f, .8f) ? 1 : 0;   // short irrigated lawn (was clover-like leafy_grass)
         var city = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/WB_City.mat");
         if (city)
         {

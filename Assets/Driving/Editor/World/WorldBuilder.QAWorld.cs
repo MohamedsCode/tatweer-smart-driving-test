@@ -33,6 +33,8 @@ public static partial class WorldBuilder
             case "qa-ped-skin": return QaPedSkin();
             case "qa-jetta-install": return QaJettaInstall();
             case "qa-world-text": return QaWorldText();
+            case "qa-kit-info": return QaKitInfo();
+            case "qa-shots": return QaShots();
             case "qa-traffic-v2": return QaTrafficV2();
             default: return null;
         }

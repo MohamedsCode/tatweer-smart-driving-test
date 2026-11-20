@@ -79,9 +79,22 @@ public static partial class WorldBuilder
             var k = Col(col, 0);
             int s = V.Count;
             Vert(c - right - up, normal, k); Vert(c - right + up, normal, k); Vert(c + right + up, normal, k); Vert(c + right - up, normal, k);
-            UV[s] = new Vector2(0, 0); UV[s + 1] = new Vector2(0, 1); UV[s + 2] = new Vector2(1, 1); UV[s + 3] = new Vector2(1, 0);
+            Rect r = DefaultCardRegion;                                       // the shared foliage atlas: generic leaf cluster
+            UV[s] = new Vector2(r.xMin, r.yMin); UV[s + 1] = new Vector2(r.xMin, r.yMax); UV[s + 2] = new Vector2(r.xMax, r.yMax); UV[s + 3] = new Vector2(r.xMax, r.yMin);
             T.Add(s); T.Add(s + 1); T.Add(s + 2); T.Add(s); T.Add(s + 2); T.Add(s + 3);
         }
+
+        // Card mapped to one region of the foliage atlas (v = 0 at the card's bottom edge).
+        public void CardUV(Vector3 c, Vector3 right, Vector3 up, Vector3 normal, Color col, Rect r)
+        {
+            var k = Col(col, 0);
+            int s = V.Count;
+            Vert(c - right - up, normal, k); Vert(c - right + up, normal, k); Vert(c + right + up, normal, k); Vert(c + right - up, normal, k);
+            UV[s] = new Vector2(r.xMin, r.yMin); UV[s + 1] = new Vector2(r.xMin, r.yMax); UV[s + 2] = new Vector2(r.xMax, r.yMax); UV[s + 3] = new Vector2(r.xMax, r.yMin);
+            T.Add(s); T.Add(s + 1); T.Add(s + 2); T.Add(s); T.Add(s + 2); T.Add(s + 3);
+        }
+
+        public int VertUV(Vector3 p, Vector3 n, Color32 c, Vector2 uv) { int i = Vert(p, n, c); UV[i] = uv; return i; }
 
         public static Color32 Col(Color c, float gloss)
         {
@@ -281,11 +294,11 @@ public static partial class WorldBuilder
     // ------------------------------------------------------------------ generation context
     public class G
     {
-        public readonly MB S, F, K;
+        public readonly MB S, F, K, A;
         public readonly int Lod;
         readonly Stack<Matrix4x4> stack = new Stack<Matrix4x4>();
-        public G(MB s, MB f, int lod, MB k = null) { S = s; F = f; Lod = lod; K = k ?? new MB { UV = new List<Vector2>() }; }
-        public Matrix4x4 M { get => S.M; set { S.M = value; F.M = value; K.M = value; } }
+        public G(MB s, MB f, int lod, MB k = null, MB a = null) { S = s; F = f; Lod = lod; K = k ?? new MB { UV = new List<Vector2>() }; A = a ?? new MB { UV = new List<Vector2>() }; }
+        public Matrix4x4 M { get => S.M; set { S.M = value; F.M = value; K.M = value; A.M = value; } }
         public void Push(Vector3 p, float yaw, float scale = 1) { stack.Push(M); M = M * Matrix4x4.TRS(p, Quaternion.Euler(0, yaw, 0), Vector3.one * scale); }
         public void PushM(Matrix4x4 m) { stack.Push(M); M = M * m; }
         public void Pop() { M = stack.Pop(); }
@@ -317,6 +330,7 @@ public static partial class WorldBuilder
         public readonly MB[] S = { new MB(), new MB(), new MB() };
         public readonly MB[] F = { new MB(), new MB(), new MB() };
         public readonly MB[] K = { new MB { UV = new List<Vector2>() }, new MB { UV = new List<Vector2>() }, new MB { UV = new List<Vector2>() } };
+        public readonly MB[] A = { new MB { UV = new List<Vector2>() }, new MB { UV = new List<Vector2>() }, new MB { UV = new List<Vector2>() } };   // Blender architecture kit
         public float Size;
         public float[] Distances = { 150, 600, 2200 };
         public bool NoLod, CastShadows = true;
@@ -359,7 +373,7 @@ public static partial class WorldBuilder
         int levels = cell.NoLod ? 1 : 3;
         for (int l = 0; l < levels; l++)
         {
-            var g = new G(cell.S[l], cell.F[l], cell.NoLod ? 1 : l, cell.K[l]);
+            var g = new G(cell.S[l], cell.F[l], cell.NoLod ? 1 : l, cell.K[l], cell.A[l]);
             g.M = Matrix4x4.TRS(pos, Quaternion.Euler(0, yaw, 0), Vector3.one);
             gen(g);
         }
@@ -368,7 +382,7 @@ public static partial class WorldBuilder
     // Quest 2 vertical FOV is roughly 96 degrees; LOD heights are tuned for the headset, not the editor.
     static float Rel(float size, float distance) => Mathf.Clamp(size / (distance * 2.22f), .0005f, .99f);
 
-    static Material solidMat, foliageMat, cardMat;
+    static Material solidMat, foliageMat, cardMat, archMat;
     static int meshCount;
     static long[] lodVerts = new long[3], lodTris = new long[3];
 
@@ -387,21 +401,21 @@ public static partial class WorldBuilder
                 for (int l = 0; l < 3; l++)
                 {
                     levels[l] = new List<Renderer>();
-                    for (int k = 0; k < 3; k++)
+                    for (int k = 0; k < 4; k++)
                     {
-                        MB mb = k == 0 ? cell.S[l] : k == 1 ? cell.F[l] : cell.K[l];
+                        MB mb = k == 0 ? cell.S[l] : k == 1 ? cell.F[l] : k == 2 ? cell.K[l] : cell.A[l];
                         if (mb.V.Count == 0) continue;
-                        var mesh = PackedMesh(mb, cell.Name + (k == 0 ? " solid" : k == 1 ? " foliage" : " cards") + " LOD" + l, k == 2);
+                        var mesh = PackedMesh(mb, cell.Name + (k == 0 ? " solid" : k == 1 ? " foliage" : k == 2 ? " cards" : " kit") + " LOD" + l, k >= 2);
                         string safe = cell.Name.Replace(' ', '_').Replace('/', '_');
-                        AssetDatabase.CreateAsset(mesh, $"{MeshFolder}/{safe}_{(k == 0 ? "S" : k == 1 ? "F" : "K")}{l}.asset");
+                        AssetDatabase.CreateAsset(mesh, $"{MeshFolder}/{safe}_{(k == 0 ? "S" : k == 1 ? "F" : k == 2 ? "K" : "A")}{l}.asset");
                         MarkNonReadable(mesh);
                         meshCount++;
                         lodVerts[l] += mb.V.Count; lodTris[l] += mb.T.Count / 3;
-                        var part = new GameObject((k == 0 ? "Architecture" : k == 1 ? "Planting" : "Leaf cards") + " LOD" + l);
+                        var part = new GameObject((k == 0 ? "Architecture" : k == 1 ? "Planting" : k == 2 ? "Leaf cards" : "Architecture kit") + " LOD" + l);
                         part.transform.SetParent(go.transform, false);
                         part.AddComponent<MeshFilter>().sharedMesh = mesh;
                         var mr = part.AddComponent<MeshRenderer>();
-                        mr.sharedMaterial = k == 0 ? solidMat : k == 1 ? foliageMat : cardMat;
+                        mr.sharedMaterial = k == 0 ? solidMat : k == 1 ? foliageMat : k == 2 ? cardMat : archMat;
                         bool shadows = cell.CastShadows && l == 0;
                         mr.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                         mr.receiveShadows = l == 0 || cell.NoLod;
@@ -789,8 +803,10 @@ public static partial class WorldBuilder
         var m = AssetDatabase.LoadAssetAtPath<Material>(matPath);
         if (!m) { m = new Material(shader); AssetDatabase.CreateAsset(m, matPath); }
         m.shader = shader;
-        m.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(path));
-        m.SetFloat("_Cutoff", .5f); m.SetFloat("_Wrap", .55f); m.SetFloat("_Translucency", .35f);
+        var atlasTex = FoliageAtlas();                                 // CC0 foliage atlas (falls back to the procedural leaf texture)
+        m.SetTexture("_MainTex", atlasTex ? atlasTex : AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+        DefaultCardRegion = atlasTex ? AtlasGeneric : new Rect(0, 0, 1, 1);
+        m.SetFloat("_Cutoff", .45f); m.SetFloat("_Wrap", .55f); m.SetFloat("_Translucency", .4f);
         m.enableInstancing = true;
         EditorUtility.SetDirty(m);
         return m;
@@ -852,6 +868,7 @@ public static partial class WorldBuilder
         foliageMat.SetFloat("_Specular", .15f);
         foliageMat.SetFloat("_NormalStrength", 1.0f);
         cardMat = LeafCardMaterial();
+        archMat = ArchitectureMaterial(stucco);
         solidMat.SetFloat("_NormalStrength", .55f);
         solidMat.SetFloat("_GroundAO", .35f);
         foliageMat.SetFloat("_Reflection", 0);
@@ -946,6 +963,7 @@ public static partial class WorldBuilder
         EnsureFolder(MeshFolder);
         EnsureFolder(RoadDetailFolder);
         PrepareMaterials();
+        LoadKit();
 
         cells.Clear(); colliders.Clear(); treeColliders.Clear(); stats.Clear(); designs.Clear(); mosques.Clear(); petrolStations.Clear();
         ReadRoads();
@@ -1048,7 +1066,7 @@ public static partial class WorldBuilder
         RenderSettings.ambientGroundColor = new Color(.40f, .36f, .30f);
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogDensity = .00062f;
+        RenderSettings.fogDensity = .00105f;                          // light Gulf haze: depth, softer far skyline
                 Vector3 sunDir = RenderSettings.sun ? -RenderSettings.sun.transform.forward : new Vector3(.5f, .6f, .5f).normalized;
         RenderSettings.skybox = MakeSky(sunDir);
         RenderSettings.fogColor = FogTint;

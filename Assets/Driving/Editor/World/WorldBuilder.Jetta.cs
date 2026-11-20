@@ -168,6 +168,22 @@ public static partial class WorldBuilder
             log.AppendLine($"{ms.name}: fitted to the car's glass ({glassTris.Count / 3} triangles), {size.x * 100:0.0} x {size.y * 100:0.0} cm at {centre:0.000}, aim {tilt:0.0} deg off the glass plane, RT {vm.width}x{vm.height}.");
         }
 
+        // ---- parts the driver can never see (from the seat or in the mirrors) go on a layer the driver's camera and
+        // the mirror cameras skip; the intro miniature (built from the renderers) still shows the whole car.
+        int hiddenTrisDriver = 0;
+        foreach (var r in inst.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            string pn = r.transform.parent ? r.transform.parent.name : "";
+            bool hide = pn.StartsWith("Rim_BELVEDERE_18_") || pn.StartsWith("Tire_FL") || pn.StartsWith("Tire_FR")
+                     || pn.StartsWith("Ext_Body_Exhaust") || pn.StartsWith("Ext_Trunk_Lid_Light") || pn.StartsWith("Int#Carpet_Trunk");
+            if (!hide) continue;
+            r.gameObject.layer = VehicleMirror.DriverHiddenLayer;
+            var mf = r.GetComponent<MeshFilter>(); if (mf && mf.sharedMesh) hiddenTrisDriver += (int)(mf.sharedMesh.GetIndexCount(0) / 3);
+        }
+        var headCam = sim.head ? sim.head.GetComponent<Camera>() : null;
+        if (headCam) { headCam.cullingMask &= ~(1 << VehicleMirror.DriverHiddenLayer); EditorUtility.SetDirty(headCam); }
+        log.AppendLine($"Hidden from the driver's view and mirrors: {hiddenTrisDriver} triangles (front wheels, rims, exhaust, trunk lights, trunk carpet).");
+
         // ---- intro miniature
         var intro = Object.FindFirstObjectByType<IntroSequence>();
         if (intro) { intro.carModel = holder; EditorUtility.SetDirty(intro); }

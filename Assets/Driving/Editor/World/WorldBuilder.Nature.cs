@@ -15,6 +15,7 @@ public static partial class WorldBuilder
     static void DatePalm(G g, Vector3 p, float h, int seed, bool collider = false)
     {
         if (g.Lod >= 2) return;
+        if (HasAtlas) { TexturedDatePalm(g, p, h, seed, collider); return; }
         var r = new Rng(seed);
         if (g.Lod == 0) Count("Date palm");
         var s = g.S; var f = g.F;
@@ -125,9 +126,12 @@ public static partial class WorldBuilder
             Vector3 c = p + new Vector3(Mathf.Cos(a) * d, h + r.Range(.4f, 1.3f) * scale - d * .25f, Mathf.Sin(a) * d);
             Vector3 size = new Vector3(r.Range(1.2f, 1.9f), r.Range(.6f, 1.0f), r.Range(1.2f, 1.9f)) * scale * (g.Lod == 0 ? 1 : 1.5f);
             Color tint = leaf * r.Range(.9f, 1.08f);
-            f.Blob(c, size * (g.Lod == 0 ? .78f : 1f), g.Lod == 0 ? 9 : 6, g.Lod == 0 ? 6 : 3, tint * .62f, leafTip * r.Range(.9f, 1f), r, .2f);
+            if (HasAtlas && i > 4) continue;                                   // real branch cards carry the canopy; blobs are only the dark core
+            f.Blob(c, size * (g.Lod == 0 ? (HasAtlas ? .5f : .78f) : (HasAtlas ? .75f : 1f)), g.Lod == 0 ? 9 : 6, g.Lod == 0 ? 6 : 3, tint * (HasAtlas ? .42f : .62f), leafTip * (HasAtlas ? .7f : r.Range(.9f, 1f)), r, .2f);
         }
-        if (g.Lod == 0) LeafCards(g, p + Vector3.up * (h + .7f * scale), new Vector3(2.9f, 1.1f, 2.9f) * scale, 34, leaf, leafTip, 1.15f * scale, r.Int(0, 1 << 30), .35f);
+        Vector3 crown = p + Vector3.up * (h + .7f * scale);
+        if (HasAtlas) BranchCards(g, crown, new Vector3(2.9f, 1.15f, 2.9f) * scale, g.Lod == 0 ? 64 : 16, new Color(.95f, 1f, .9f), (g.Lod == 0 ? 1.7f : 2.6f) * scale, r.Int(0, 1 << 30), .4f, AtlasGhaf);
+        else if (g.Lod == 0) LeafCards(g, crown, new Vector3(2.9f, 1.1f, 2.9f) * scale, 34, leaf, leafTip, 1.15f * scale, r.Int(0, 1 << 30), .35f);
         if (collider) g.TreeCollider(p, .3f * scale);
     }
 
@@ -147,9 +151,12 @@ public static partial class WorldBuilder
             float a = i * 2.4f + r.V, d = i == 0 ? 0 : r.Range(1.0f, 1.6f) * scale;
             Vector3 c = p + new Vector3(Mathf.Cos(a) * d, h + 1.5f * scale + r.Range(-.5f, .8f) * scale, Mathf.Sin(a) * d);
             float sz = (i == 0 ? 1.6f : r.Range(1.0f, 1.3f)) * scale * (g.Lod == 0 ? 1 : 1.5f);
-            f.Blob(c, new Vector3(sz, sz * r.Range(.75f, .95f), sz * r.Range(.85f, 1.1f)) * (g.Lod == 0 ? .82f : 1f), g.Lod == 0 ? 10 : 6, g.Lod == 0 ? 6 : 3, leaf * .6f, leaf * r.Range(1.05f, 1.2f), r, .18f);
+            if (HasAtlas && i > 3) continue;
+            f.Blob(c, new Vector3(sz, sz * r.Range(.75f, .95f), sz * r.Range(.85f, 1.1f)) * (g.Lod == 0 ? (HasAtlas ? .55f : .82f) : (HasAtlas ? .8f : 1f)), g.Lod == 0 ? 10 : 6, g.Lod == 0 ? 6 : 3, leaf * (HasAtlas ? .4f : .6f), leaf * (HasAtlas ? .75f : r.Range(1.05f, 1.2f)), r, .18f);
         }
-        if (g.Lod == 0) LeafCards(g, p + Vector3.up * (h + 1.5f * scale), new Vector3(2.3f, 1.9f, 2.3f) * scale, 30, leaf, leaf * 1.25f, 1.0f * scale, r.Int(0, 1 << 30), .1f);
+        Vector3 crownN = p + Vector3.up * (h + 1.5f * scale);
+        if (HasAtlas) BranchCards(g, crownN, new Vector3(2.3f, 1.9f, 2.3f) * scale, g.Lod == 0 ? 58 : 14, new Color(.92f, .98f, .9f), (g.Lod == 0 ? 1.5f : 2.4f) * scale, r.Int(0, 1 << 30), .15f, AtlasNeem);
+        else if (g.Lod == 0) LeafCards(g, crownN, new Vector3(2.3f, 1.9f, 2.3f) * scale, 30, leaf, leaf * 1.25f, 1.0f * scale, r.Int(0, 1 << 30), .1f);
         if (collider) g.TreeCollider(p, .25f * scale);
     }
 
@@ -184,6 +191,7 @@ public static partial class WorldBuilder
         var prof = new[] { new Vector2(-d2, 0), new Vector2(d2, 0), new Vector2(d2, h - ch), new Vector2(d2 - ch, h), new Vector2(-d2 + ch, h), new Vector2(-d2, h - ch) };
         var edgeCols = new[] { col * .6f, col * .92f, col * 1.08f, col * 1.18f, col * 1.08f, col * .92f };
         g.F.Extrude(prof, -len / 2, len / 2, col, col * .9f, 0, edgeCols);
+        if (HasAtlas && g.Lod == 0) HedgeFaces(g, len, depth, h, new Color(.9f, .96f, .88f));
         g.Pop();
         if (g.Lod == 0) Count("Hedge metres", Mathf.RoundToInt(len));
     }
@@ -203,13 +211,22 @@ public static partial class WorldBuilder
             {
                 Vector3 c = p + new Vector3(r.Range(-width / 2, width / 2), r.Range(-.35f, .45f), r.Range(-.35f, .35f));
                 bool leafy = r.Chance(.22f);
-                Color tint = leafy ? new Color(.30f, .48f, .2f) : col * r.Range(.85f, 1.1f);
+                Color tint = leafy ? (HasAtlas ? new Color(.95f, 1f, .92f) : new Color(.30f, .48f, .2f)) : col * r.Range(.85f, 1.1f);
+                Rect reg = leafy ? AtlasBougainvilleaLeaf : AtlasFlower;
                 float sz = r.Range(.35f, .6f);
                 Vector3 right = Quaternion.Euler(0, r.Range(0, 180), 0) * Vector3.right;
                 Vector3 up = Quaternion.AngleAxis(r.Range(-40, 40), right) * Vector3.up;
                 Vector3 nrm = (c - p + Vector3.up * .3f).normalized;
-                g.K.Card(c, right * sz * .5f, up * sz * .5f, nrm, tint);
-                g.K.Card(c, Vector3.Cross(up, right).normalized * sz * .5f, up * sz * .5f, nrm, tint * .95f);
+                if (HasAtlas)
+                {
+                    g.K.CardUV(c, right * sz * .5f, up * sz * .5f, nrm, tint, Inset(reg));
+                    g.K.CardUV(c, Vector3.Cross(up, right).normalized * sz * .5f, up * sz * .5f, nrm, tint * .95f, Inset(reg));
+                }
+                else
+                {
+                    g.K.Card(c, right * sz * .5f, up * sz * .5f, nrm, tint);
+                    g.K.Card(c, Vector3.Cross(up, right).normalized * sz * .5f, up * sz * .5f, nrm, tint * .95f);
+                }
             }
             Count("Bougainvillea");
             return;
@@ -253,7 +270,8 @@ public static partial class WorldBuilder
                 float sz = r.Range(.28f, .4f);
                 Vector3 right = Quaternion.Euler(0, r.Range(0, 180), 0) * Vector3.right;
                 Vector3 up = Quaternion.AngleAxis(r.Range(-50, 50), right) * Vector3.up;
-                g.K.Card(fc, right * sz * .5f, up * sz * .5f, Vector3.up, col * r.Range(.88f, 1.08f));
+                if (HasAtlas) g.K.CardUV(fc, right * sz * .5f, up * sz * .5f, Vector3.up, col * r.Range(.88f, 1.08f), Inset(AtlasFlower));
+                else g.K.Card(fc, right * sz * .5f, up * sz * .5f, Vector3.up, col * r.Range(.88f, 1.08f));
             }
         }
         g.Pop();
@@ -265,6 +283,7 @@ public static partial class WorldBuilder
         if (g.Lod >= 2) return;
         g.PushM(Matrix4x4.TRS(c, Quaternion.Euler(0, yaw, 0), Vector3.one));
         float yy = g.Lod == 0 ? y : y + .17f;
+        if (HasAtlas && g.Lod == 0) { LawnTiles(g, w, d, yy); g.Pop(); return; }
         g.S.Quad(new Vector3(-w / 2, yy, -d / 2), new Vector3(-w / 2, yy, d / 2), new Vector3(w / 2, yy, d / 2), new Vector3(w / 2, yy, -d / 2), LawnCol);
         g.Pop();
     }

@@ -27,3 +27,6 @@ Assets/Driving/ThirdParty/volkswagen_jetta_gli_2025.meta
 Assets/Driving/Traffic/Mat_JettaPearl.mat
 Assets/Driving/Traffic/Mat_JettaPearl.mat.meta
 Assets/Driving/Vehicle/Processed/Jetta_*
+
+# Blender automatic backups
+*.blend1

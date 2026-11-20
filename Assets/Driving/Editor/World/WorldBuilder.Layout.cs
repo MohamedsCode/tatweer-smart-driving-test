@@ -100,13 +100,15 @@ public static partial class WorldBuilder
         Action<G> gen;
         switch (lp.Kind)
         {
-            case "villa": gen = g => Villa(g, W, D, seed); break;
-            case "apt": gen = g => Apartment(g, W, D, mn, mx, false, seed); break;
-            case "aptshops": gen = g => Apartment(g, W, D, mn, mx, true, seed); break;
-            case "office": gen = g => Office(g, W, D, mn, mx, seed); break;
-            case "parade": gen = g => ShopParade(g, W, D, seed); break;
-            case "mosque": gen = g => Mosque(g, W, D, seed); break;
-            case "petrol": gen = g => PetrolStation(g, W, D, seed); break;
+            // Blender architecture kit first (Abu Dhabi archetypes); the procedural builders remain the fallback
+            // (towers above 12 storeys, or no kit imported).
+            case "villa": gen = g => { if (!KitVilla(g, W, D, seed)) Villa(g, W, D, seed); }; break;
+            case "apt": gen = g => { if (!KitApartment(g, W, D, mn, mx, false, seed)) Apartment(g, W, D, mn, mx, false, seed); }; break;
+            case "aptshops": gen = g => { if (!KitApartment(g, W, D, mn, mx, true, seed)) Apartment(g, W, D, mn, mx, true, seed); }; break;
+            case "office": gen = g => { if (!KitOffice(g, W, D, mn, mx, seed)) Office(g, W, D, mn, mx, seed); }; break;
+            case "parade": gen = g => { if (!KitParade(g, W, D, seed)) ShopParade(g, W, D, seed); }; break;
+            case "mosque": gen = g => { if (!KitMosque(g, W, D, seed)) Mosque(g, W, D, seed); }; break;
+            case "petrol": gen = g => { if (!KitPetrol(g, W, D, seed)) PetrolStation(g, W, D, seed); }; break;
             default: gen = g => Park(g, W, D, seed, false); break;
         }
         Emit(c, yaw, gen);
@@ -137,7 +139,7 @@ public static partial class WorldBuilder
     static void PlaceLandmarks()
     {
         TryLandmark("Landmark heritage fort", new Vector3(-95, 0, -95), 76, 76, g => Fort(g, 76, 76));
-        TryLandmark("Landmark round headquarters", new Vector3(100, 0, 290), 72, 52, g => CoinTower(g, 72, 52), 300, 2000, 3500);
+        TryLandmark("Landmark round headquarters", new Vector3(100, 0, 290), 72, 52, g => { if (!KitRoundHQ(g, 72, 52)) CoinTower(g, 72, 52); }, 300, 2000, 3500);
         TryLandmark("Landmark leaning tower", new Vector3(-75, 0, 290), 52, 52, g => LeaningTower(g, 52, 52), 300, 2000, 3500);
         TryLandmark("Landmark grand mosque", new Vector3(560, 0, -470), 176, 166, g => GrandMosque(g, 176, 166), 400, 2400, 4000);
         TryLandmark("Park neighbourhood", new Vector3(100, 0, -262), 80, 66, g => Park(g, 80, 66, 77, true), 220, 700, 1200);
@@ -321,7 +323,7 @@ public static partial class WorldBuilder
                 Vector3 travel = c.roadDir * sg, right = Vector3.Cross(Vector3.up, travel);
                 Vector3 p = c.center + travel * 15 + right * (c.halfLength + 6.4f);
                 float yaw = Mathf.Atan2(-right.x, -right.z) * Mathf.Rad2Deg;
-                Emit(p, yaw, g => BusShelter(g, Vector3.zero, 0));
+                Emit(p, yaw, g => { if (!KitPut(g, "BusShelter", Vector3.zero, 0, ShelterPalette)) BusShelter(g, Vector3.zero, 0); });
                 MarkRect(p, 8, 4, yaw, 2);
             }
         }
@@ -435,7 +437,7 @@ public static partial class WorldBuilder
                     Color glass = r.Pick(Glasses);
                     int seed = r.Int(0, 1 << 30);
                     float w = sb.z, d = sb.w;
-                    Emit(bp, yaw, g => MidBuilding(g, w, d, h, wall, glass, kind, seed));
+                    Emit(bp, yaw, g => { if (!KitMid(g, w, d, h, kind, seed)) MidBuilding(g, w, d, h, wall, glass, kind, seed); });
                     if (h < 60) Count("Mid-distance buildings"); else Count("Mid-distance towers");
                     bldgs++;
                 }

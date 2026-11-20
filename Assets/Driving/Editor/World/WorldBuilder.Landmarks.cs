@@ -27,6 +27,16 @@ public static partial class WorldBuilder
         }
         Vector3 c = new Vector3(0, 0, -6);
         float S = 40, h = 9, t = 2;
+        // Blender kit model (coral-stone walls, round + square towers, gatehouse); the procedural fort is the fallback.
+        if (KitPut(g, "Fort", c, 0, new KitPalette { Wall = FortStone, Trim = Color.Lerp(FortStone, Color.white, .25f), Accent = FortStone * .92f }))
+        {
+            foreach (int side in new[] { 0, 1, 2, 3 })
+            {
+                Vector3 dir = Quaternion.Euler(0, side * 90, 0) * Vector3.forward;
+                g.Collider(c + dir * (S / 2 - t / 2) + Vector3.up * h / 2, side % 2 == 0 ? new Vector3(S, h, t) : new Vector3(t, h, S));
+            }
+            return;
+        }
         foreach (int side in new[] { 0, 1, 2, 3 })
         {
             Vector3 dir = Quaternion.Euler(0, side * 90, 0) * Vector3.forward;
@@ -153,6 +163,12 @@ public static partial class WorldBuilder
         var s = g.S;
         if (g.Lod == 0) { Count("Landmark: leaning tower"); designs.Add("leaning"); }
         int floors = 34; float fh = 4.4f, w = 24;
+        if (KitPut(g, "LeaningTower", new Vector3(0, 0, -4), 0, new KitPalette { Wall = Color.white, Trim = Color.white, Accent = Color.white }))
+        {
+            if (g.Lod < 2) { float yy = g.Lod == 0 ? .08f : .25f; g.S.Quad(new Vector3(-W / 2, yy, -D / 2), new Vector3(-W / 2, yy, D / 2), new Vector3(W / 2, yy, D / 2), new Vector3(W / 2, yy, -D / 2), Paving); }
+            g.Collider(new Vector3(4, floors * fh / 2, -2.5f), new Vector3(30, floors * fh, 24));
+            return;
+        }
         Color glass = new Color(.26f, .38f, .46f), frame = new Color(.80f, .82f, .84f);
         int step = g.Lod == 0 ? 1 : g.Lod == 1 ? 2 : 4;
         for (int k = 0; k < floors; k += step)
@@ -178,6 +194,21 @@ public static partial class WorldBuilder
         var s = g.S;
         if (g.Lod == 0) { Count("Landmark: grand mosque"); designs.Add("grandmosque"); }
         float PW = 170, PD = 130;
+        if (KitPut(g, "GrandMosque", Vector3.zero, 0, new KitPalette { Wall = Marble, Trim = Marble, Accent = Marble }))
+        {
+            if (g.Lod < 2)
+            {
+                foreach (float x in new[] { -48f, 48f })
+                    g.S.Quad(new Vector3(x - 30, .15f, PD / 2 + 4), new Vector3(x - 30, .15f, PD / 2 + 12), new Vector3(x + 30, .15f, PD / 2 + 12), new Vector3(x + 30, .15f, PD / 2 + 4), new Color(.10f, .30f, .40f), .95f);
+                for (int i = 0; i < 14; i++) DatePalm(g, new Vector3(-PW / 2 + 5 + i * (PW - 10) / 13, .1f, PD / 2 + 16), 8, 1500 + i);
+            }
+            g.Collider(new Vector3(0, .7f, 0), new Vector3(PW, 1.4f, PD));
+            g.Collider(new Vector3(0, 10, -PD / 2 + 22), new Vector3(PW - 30, 20, 36));
+            g.Collider(new Vector3(0, 6, PD / 2 - 3), new Vector3(PW, 10, 6));
+            g.Collider(new Vector3(-PW / 2 + 3, 6, 0), new Vector3(6, 10, PD));
+            g.Collider(new Vector3(PW / 2 - 3, 6, 0), new Vector3(6, 10, PD));
+            return;
+        }
         s.Box(new Vector3(0, .7f, 0), new Vector3(PW, 1.4f, PD), Marble, .25f, 31);
         float ah = 9, at = 6;
         // Arcade around the courtyard.

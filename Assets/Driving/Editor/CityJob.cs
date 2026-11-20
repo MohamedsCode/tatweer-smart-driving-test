@@ -32,6 +32,9 @@ public static class CityJob
                 AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
                 return;
             }
+            // play / stop: drive Play mode without the MCP bridge (automated tests)
+            if (op == "play") { File.WriteAllText(OutputPath, "OK play"); EditorApplication.EnterPlaymode(); return; }
+            if (op == "stop") { File.WriteAllText(OutputPath, "OK stop"); EditorApplication.ExitPlaymode(); return; }
             if (EditorApplication.isPlaying) throw new InvalidOperationException("Exit Play mode first.");
             if (EditorSceneManager.GetActiveScene().path != "Assets/Driving/DrivingCity.unity")
                 throw new InvalidOperationException("DrivingCity must be the active scene.");
