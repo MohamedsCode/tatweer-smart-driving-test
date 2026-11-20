@@ -148,6 +148,8 @@ namespace Tatweer
             Kill(wall3);
             Report("Restart after a collision: car back at the start, at rest", Flat(rb.position - StartPos()).magnitude < .3f && car.SpeedKmh < .2f && Mathf.Abs(rb.angularVelocity.y) < .01f, $"pos {rb.position.ToString("F2")} speed {car.SpeedKmh:0.00}");
 
+            yield return FeelTest();
+
             sim.TestSetInputOverride(false);
             log.Insert(0, $"Vehicle physics test: {pass} passed, {fail} failed\n\n");
             Directory.CreateDirectory("Artifacts/QA");
@@ -204,6 +206,61 @@ namespace Tatweer
             var loc = net ? net.Locate(rb.position) : default;
             Report("Driving into a curb (25 km/h, 25 deg): rides up over it smoothly, no launch, no spin", maxY - y0 < .45f && maxVy < 2.5f && maxYaw < 1.2f && Mathf.Abs(rb.angularVelocity.y) < .05f && !nan,
                 $"rise {maxY - y0:0.00} m, max vy {maxVy:0.00} m/s, max yaw {maxYaw:0.00}, lateral now {(loc.valid ? loc.lateral : 0):0.0} m");
+        }
+
+        // Driving feel (audio / haptic cues only): quiet in normal driving, squeal in an emergency stop, rumble on the
+        // edge line of fast roads, a thump when a wheel climbs a kerb.
+        IEnumerator FeelTest()
+        {
+            var feel = FindFirstObjectByType<DrivingFeel>();
+            var net = RoadRules.RoadNetwork.Instance;
+            if (!feel || !net) { Report("Driving feel present", false, "DrivingFeel or road network missing"); yield break; }
+            // 1. normal driving: 50 km/h along the boulevard
+            yield return Place(new Vector3(25, 0, -5.5f), Vector3.right);
+            int b0 = feel.BumpsPlayed, j0 = feel.JointsPlayed; float sqMax = 0, encMax = 0;
+            float t0 = Time.time;
+            while (Time.time - t0 < 11 && rb.position.x < 200)
+            {
+                Drive(car.SpeedKmh < 50 ? .6f : .15f, 0, 0);
+                sqMax = Mathf.Max(sqMax, feel.SquealLevel); encMax = Mathf.Max(encMax, feel.Enclosure);
+                yield return null;
+            }
+            Report("Feel: normal 50 km/h driving is quiet (no squeal, no wheel thumps); road joints tick", sqMax < .05f && feel.BumpsPlayed == b0 && feel.JointsPlayed > j0,
+                $"squeal max {sqMax:0.00}, wheel thumps {feel.BumpsPlayed - b0}, joints {feel.JointsPlayed - j0}, echo max {encMax:0.00}, reached x {rb.position.x:0}");
+            // 2. emergency stop from 60 km/h
+            yield return Place(new Vector3(40, 0, -5.5f), Vector3.right);
+            rb.linearVelocity = Vector3.right * (60 / 3.6f); yield return new WaitForFixedUpdate();
+            Drive(0, 1, 0); sqMax = 0;
+            for (float t = 0; t < 2.5f; t += Time.deltaTime) { sqMax = Mathf.Max(sqMax, feel.SquealLevel); yield return null; }
+            yield return new WaitForSeconds(.5f);
+            Report("Feel: emergency stop from 60 km/h squeals the tyres, and the squeal ends at rest", sqMax > .3f && feel.SquealLevel < .05f, $"squeal max {sqMax:0.00}, at rest {feel.SquealLevel:0.00}");
+            // 3. right wheels riding the edge line
+            var p = new Vector3(40, 0, -5.5f);
+            var loc = net.Locate(p);
+            float rum = 0; string kind = "?";
+            if (loc.valid)
+            {
+                var seg = net.data.segments[loc.segment];
+                float travel = Mathf.Sign(Vector3.Dot(Vector3.right, loc.tangent));
+                float half = Mathf.Abs(car.wheelAnchors[0].x);
+                float shift = (seg.edgeLineOffset - half) - loc.lateral * travel;
+                p += Vector3.Cross(Vector3.up, Vector3.right) * shift;
+                kind = seg.type.ToString();
+                yield return Place(p, Vector3.right);
+                float t1 = Time.time;
+                while (Time.time - t1 < 4) { Drive(car.SpeedKmh < 40 ? .5f : .1f, 0, 0); rum = Mathf.Max(rum, feel.RumbleLevel); yield return null; }
+                bool fast = seg.type == RoadRules.RoadType.PerimeterArterial || seg.type == RoadRules.RoadType.DowntownBoulevard;
+                Report("Feel: right wheels on the edge line of a fast road buzz the rumble strip", fast ? rum > .5f : rum < .01f, $"{kind}, rumble max {rum:0.00}");
+            }
+            else Report("Feel: rumble strip test road found", false, "east boulevard not located");
+            // 4. a wheel climbing the kerb
+            int b1 = feel.BumpsPlayed;
+            yield return Place(new Vector3(60, 0, -4f), Quaternion.Euler(0, 90 + 25, 0) * Vector3.forward);
+            Drive(1, 0, 0); float t2 = Time.time;
+            while (car.SpeedKmh < 20 && Time.time - t2 < 4) yield return null;
+            Drive(.3f, 0, 0); yield return new WaitForSeconds(2.5f);
+            Drive(0, 1, 0); yield return new WaitForSeconds(1f);
+            Report("Feel: wheels climbing the kerb thump (per wheel, a handful, not a buzz)", feel.BumpsPlayed - b1 >= 1 && feel.BumpsPlayed - b1 <= 12, $"thumps {feel.BumpsPlayed - b1}");
         }
 
         void Track()

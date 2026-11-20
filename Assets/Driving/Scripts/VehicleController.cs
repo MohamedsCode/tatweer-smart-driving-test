@@ -89,6 +89,10 @@ namespace Tatweer
         readonly float[] wheelGround = new float[8];
         readonly bool[] wheelHad = new bool[8];
         public float LongitudinalAccel { get; private set; }   // m/s^2, filtered 0.1 s (vignette / body motion)
+        // Feel (audio / haptics only, no effect on the physics):
+        public float GripUsage { get; private set; }            // 0..1+: combined lateral + braking acceleration / tyre limit
+        public event Action<int, float> WheelBump;              // wheel index (0 FL, 1 FR, 2 RL, 3 RR), step height (m)
+        readonly float[] wheelRaw = new float[8];
 
         void Awake()
         {
@@ -245,8 +249,10 @@ namespace Tatweer
                 rb.AddTorque(Vector3.up * yawAccel, ForceMode.Acceleration);
 
                 if (hold) rb.angularVelocity = new Vector3(0, rb.angularVelocity.y * Mathf.Exp(-35f * dt), 0);
+                float latA = Mathf.Abs(rb.angularVelocity.y * speedAbs), longA = speedAbs > .5f ? brakePressure * maxBrakeDecel : 0;
+                GripUsage = Mathf.Sqrt(latA * latA + longA * longA) / (tyreMu * 9.81f);
             }
-            else UpdateSteerAngle(vLong);
+            else { UpdateSteerAngle(vLong); GripUsage = 0; }
 
             // ---- safeguards against abnormal states
             var av = rb.angularVelocity;
@@ -279,6 +285,9 @@ namespace Tatweer
                 // A ray "wheel" sees a kerb face as an instant step: let the ground under a wheel rise no faster than a
                 // tyre rolling up an edge (m/s, so independent of the timestep). Drops and first contact are immediate.
                 float ground = origin.y - best;
+                // an abrupt change of the surface under a rolling wheel (kerb edge, drop) - reported for sound / haptics
+                if (wheelHad[w] && speed > .4f && Mathf.Abs(ground - wheelRaw[w]) > .035f) WheelBump?.Invoke(w, ground - wheelRaw[w]);
+                wheelRaw[w] = ground;
                 if (wheelHad[w] && ground > wheelGround[w])
                     ground = Mathf.Min(ground, wheelGround[w] + (kerbClimbRate + speed * maxRampGrade) * dt);
                 wheelGround[w] = ground; wheelHad[w] = true;

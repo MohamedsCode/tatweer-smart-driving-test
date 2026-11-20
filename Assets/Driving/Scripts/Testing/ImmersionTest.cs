@@ -171,6 +171,19 @@ namespace Tatweer
             yield return CaptureFrom(cars[0].transform, "ai-car");
             var patrol = cars.FirstOrDefault(c => c.name == "AI car 1"); if (patrol) yield return CaptureFrom(patrol.transform, "ai-car-patrol");
 
+            // ---------------- living city + driving feel
+            var walkers = FindFirstObjectByType<SidewalkLife>();
+            var flags = FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Count(r => r.name.StartsWith("UAE flag"));
+            var fountains = FindObjectsByType<LODGroup>(FindObjectsSortMode.None).Count(g => g.name.StartsWith("Fountain "));
+            bool walkersOnFootway = walkers && walkers.GetComponentsInChildren<Tatweer.RoadRules.PedestrianAgent>().Where(a => a.gameObject.activeSelf).All(a => a.transform.position.y > .1f);
+            Report("Living city: pavement walkers around the driver, waving flags, live fountains", walkers && walkers.LiveCount >= 3 && walkersOnFootway && flags >= 4 && fountains >= 20,
+                   $"walkers live {(walkers ? walkers.LiveCount : 0)} (on footway {walkersOnFootway}), flags {flags}, fountains {fountains}");
+            var feel = FindFirstObjectByType<DrivingFeel>();
+            var lis = FindFirstObjectByType<AudioListener>();
+            var feelLoops = car.GetComponentsInChildren<AudioSource>(true).Count(a => a.loop && a.clip && (a.clip.name == "tyre_squeal" || a.clip.name == "rumble_strip"));
+            Report("Driving feel: squeal and rumble loops on the car, wheel thumps wired, echo filter on the listener", feel && feelLoops == 2 && lis && lis.GetComponent<AudioReverbFilter>(),
+                   $"feel {(bool)feel}, loops {feelLoops}, reverb {(lis && lis.GetComponent<AudioReverbFilter>())}, bumps so far {(feel ? feel.BumpsPlayed : 0)}, joints {(feel ? feel.JointsPlayed : 0)}, enclosure {(feel ? feel.Enclosure : 0):0.00}");
+
             // ---------------- UI pulse on a menu selection (welcome menu, game not paused)
             sim.NewUser(); yield return new WaitForSeconds(.3f);
             int p3 = hap.PulsesSent; var k = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>("ImmKb");

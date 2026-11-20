@@ -10,7 +10,7 @@ namespace Tatweer
     [DefaultExecutionOrder(-60)]
     public class HapticsManager : MonoBehaviour
     {
-        public enum Kind { Grab, Release, HardBrake, Curb, Collision, Success, UiSelect, UiHover }
+        public enum Kind { Grab, Release, HardBrake, Curb, Collision, Success, UiSelect, UiHover, Bump, Rumble }
         public static HapticsManager Instance { get; private set; }
         public DrivingSimulator simulator;
         public bool Enabled { get; private set; } = true;
@@ -27,6 +27,8 @@ namespace Tatweer
             { Kind.Success, new Spec { amp = .25f, dur = .1f, cooldown = 1f } },
             { Kind.UiSelect, new Spec { amp = .12f, dur = .025f, cooldown = .1f } },
             { Kind.UiHover, new Spec { amp = .05f, dur = .012f, cooldown = .06f } },
+            { Kind.Bump, new Spec { amp = .2f, dur = .045f, cooldown = .12f } },        // wheel over a kerb edge / road joint
+            { Kind.Rumble, new Spec { amp = .11f, dur = .03f, cooldown = .1f } },       // rumble strip: short, repeated taps
         };
         readonly Dictionary<Kind, float> last = new Dictionary<Kind, float>();
         float prevSpeed;
