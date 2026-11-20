@@ -34,7 +34,7 @@ namespace Tatweer
         Material logoMat, textTop, shapes, motesMat, backMat;
         readonly List<Card> cards = new List<Card>();
         readonly List<Mote> motes = new List<Mote>();
-        float t; Action onDone; bool skipping; float skipT;
+        float t; Action onDone; bool skipping; float skipT; float lastTrigger = 1f;
         Camera cam; int savedMask; bool maskSaved;
 
         class Card { public Transform t; public MeshRenderer bg, bar; public TextMeshPro head, body; public float start; public float side; }
@@ -44,7 +44,7 @@ namespace Tatweer
 
         public void Play(Action done)
         {
-            onDone = done; t = 0; skipping = false; Playing = true; haveFwd = false;
+            onDone = done; t = 0; skipping = false; Playing = true; haveFwd = false; lastTrigger = 1f;
             Build();
             cam = head ? head.GetComponent<Camera>() : null; if (!cam) cam = Camera.main;
             if (cam) { savedMask = cam.cullingMask; maskSaved = true; cam.cullingMask = 1 << UiKit.UiLayer; }
@@ -192,7 +192,11 @@ namespace Tatweer
             if (!Playing) return;
             float dt = Time.deltaTime; t += dt;      // time scale is 1 during the intro
             var inp = DriverInput.Instance;
-            if (!skipping && t > .4f && inp && (inp.APressed || inp.BPressed || inp.XPressed || inp.YPressed || inp.RightTrigger > .8f || inp.LeftTrigger > .8f)) { skipping = true; skipT = 0; }
+            // Skip only on a fresh press (a trigger already held at launch, or resting high, never skips the intro).
+            float trig = inp ? Mathf.Max(inp.RightTrigger, inp.LeftTrigger) : 0;
+            bool triggerPressed = trig > .8f && lastTrigger <= .5f && t > .4f;
+            lastTrigger = trig;
+            if (!skipping && t > .4f && inp && (inp.APressed || inp.BPressed || inp.XPressed || inp.YPressed || triggerPressed)) { skipping = true; skipT = 0; }
             Place();
 
             float outFade = skipping ? Mathf.Clamp01(skipT / .45f) : A(duration - 1.0f, 1.0f);

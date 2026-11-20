@@ -39,6 +39,7 @@ namespace Tatweer
         public static IReadOnlyList<TrafficCar> All => all;
         AudioSource engine;
         const float PlayerHalfLength = 2.6f, PlayerHalfWidth = 1.05f;
+        const float IdmA = 1.9f, IdmB = 2.6f, IdmS0 = 2f, IdmT = 1.2f;   // Intelligent Driver Model (GITEXVR values)
 
         void OnEnable() { all.Add(this); }
         void OnDisable() { all.Remove(this); }
@@ -173,17 +174,29 @@ namespace Tatweer
                 if (imminent && SpeedMs > 0) { SpeedMs = 0; target = 0; EmergencyStops++; HoldReason = "emergency"; }
             }
 
-            // ---- other AI cars (any direction, same prediction)
+            // ---- other AI cars: Intelligent Driver Model behind a same-direction leader (smooth 1.2 s time gap),
+            // plus a hard stop for anything crossing close in front (any direction).
+            float idmTarget = float.MaxValue;
             foreach (var o in all)
             {
                 if (o == this) continue;
                 Vector3 rel = Flat(o.transform.position - transform.position);
-                if (rel.magnitude > 45) continue;
+                if (rel.sqrMagnitude > 70 * 70) continue;
                 float aheadO = Vector3.Dot(rel, transform.forward), sideO = Vector3.Dot(rel, transform.right);
-                if (aheadO > 0 && aheadO < 35 && Mathf.Abs(sideO) < 2.4f && Vector3.Dot(o.transform.forward, transform.forward) > .3f)
-                    target = Mathf.Min(target, StopSpeed(aheadO - 8f, 3f));
+                bool sameDir = Vector3.Dot(o.transform.forward, transform.forward) > .3f;
+                if (aheadO > 0 && aheadO < 60 && Mathf.Abs(sideO) < 2.2f && sameDir)
+                {
+                    float gap = Mathf.Max(.1f, aheadO - halfLength - o.halfLength);
+                    float vLead = o.SpeedMs * Mathf.Max(0, Vector3.Dot(o.transform.forward, transform.forward));
+                    float v0 = Mathf.Max(1f, cruiseKmh / 3.6f), dv = SpeedMs - vLead;
+                    float sStar = IdmS0 + Mathf.Max(0, SpeedMs * IdmT + SpeedMs * dv / (2 * Mathf.Sqrt(IdmA * IdmB)));
+                    float acc = IdmA * (1 - Mathf.Pow(SpeedMs / v0, 4) - (sStar / gap) * (sStar / gap));
+                    idmTarget = Mathf.Min(idmTarget, Mathf.Max(0, SpeedMs + Mathf.Max(acc, -8f) * Mathf.Max(dt, .02f) * 3f));
+                    if (gap < IdmS0 * .6f) idmTarget = 0;
+                }
                 else if (aheadO > 0 && aheadO < 12 && Mathf.Abs(sideO) < 3f) target = Mathf.Min(target, StopSpeed(aheadO - 6f, 3f));
             }
+            if (idmTarget < float.MaxValue) target = Mathf.Min(target, idmTarget);
 
             float accel = target > SpeedMs ? 1.8f : 5f;
             SpeedMs = Mathf.MoveTowards(SpeedMs, Mathf.Max(0, target), accel * dt);

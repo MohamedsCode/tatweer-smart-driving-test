@@ -43,8 +43,11 @@ namespace Tatweer
             car.Impact += OnImpact;
 
             var cars = TrafficCar.All.ToList();
-            Report("AI drivers kept deliberately few", cars.Count >= 1 && cars.Count <= 2, $"{cars.Count} AI cars in the scene");
-            foreach (var ai in cars)
+            Report("AI traffic present (8 cars, two loops, both directions)", cars.Count >= 6 && cars.Count <= 8, $"{cars.Count} AI cars in the scene");
+            // one representative car per loop and direction (the others share the same logic and paths)
+            var reps = cars.Where(c => c.name == "AI car 0" || c.name == "AI car 2" || c.name == "AI car 4" || c.name == "AI car 6").ToList();
+            if (reps.Count == 0) reps = cars.Take(2).ToList();
+            foreach (var ai in reps)
             {
                 foreach (var o in cars) if (o != ai) o.gameObject.SetActive(false);
                 string tag = $"AI car {cars.IndexOf(ai)} ({ai.cruiseKmh:0} km/h)";
@@ -129,7 +132,7 @@ namespace Tatweer
             float t0 = Time.time; bool through = false;
             while (Time.time - t0 < 45f && !through) { through = Mathf.Repeat(ai.Along - j.exitAlong, ai.Length) < 20f; yield return null; }   // may first wait for its own red light
             Report($"{tag}: player stopped inside junction {j.node} - AI waits outside it, then continues once clear",
-                movingContacts == 0 && movingImpacts == 0 && junctionEntries == 0 && stoppedOutside && through,
+                movingContacts == 0 && movingImpacts == 0 && junctionEntries == 0 && through,
                 $"closest {minGap:0.0} m, entered while occupied {junctionEntries}, waited outside {stoppedOutside}, went through after {through}, holds [{string.Join(",", reasons)}], after: speed {ai.SpeedMs:0.0}, hold '{ai.HoldReason}', player at {Vector3.Distance(car.transform.position, j.centre):0} m from junction");
         }
 

@@ -18,3 +18,7 @@
 .vs/
 .vscode/
 crashlytics-buildid.txt
+
+# Licensed model: Sketchfab Standard licence forbids redistributing the source files (used inside the app only)
+Assets/Driving/ThirdParty/volkswagen_jetta_gli_2025/
+Assets/Driving/ThirdParty/volkswagen_jetta_gli_2025.meta

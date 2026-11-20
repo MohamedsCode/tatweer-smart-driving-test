@@ -56,6 +56,7 @@ namespace Tatweer
         public void ResetAll()
         {
             CleanupStep();
+            ReactionTime = -1; stepOutTime = -1;
             int n = route ? route.steps.Length : 0;
             Results = new InstructionResult[n]; Reasons = new string[n];
             Current = -1; Repositions = 0; Finished = false; phase = Phase.Idle;
@@ -84,6 +85,11 @@ namespace Tatweer
         }
 
         public bool Speaking => voice && voice.isPlaying;
+
+        // Pedestrian reaction time for the crossing instruction (-1 = not measured / no braking needed).
+        public float ReactionTime { get; private set; } = -1;
+        float stepOutTime = -1;
+        string ReactionNote() => ReactionTime < 0 ? "" : $" Reaction time {ReactionTime:0.0} s ({(ReactionTime <= .9f ? "good" : ReactionTime <= 1.4f ? "a little slow" : "slow")}).";
 
         void Activate(int i)
         {
@@ -224,12 +230,16 @@ namespace Tatweer
                     {
                         crossingArmed = true;
                         pc.ScriptGo();
+                        stepOutTime = Time.time; ReactionTime = -1;
                         if (InstructorWarningManager.Instance) InstructorWarningManager.Instance.Warn("ped_ahead", "Pedestrian crossing ahead", WarningPriority.Low, 20);
                     }
+                    // Reaction time: from the pedestrian stepping out to the first firm brake (GITEXVR-style measure).
+                    if (crossingArmed && ReactionTime < 0 && simulator && simulator.Car && simulator.Car.brake > .2f && Time.time - stepOutTime > .05f)
+                        ReactionTime = Mathf.Max(.15f, Time.time - stepOutTime);
                     foreach (var v in stepViolations)
-                        if (v.category == ViolationCategory.FailToYield || v.category == ViolationCategory.PedestrianContact) { Resolve(false, "you did not give way to the pedestrian."); return; }
+                        if (v.category == ViolationCategory.FailToYield || v.category == ViolationCategory.PedestrianContact) { Resolve(false, "you did not give way to the pedestrian." + ReactionNote()); return; }
                     if (crossingArmed && onRoad && gap > 6 && Vector3.Dot(Flat(P.front - c.center), Flat(P.forward)) > 0) crossingPassed = true;
-                    if (crossingPassed) Resolve(true, s.successText);
+                    if (crossingPassed) Resolve(true, s.successText + ReactionNote());
                     break;
                 }
                 case InstructionKind.StopSignTurn:

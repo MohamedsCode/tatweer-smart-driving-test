@@ -159,9 +159,10 @@ namespace Tatweer
                 yield return new WaitForSeconds(.1f);
             }
             float minMoved = cars.Min(c => Vector3.Distance(c.transform.position, startPos[c]));
-            Report("AI traffic: 2 cars (kept deliberately low) move along their loops and keep apart", cars.Count == 2 && minMoved > 40 && minGap > 4, $"{cars.Count} cars, least moved {minMoved:0} m, closest pair {minGap:0.0} m");
+            Report("AI traffic: 8 cars (Camry / Patrol, both directions on both loops) move and keep apart", cars.Count >= 6 && minMoved > 40 && minGap > 4, $"{cars.Count} cars, least moved {minMoved:0} m, closest pair {minGap:0.0} m");
             Report("AI traffic never crossed a stop line on red", redRuns == 0 && signalChecks > 0, $"{signalChecks} stop-line crossings checked, {redRuns} on red");
             yield return CaptureFrom(cars[0].transform, "ai-car");
+            var patrol = cars.FirstOrDefault(c => c.name == "AI car 1"); if (patrol) yield return CaptureFrom(patrol.transform, "ai-car-patrol");
 
             // ---------------- UI pulse on a menu selection (welcome menu, game not paused)
             sim.NewUser(); yield return new WaitForSeconds(.3f);
