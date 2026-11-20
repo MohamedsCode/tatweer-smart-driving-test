@@ -47,14 +47,14 @@ namespace Tatweer
         public void ShowWelcome()
         {
             // Controls are taught in the controller tutorial; seat adjustment lives in Settings.
-            Begin("Welcome", .8f, .47f, false, false);
+            Begin("Welcome", .8f, .5f, false, false);
             UiKit.Logo(panel, .19f, new Vector3(0, .148f, -.002f), 5);
             var title = Text(UiKit.BrandTitle, .03f, UiKit.Text, new Vector2(0, .01f), .76f, FontStyles.Bold);
             title.enableWordWrapping = false; title.characterSpacing = 16;
             Text("Follow five instructions from your instructor.  Complete four to pass.", .017f, UiKit.TextDim, new Vector2(0, -.035f), .76f).enableWordWrapping = false;
             Button("Start Driving", () => simulator.StartFromWelcome(), new Vector2(0, -.105f), .36f, .066f, true);
-            Button("Controller Tutorial", () => simulator.ReplayTutorial(), new Vector2(-.105f, -.18f), .2f, .044f);
-            Button("Settings", () => ShowSettings(false), new Vector2(.105f, -.18f), .2f, .044f);
+            Button("Controller Tutorial", () => simulator.ReplayTutorial(), new Vector2(-.13f, -.19f), .245f, .056f);
+            Button("Settings", () => ShowSettings(false), new Vector2(.13f, -.19f), .245f, .056f);
             focus = 0; Refresh();
         }
 
@@ -73,8 +73,8 @@ namespace Tatweer
         // Comfort and accessibility settings (persisted in PlayerPrefs).
         public void ShowSettings(bool fromPause)
         {
-            Begin("Settings", .7f, .72f);
-            var head = Text("SETTINGS", .03f, UiKit.Text, new Vector2(0, .295f), .6f, FontStyles.Bold); head.characterSpacing = 16;
+            Begin("Settings", .7f, .84f);
+            var head = Text("SETTINGS", .03f, UiKit.Text, new Vector2(0, .315f), .6f, FontStyles.Bold); head.characterSpacing = 16;
             var grab = SteeringWheelGrab.Instance; var hap = HapticsManager.Instance; var amb = AmbientAudio.Instance;
             int f = focus;
             Button(SteeringLabel(), () => { simulator.ToggleSteeringMode(); ShowSettings(fromPause); focus = 0; Refresh(); }, new Vector2(0, .215f), .5f, .056f);
@@ -84,10 +84,11 @@ namespace Tatweer
             var vig = ComfortVignette.Instance;
             Button("Comfort Vignette: " + (vig ? vig.LevelName : "Normal"), () => { if (vig) vig.CycleLevel(); ShowSettings(fromPause); focus = 4; Refresh(); }, new Vector2(0, -.065f), .5f, .056f);
             Text("SEAT", .014f, UiKit.TextDim, new Vector2(0, -.115f), .5f, FontStyles.Bold).characterSpacing = 12;
-            Button("Lower", () => simulator.AdjustSeat(new Vector3(0, -.02f, 0)), new Vector2(-.17f, -.155f), .155f, .05f);
-            Button("Raise", () => simulator.AdjustSeat(new Vector3(0, .02f, 0)), new Vector2(0, -.155f), .155f, .05f);
-            Button("Recenter", () => simulator.Recenter(), new Vector2(.17f, -.155f), .155f, .05f);
-            Button("Back", () => { if (fromPause) ShowPause(); else ShowWelcome(); }, new Vector2(0, -.24f), .3f, .06f, true);
+            Button("Lower", () => simulator.AdjustSeat(new Vector3(0, -.02f, 0)), new Vector2(-.17f, -.162f), .155f, .056f);
+            Button("Raise", () => simulator.AdjustSeat(new Vector3(0, .02f, 0)), new Vector2(0, -.162f), .155f, .056f);
+            Button("Recenter", () => simulator.Recenter(), new Vector2(.17f, -.162f), .155f, .056f);
+            Button("Back", () => { if (fromPause) ShowPause(); else ShowWelcome(); }, new Vector2(0, -.25f), .3f, .062f, true);
+            Text(Credits, .0105f, UiKit.TextDim, new Vector2(0, -.322f), .64f);
         }
 
         public void ShowPause(string message = null)
@@ -99,9 +100,9 @@ namespace Tatweer
             float y = top - .155f;
             if (msg) { Text(message, .019f, UiKit.High, new Vector2(0, top - .125f), .44f); y -= .05f; }
             Button("Resume", () => simulator.ResumeSession(), new Vector2(0, y), .34f, .066f, true);
-            Button("Restart", () => simulator.RestartSession(), new Vector2(-.0875f, y - .085f), .165f, .052f);
-            Button("Settings", () => ShowSettings(true), new Vector2(.0875f, y - .085f), .165f, .052f);
-            Button("Exit to Menu", () => simulator.NewUser(), new Vector2(0, y - .155f), .34f, .052f);
+            Button("Restart", () => simulator.RestartSession(), new Vector2(-.0875f, y - .088f), .165f, .058f);
+            Button("Settings", () => ShowSettings(true), new Vector2(.0875f, y - .088f), .165f, .058f);
+            Button("Exit to Menu", () => simulator.NewUser(), new Vector2(0, y - .163f), .34f, .058f);
             focus = 0; Refresh();
         }
 
@@ -140,7 +141,7 @@ namespace Tatweer
                 string title = im && im.route ? im.route.steps[i].title : "Instruction " + (i + 1);
                 string reason = im ? im.Reasons[i] : "";
                 UiKit.Label(row, "Title", $"{i + 1}.  {title}", .017f, UiKit.Text, new Vector3(.25f, .012f, -.003f), .44f, TextAlignmentOptions.Left, FontStyles.Bold, 6);
-                UiKit.Label(row, "Reason", Capitalise(reason), .0125f, UiKit.TextDim, new Vector3(.25f, -.015f, -.003f), .44f, TextAlignmentOptions.Left, FontStyles.Normal, 6);
+                UiKit.Label(row, "Reason", Capitalise(reason), .014f, UiKit.TextDim, new Vector3(.25f, -.015f, -.003f), .44f, TextAlignmentOptions.Left, FontStyles.Normal, 6);
                 row.localScale = Vector3.zero;
                 resRows.Add(row);
             }
@@ -198,6 +199,9 @@ namespace Tatweer
             resBadge.alpha = b;
             for (int i = 0; i < resRows.Count; i++) { float r = e(.5f + i * .18f, .3f); resRows[i].localScale = new Vector3(1, r, 1); }
         }
+
+        // 3D model credits (CC BY 4.0 requires attribution wherever the app is shown).
+        public const string Credits = "3D models: \"Toyota Camry 40\" by mamont nikita, \"Low Poly Game Ready Nissan Patrol Car\" by costoWRLD, \"Casual Man Character\" by Bogdan Streletskiy (CC BY 4.0, Sketchfab). \"Volkswagen Jetta GLI (2025)\" by geyges (Sketchfab).";
 
         string SteeringLabel() => simulator && simulator.Steering == SteeringMode.Tilt ? "Steering: Controller Tilt" : "Steering: Thumbstick";
 
@@ -314,7 +318,7 @@ namespace Tatweer
                 {
                     laser.enabled = true; laser.SetPosition(0, wp); laser.SetPosition(1, at);
                     cursor.gameObject.SetActive(true); cursor.SetPositionAndRotation(at - panel.forward * .004f, panel.rotation);
-                    if (idx >= 0) hover = idx;
+                    if (idx >= 0) { hover = idx; hoverNode = node; }
                     dev.TryGetFeatureValue(CommonUsages.trigger, out float trig);
                     bool down = trig > .6f;
                     if (down && !triggerBefore && idx >= 0 && LaserClickEnabled) click = true;
@@ -352,17 +356,29 @@ namespace Tatweer
             bool act = AllowDefaultActivate && (a || x || kb) && !(aBefore || kbBefore);
             aBefore = a || x; kbBefore = kb;
 
-            if (hover != prevHover) { if (hover >= 0) focus = hover; Refresh(); }
+            if (hover != prevHover)
+            {
+                if (hover >= 0)
+                {
+                    focus = hover;
+                    UiKit.PlayUiSound(false);
+                    if (laser.enabled && HapticsManager.Instance) HapticsManager.Instance.Pulse(hoverNode, HapticsManager.Kind.UiHover);
+                }
+                Refresh();
+            }
             int target = click ? hover : act ? focus : -1;
             if (target >= 0 && target < buttons.Count)
             {
                 var action = buttons[target].action;
                 if (HapticsManager.Instance) HapticsManager.Instance.PulseBoth(HapticsManager.Kind.UiSelect);
+                UiKit.PlayUiSound(true);
                 action?.Invoke();
             }
         }
 
-        void MoveFocus(int d) { if (buttons.Count == 0) return; focus = (focus + d + buttons.Count) % buttons.Count; hover = -1; Refresh(); }
+        XRNode hoverNode = XRNode.RightHand;
+
+        void MoveFocus(int d) { if (buttons.Count == 0) return; focus = (focus + d + buttons.Count) % buttons.Count; hover = -1; UiKit.PlayUiSound(false); Refresh(); }
 
         bool Hit(Ray ray, out int idx, out Vector3 at)
         {

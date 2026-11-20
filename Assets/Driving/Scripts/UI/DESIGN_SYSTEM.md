@@ -10,7 +10,7 @@ All UI is built at runtime from `UiKit` (shapes, labels, logo, palette) and `VRM
 ## Tokens
 | Token | Value | Use |
 |---|---|---|
-| Panel | `#090D14` @ 92% + 1 px white 10% edge | every menu card |
+| Panel | `#0B121C` @ 94% + 1 px white 10% edge | every menu card and HUD card |
 | Text | `#F2F5FA` | titles, body |
 | TextDim | `#B3BFD1` | secondary lines |
 | BrandBlue | `#0055B8` | primary button fill |
@@ -30,9 +30,10 @@ All UI is built at runtime from `UiKit` (shapes, labels, logo, palette) and `VRM
 - **Logo**: always `UiKit.Logo` (light variant on dark surfaces, fixed 612:384 aspect). Shown once per screen.
 
 ## Placement (seated Quest 2)
-- Menus open 0.9 to 1.0 m in front of where the user is looking, tilted 4 degrees.
-- HUD is view-locked: speed limit at the top-left (-24 / +15 deg), instruction progress at the top-right (+23 / +15 deg), warnings at the top-centre (0 / +11 deg).
+- Menus open 1.25 m in front of where the user is looking, tilted 4 degrees. Buttons are at least 0.056 m tall (about 2.6 degrees), the Quest ray-target minimum.
+- HUD follows the head lazily (about 70 ms, kept level with the car's horizon; never rigidly head-locked): speed limit at the top-left (-24 / +15 deg), instruction progress at the top-right (+23 / +15 deg), warnings at the top-centre (0 / +11 deg).
 - HUD panels size to their text (warning max width 0.46 m; instruction panel 0.36 m wide).
 
 ## Motion
 - Fades of 0.2 to 0.45 s, hover scale 1.03, no bouncing or sliding. Results ring and rows animate once.
+- Feedback: a soft synthesised tick and a light haptic tick on hover / focus move; a two-tone chime and a UI pulse on select.

@@ -10,7 +10,7 @@ namespace Tatweer
     // all overlay content sits beyond the windscreen so its stereo depth stays plausible.
     public static class UiKit
     {
-        public static readonly Color Panel = new Color(.045f, .07f, .11f, .86f);
+        public static readonly Color Panel = new Color(.045f, .07f, .11f, .94f);   // near-opaque: legible over a bright scene
         public static readonly Color PanelEdge = new Color(1f, 1f, 1f, .10f);
         public static readonly Color Text = new Color(.95f, .96f, .98f, 1f);
         public static readonly Color TextDim = new Color(.70f, .75f, .82f, 1f);
@@ -239,6 +239,44 @@ namespace Tatweer
         }
 
         // World-space text: 'height' is the cap-to-baseline line height in metres.
+        // ---- UI sounds: a soft tick on hover / focus move and a short two-tone chime on select. Synthesised once
+        // (no audio assets), 2D, quiet, and they keep playing while the game is paused (menus).
+        static AudioSource uiAudio; static AudioClip uiHoverClip, uiSelectClip;
+        public static int UiSoundsPlayed { get; private set; }
+
+        public static void PlayUiSound(bool select)
+        {
+            if (!Application.isPlaying) return;
+            if (!uiAudio)
+            {
+                var go = new GameObject("UI sounds");
+                Object.DontDestroyOnLoad(go);
+                uiAudio = go.AddComponent<AudioSource>();
+                uiAudio.playOnAwake = false; uiAudio.spatialBlend = 0f; uiAudio.ignoreListenerPause = true; uiAudio.priority = 40;
+                uiHoverClip = Blip("UI hover", .035f, new[] { 1900f }, .5f);
+                uiSelectClip = Blip("UI select", .11f, new[] { 880f, 1320f }, .7f);
+            }
+            uiAudio.PlayOneShot(select ? uiSelectClip : uiHoverClip, select ? .32f : .14f);
+            UiSoundsPlayed++;
+        }
+
+        static AudioClip Blip(string name, float seconds, float[] tones, float gain)
+        {
+            const int rate = 44100;
+            int n = Mathf.CeilToInt(seconds * rate), seg = n / tones.Length;
+            var data = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                int k = Mathf.Min(tones.Length - 1, i / Mathf.Max(1, seg));
+                float t = (float)i / rate, local = (float)(i - k * seg) / Mathf.Max(1, seg);
+                float env = Mathf.Min(1f, local * 40f) * Mathf.Exp(-local * 5f);            // fast attack, soft decay per tone
+                data[i] = gain * env * (Mathf.Sin(2 * Mathf.PI * tones[k] * t) * .8f + Mathf.Sin(4 * Mathf.PI * tones[k] * t) * .12f);
+            }
+            var clip = AudioClip.Create(name, n, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
         public static TextMeshPro Label(Transform parent, string name, string text, float height, Color color, Vector3 localPos, float width, TextAlignmentOptions align = TextAlignmentOptions.Center, FontStyles style = FontStyles.Normal, int order = 10)
         {
             var go = new GameObject(name) { layer = UiLayer };

@@ -22,3 +22,8 @@ crashlytics-buildid.txt
 # Licensed model: Sketchfab Standard licence forbids redistributing the source files (used inside the app only)
 Assets/Driving/ThirdParty/volkswagen_jetta_gli_2025/
 Assets/Driving/ThirdParty/volkswagen_jetta_gli_2025.meta
+
+# Derived from the Jetta model (Sketchfab Standard licence: not redistributed); rebuilt by the qa-jetta-install op
+Assets/Driving/Traffic/Mat_JettaPearl.mat
+Assets/Driving/Traffic/Mat_JettaPearl.mat.meta
+Assets/Driving/Vehicle/Processed/Jetta_*

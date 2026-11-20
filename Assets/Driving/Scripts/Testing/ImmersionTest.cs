@@ -137,6 +137,7 @@ namespace Tatweer
             }
             {
                 var sched = FindFirstObjectByType<MirrorRenderScheduler>();
+                sched.TestResetAdaptive();                 // the editor's own frame timing may already have stepped it up
                 int e0 = sched.Every; sched.TestReportFrames(200, 20); int e1 = sched.Every; sched.TestReportFrames(200, 30); int e2 = sched.Every;
                 sched.TestReportFrames(200, 0); int e3 = sched.Every; sched.TestReportFrames(200, 0); sched.TestReportFrames(200, 0); int e4 = sched.Every;
                 Report("Mirrors refresh less often when frames run late (1 -> 2 -> 4) and recover after clean windows", e0 == 1 && e1 == 2 && e2 == 4 && e3 == 2 && e4 == 1, $"{e0} -> {e1} -> {e2} -> {e3} -> {e4}");

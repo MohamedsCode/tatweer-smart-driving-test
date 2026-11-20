@@ -31,6 +31,8 @@ public static partial class WorldBuilder
             case "qa-widen-fixups": return QaWidenFixups();
             case "qa-crossing-recenter": return QaCrossingRecenter();
             case "qa-ped-skin": return QaPedSkin();
+            case "qa-jetta-install": return QaJettaInstall();
+            case "qa-world-text": return QaWorldText();
             case "qa-traffic-v2": return QaTrafficV2();
             default: return null;
         }

@@ -88,6 +88,38 @@ namespace Tatweer
             rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
         }
 
+        // The scene / start poses do not have to sit exactly at ride height: put the car where the springs carry
+        // its weight before the first physics step, so it never drops onto the road when the app starts.
+        void Start()
+        {
+            var p = rb.position; float y = SettledHeight(p.y);
+            if (Mathf.Abs(y - p.y) > .002f) { p.y = y; rb.position = p; transform.position = p; Physics.SyncTransforms(); }
+        }
+
+        // Root height at which the raycast springs hold the car's weight on the surface under its wheels
+        // (static equilibrium: wheels x springRate x compression = mass x g). Falls back to 'fallback' off the road.
+        public float SettledHeight(float fallback)
+        {
+            if (wheelAnchors == null || wheelAnchors.Length == 0 || !rb) return fallback;
+            float sum = 0; int n = 0;
+            foreach (var a in wheelAnchors)
+            {
+                Vector3 origin = transform.TransformPoint(a) + Vector3.up * .5f;
+                int c = Physics.RaycastNonAlloc(origin, Vector3.down, hits, maxLength + 2.5f, ~0, QueryTriggerInteraction.Ignore);
+                float best = float.MaxValue, ground = 0;
+                for (int i = 0; i < c; i++)
+                {
+                    if (hits[i].rigidbody == rb || hits[i].collider.attachedRigidbody == rb) continue;
+                    if (hits[i].distance < best) { best = hits[i].distance; ground = hits[i].point.y; }
+                }
+                if (best == float.MaxValue) continue;
+                sum += ground; n++;
+            }
+            if (n == 0) return fallback;
+            float compression = rb.mass * Physics.gravity.magnitude / (wheelAnchors.Length * springRate);
+            return sum / n - (wheelAnchors[0].y - restLength + compression);
+        }
+
         public void SetGear(VehicleGear g) { Gear = g; }
 
         // Driver-selected gear (Drive / Reverse). Only accepted at (near) standstill and not while parked.
@@ -102,6 +134,8 @@ namespace Tatweer
         public void ResetTo(Vector3 position, Quaternion rotation)
         {
             rb.isKinematic = true;
+            transform.SetPositionAndRotation(position, rotation);
+            position.y = SettledHeight(position.y);           // at ride height: no drop or bounce after a reset
             rb.position = position; rb.rotation = rotation;
             transform.SetPositionAndRotation(position, rotation);
             rb.isKinematic = false;

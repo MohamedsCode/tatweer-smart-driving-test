@@ -26,6 +26,7 @@ namespace Tatweer
         public float lateFraction = .04f, window = 5f;
         int frames, late, frameIndex; float windowStart = -1;
         public void TestReportFrames(int total, int lateFrames) { frames = total; late = lateFrames; EvaluateWindow(); }
+        public void TestResetAdaptive() { Every = 1; frames = late = 0; windowStart = Time.unscaledTime; }
 
         void TrackFrameTiming()
         {

@@ -60,17 +60,17 @@ namespace Tatweer
 
             // ---- instruction progress (upper right)
             progressT = Node("Navigation", progressAngles);
-            progressBg = UiKit.Shape(progressT, "Panel", UiKit.RoundedRect(.33f, .118f, .022f), UiKit.Panel, Vector3.zero, 0);
+            progressBg = UiKit.Shape(progressT, "Panel", UiKit.RoundedRect(.34f, .13f, .024f), UiKit.Panel, Vector3.zero, 0);
             iconRoot = new GameObject("Icon").transform; iconRoot.SetParent(progressT, false); iconRoot.localPosition = new Vector3(-.115f, .004f, -.002f);
             BuildNavIcons();
-            navDistance = UiKit.Label(progressT, "Distance", "", .03f, UiKit.Text, new Vector3(.045f, .026f, -.002f), .2f, TextAlignmentOptions.Left, FontStyles.Bold, 3);
-            progressBody = UiKit.Label(progressT, "Action", "", .0165f, UiKit.Text, new Vector3(.045f, -.012f, -.002f), .2f, TextAlignmentOptions.Left, FontStyles.Normal, 3);
+            navDistance = UiKit.Label(progressT, "Distance", "", .031f, UiKit.Text, new Vector3(.045f, .032f, -.002f), .2f, TextAlignmentOptions.Left, FontStyles.Bold, 3);
+            progressBody = UiKit.Label(progressT, "Action", "", .0185f, UiKit.Text, new Vector3(.045f, -.008f, -.002f), .21f, TextAlignmentOptions.Left, FontStyles.Normal, 3);
             progressBody.enableWordWrapping = false;
-            navHint = UiKit.Label(progressT, "Hint", "", .0115f, UiKit.Accent, new Vector3(.045f, -.031f, -.002f), .2f, TextAlignmentOptions.Left, FontStyles.Bold, 3);
+            navHint = UiKit.Label(progressT, "Hint", "", .014f, UiKit.Accent, new Vector3(.045f, -.031f, -.002f), .21f, TextAlignmentOptions.Left, FontStyles.Bold, 3);
             navHint.enableWordWrapping = false;
-            progressTitle = UiKit.Label(progressT, "Step", "", .012f, UiKit.TextDim, new Vector3(.12f, -.047f, -.002f), .06f, TextAlignmentOptions.Right, FontStyles.Bold, 3);
+            progressTitle = UiKit.Label(progressT, "Step", "", .0135f, UiKit.TextDim, new Vector3(.125f, -.051f, -.002f), .07f, TextAlignmentOptions.Right, FontStyles.Bold, 3);
             dots = new MeshRenderer[5];
-            for (int i = 0; i < 5; i++) dots[i] = UiKit.Shape(progressT, "Step " + (i + 1), UiKit.Disc(.0052f), UiKit.TextDim, new Vector3(-.045f + i * .016f, -.047f, -.002f), 2);
+            for (int i = 0; i < 5; i++) dots[i] = UiKit.Shape(progressT, "Step " + (i + 1), UiKit.Disc(.0058f), UiKit.TextDim, new Vector3(-.045f + i * .017f, -.051f, -.002f), 2);
 
             // ---- warning popup (upper centre)
             warnT = Node("Warning", warningAngles);
@@ -177,13 +177,33 @@ namespace Tatweer
         {
             if (!head) return;
             float dt = Time.unscaledDeltaTime;
-            // view-locked: child of the head camera (re-attached if the head reference changes)
-            if (root.parent != head) { root.SetParent(head, false); root.localPosition = Vector3.zero; root.localRotation = Quaternion.identity; root.localScale = Vector3.one; }
+            FollowHead(dt);
 
             AnimateLimit();
             AnimateWarning(dt);
             UpdateSignal(dt);
             UpdateNavigation(dt);
+        }
+
+        // Lazy-follow placement (Meta comfort guidance: rigidly head-locked UI shakes with every head micro-motion and
+        // rolls with the head). The HUD stays in the same corners of the view, but its direction follows the head
+        // with a short critically-damped lag (~70 ms) and it is kept level with the car's horizon. It is measured in
+        // the car's frame, so turning the car never makes it lag - only head motion does.
+        public float followSharpness = 14f;
+        Quaternion followRel; bool followInit;
+
+        void FollowHead(float dt)
+        {
+            Transform frame = head.parent;
+            if (root.parent != frame) { root.SetParent(frame, false); root.localScale = Vector3.one; followInit = false; }
+            Quaternion frameRot = frame ? frame.rotation : Quaternion.identity;
+            Vector3 f = Quaternion.Inverse(frameRot) * head.forward;
+            if (Mathf.Abs(f.y) > .985f) f = followRel * Vector3.forward;                  // looking straight up/down: hold
+            Quaternion target = Quaternion.LookRotation(f, Vector3.up);
+            if (!followInit || dt <= 0f || Quaternion.Angle(followRel, target) > 60f) { followRel = target; followInit = true; }
+            else followRel = Quaternion.Slerp(followRel, target, 1f - Mathf.Exp(-followSharpness * dt));
+            root.position = head.position;
+            root.rotation = frameRot * followRel;
         }
 
         // ------------------------------------------------------------------ traffic-light indicator

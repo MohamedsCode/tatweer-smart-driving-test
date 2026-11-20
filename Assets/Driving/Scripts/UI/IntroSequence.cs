@@ -108,18 +108,24 @@ namespace Tatweer
             // miniature Patrol on a glowing turntable
             if (carModel)
             {
-                mini = new GameObject("Miniature Patrol").transform; mini.SetParent(content, false);
+                mini = new GameObject("Miniature car").transform; mini.SetParent(content, false);
                 mini.localPosition = new Vector3(0, -.42f, -.25f);
+                var copies = new System.Collections.Generic.Dictionary<Material, Material>();
                 foreach (var mf in carModel.GetComponentsInChildren<MeshFilter>())
                 {
-                    var src = mf.GetComponent<MeshRenderer>(); if (!src || !src.enabled) continue;
+                    var src = mf.GetComponent<MeshRenderer>(); if (!src || !src.enabled || IsInterior(mf.transform)) continue;
                     var go = new GameObject(mf.name) { layer = UiKit.UiLayer }; go.transform.SetParent(mini, false);
                     Matrix4x4 m = carModel.parent.worldToLocalMatrix * mf.transform.localToWorldMatrix;
                     go.transform.localPosition = m.GetColumn(3); go.transform.localRotation = m.rotation; go.transform.localScale = m.lossyScale;
                     go.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
                     var r = go.AddComponent<MeshRenderer>();
                     var mats = src.sharedMaterials;
-                    for (int i = 0; i < mats.Length; i++) mats[i] = new Material(mats[i]) { renderQueue = QCar };
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        if (!mats[i]) continue;
+                        if (!copies.TryGetValue(mats[i], out var c)) copies[mats[i]] = c = new Material(mats[i]) { renderQueue = QCar };
+                        mats[i] = c;
+                    }
                     r.sharedMaterials = mats; r.sortingOrder = 40; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
                 mini.localScale = Vector3.zero;
@@ -274,6 +280,13 @@ namespace Tatweer
 
         // ------------------------------------------------------------------ meshes
         // Inverted sphere coloured by height: deep navy above and below, brand-blue glow at the horizon.
+        // The miniature shows the outside of the car only (glTF interior nodes are named INT_... / Int#...).
+        bool IsInterior(Transform t)
+        {
+            for (; t && t != carModel; t = t.parent) if (t.name.StartsWith("INT_") || t.name.StartsWith("Int#") || t.name.StartsWith("Int_")) return true;
+            return false;
+        }
+
         static Mesh GradientDome()
         {
             var tmp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
