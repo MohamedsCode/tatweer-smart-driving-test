@@ -95,7 +95,7 @@ namespace Tatweer
         {
             Current = i; phase = Phase.Active;
             var s = route.steps[i];
-            stepStart = Time.time; offRouteTime = 0;
+            stepStart = Time.time; offRouteTime = 0; Rerouting = false;
             enteredJunction = stoppedAtLine = sawRed = crossingArmed = crossingPassed = crossingPrepared = false;
             prevPast = -999;
             stepViolations.Clear();
@@ -156,8 +156,9 @@ namespace Tatweer
                     if (Time.time < phaseUntil || Speaking) break;
                     if (Current + 1 < route.steps.Length)
                     {
-                        // A failed step may have left the car off the route; the next step must stay completable.
-                        if (!OnRouteFor(route.steps[Current + 1])) Reposition(route.steps[Current + 1]);
+                        // A failed step may have left the car off the route: close by, the navigation re-routes to the
+                        // next step; far away, the car is put back so the next step stays completable.
+                        if (!OnRouteFor(route.steps[Current + 1]) && Vector3.Distance(Flat(net.Player.position), Flat(route.steps[Current + 1].resumePosition)) > 600f) Reposition(route.steps[Current + 1]);
                         Activate(Current + 1);
                     }
                     else Finish();
@@ -274,20 +275,34 @@ namespace Tatweer
             }
         }
 
-        // Off-route recovery: outside junctions, on a segment that is not part of this instruction for a while.
+        // Off the route: re-route (the navigation card shows the way back) instead of teleporting. Only if the
+        // driver is still lost after offRouteFallbackSeconds, or far away, is the car put back on the route.
         void GuardRoute(InstructionStep s)
         {
-            if (OnRouteFor(s)) { offRouteTime = 0; return; }
+            if (OnRouteFor(s))
+            {
+                offRouteTime = 0;
+                if (Rerouting) { Rerouting = false; if (VRHud.Instance) VRHud.Instance.ShowInfo("Back on route", 2.5f); }
+                return;
+            }
             offRouteTime += Time.deltaTime;
             if (offRouteTime < offRouteSeconds) return;
-            offRouteTime = 0;
             if (s.kind == InstructionKind.Turn || s.kind == InstructionKind.StopSignTurn)
             {
                 // Took a different exit: this is the instruction's own failure condition.
-                if (enteredJunction) { Resolve(false, s.failText); return; }
+                if (enteredJunction) { offRouteTime = 0; Resolve(false, s.failText); return; }
             }
-            Reposition(s);
+            if (!Rerouting) { Rerouting = true; if (VRHud.Instance) VRHud.Instance.ShowInfo("Re-routing", 2.5f); }
+            float back = NavigationGuide.Current().distance;
+            if (offRouteTime > offRouteSeconds + offRouteFallbackSeconds || back > 900f)
+            {
+                offRouteTime = 0; Rerouting = false;
+                Reposition(s);
+            }
         }
+
+        public bool Rerouting { get; private set; }
+        public float offRouteFallbackSeconds = 45f;
 
         bool OnRouteFor(InstructionStep s)
         {

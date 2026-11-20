@@ -23,7 +23,7 @@ namespace Tatweer
 
         Transform root, limitT, progressT, warnT;
         MeshRenderer limitRing, limitFace, limitHalo, warnBg, warnBar, progressBg;
-        TextMeshPro limitText, limitCaption, warnText, progressTitle, progressBody, navDistance;
+        TextMeshPro limitText, limitCaption, warnText, progressTitle, progressBody, navDistance, navHint;
         Transform iconRoot; readonly System.Collections.Generic.Dictionary<NavIcon, GameObject> navIcons = new System.Collections.Generic.Dictionary<NavIcon, GameObject>();
         MeshRenderer[] navLightLamps; float navTimer, navSmooth = -1; int navShown = -1; NavIcon navIcon = NavIcon.None; string fallbackAction = "";
         MeshRenderer[] dots;
@@ -66,9 +66,11 @@ namespace Tatweer
             navDistance = UiKit.Label(progressT, "Distance", "", .03f, UiKit.Text, new Vector3(.045f, .026f, -.002f), .2f, TextAlignmentOptions.Left, FontStyles.Bold, 3);
             progressBody = UiKit.Label(progressT, "Action", "", .0165f, UiKit.Text, new Vector3(.045f, -.012f, -.002f), .2f, TextAlignmentOptions.Left, FontStyles.Normal, 3);
             progressBody.enableWordWrapping = false;
-            progressTitle = UiKit.Label(progressT, "Step", "", .012f, UiKit.TextDim, new Vector3(.12f, -.043f, -.002f), .06f, TextAlignmentOptions.Right, FontStyles.Bold, 3);
+            navHint = UiKit.Label(progressT, "Hint", "", .0115f, UiKit.Accent, new Vector3(.045f, -.031f, -.002f), .2f, TextAlignmentOptions.Left, FontStyles.Bold, 3);
+            navHint.enableWordWrapping = false;
+            progressTitle = UiKit.Label(progressT, "Step", "", .012f, UiKit.TextDim, new Vector3(.12f, -.047f, -.002f), .06f, TextAlignmentOptions.Right, FontStyles.Bold, 3);
             dots = new MeshRenderer[5];
-            for (int i = 0; i < 5; i++) dots[i] = UiKit.Shape(progressT, "Step " + (i + 1), UiKit.Disc(.0052f), UiKit.TextDim, new Vector3(-.045f + i * .016f, -.043f, -.002f), 2);
+            for (int i = 0; i < 5; i++) dots[i] = UiKit.Shape(progressT, "Step " + (i + 1), UiKit.Disc(.0052f), UiKit.TextDim, new Vector3(-.045f + i * .016f, -.047f, -.002f), 2);
 
             // ---- warning popup (upper centre)
             warnT = Node("Warning", warningAngles);
@@ -104,7 +106,7 @@ namespace Tatweer
             warnMsg = null; pendingMsg = null; warnPriority = pendingPriority = -1; warnUntil = 0; SetWarnAlpha(0); warnAlpha = 0;
             overspeed = 0; limit = -1; limitT.gameObject.SetActive(false);
             signalAlpha = 0; SignalApproach = -1; if (signalT) signalT.gameObject.SetActive(false);
-            progressTitle.text = ""; progressBody.text = ""; navDistance.text = ""; navShown = -1; navSmooth = -1; ShowIcon(NavIcon.None);
+            progressTitle.text = ""; progressBody.text = ""; navDistance.text = ""; if (navHint) navHint.text = ""; navShown = -1; navSmooth = -1; ShowIcon(NavIcon.None);
             for (int i = 0; i < 5; i++) UiKit.SetColor(dots[i], UiKit.TextDim);
             progressT.gameObject.SetActive(false);
         }
@@ -275,6 +277,9 @@ namespace Tatweer
             if (!nav.valid) { if (fallbackAction.Length > 0) progressBody.text = fallbackAction; return; }
             ShowIcon(nav.icon);
             if (progressBody.text != nav.action) progressBody.text = nav.action;
+            string hint = nav.hint ?? "";
+            if (navHint.text != hint) navHint.text = hint;
+            navHint.color = nav.rerouting ? UiKit.Medium : UiKit.Accent;
             navSmooth = navSmooth < 0 || Mathf.Abs(nav.distance - navSmooth) > 60 ? nav.distance : Mathf.Lerp(navSmooth, nav.distance, .6f);
             int shown = nav.showDistance ? RoundDistance(navSmooth) : -1;
             if (shown != navShown) { navShown = shown; navDistance.text = shown >= 0 ? shown + " m" : ""; }
@@ -336,6 +341,12 @@ namespace Tatweer
             IconRect(lt, .012f, -.014f, .014f, .034f, white, 2);
             IconRect(lt, -.001f, .006f, .04f, .014f, white, 2);
             IconPoly(lt, "Head", new[] { new Vector2(-.012f, -.014f), new Vector2(-.034f, .006f), new Vector2(-.012f, .026f) }, white, 2);
+
+            var ut = NavIconRoot(NavIcon.UTurn);
+            IconRect(ut, .013f, -.008f, .012f, .03f, white, 2);
+            IconRect(ut, 0, .012f, .038f, .012f, white, 2);
+            IconRect(ut, -.013f, -.002f, .012f, .02f, white, 2);
+            IconPoly(ut, "Head", new[] { new Vector2(-.026f, -.01f), new Vector2(-.013f, -.03f), new Vector2(0, -.01f) }, white, 2);
 
             var tl = NavIconRoot(NavIcon.TrafficLight);
             UiKit.Shape(tl.transform, "Housing", UiKit.RoundedRect(.032f, .07f, .009f), new Color(.02f, .025f, .03f, 1), Vector3.zero, 1);

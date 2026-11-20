@@ -74,7 +74,7 @@ namespace Tatweer
             yield return Drive(Route(false, true, true), false);
             yield return WaitResults();
             Summary(3, false, "Run 3 (wrong turn + rolled the stop sign)");
-            Report("Off-route recovery placed the car back on the route", im.Repositions >= 1, $"repositions {im.Repositions}");
+            Report("After the wrong turn the drive recovered (re-routing guidance or put back on the route)", sawReroute || im.Repositions >= 1, $"re-routed {sawReroute}, repositions {im.Repositions}");
             yield return Capture("07-results-unsuccessful");
 
             // ---------------- new user
@@ -155,6 +155,9 @@ namespace Tatweer
         }
 
         // ------------------------------------------------------------------ route construction
+        bool sawReroute;
+        void LateUpdate() { if (im && im.Rerouting) sawReroute = true; }
+
         List<Leg> Route(bool runRed, bool wrongTurn, bool rollStop)
         {
             var s = im.route.steps;

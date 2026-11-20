@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Tatweer
 {
-    public enum NavIcon { None, TurnLeft, TurnRight, Straight, TrafficLight, Crossing, StopSign, Destination }
+    public enum NavIcon { None, TurnLeft, TurnRight, Straight, TrafficLight, Crossing, StopSign, Destination, UTurn }
 
     // Navigation for the active instruction: which icon and short action to show, and the remaining distance to the
     // instruction's action point measured ALONG THE ROAD NETWORK (current segment, then shortest path through the
@@ -12,9 +12,10 @@ namespace Tatweer
     // assessment. Recomputed a few times per second; the display value is smoothed and rounded by the HUD.
     public static class NavigationGuide
     {
-        public struct Info { public bool valid; public NavIcon icon; public string action; public float distance; public bool showDistance; }
+        public struct Info { public bool valid; public NavIcon icon; public string action; public float distance; public bool showDistance; public string hint; public bool rerouting; }
 
-        static float[] dist; static bool[] done;
+        static float[] dist; static bool[] done; static int[] prevNode, prevSeg;
+        static int startNodeUsed = -1, startSegUsed = -1;
 
         public static Info Current()
         {
@@ -55,6 +56,19 @@ namespace Tatweer
             info.distance = Mathf.Max(0, metres);
             info.showDistance = info.distance > 3f;
 
+            // Off the route: guide back with the next manoeuvre on the shortest path (distance to that junction).
+            if (im.Rerouting && NextManoeuvre(d, net, tSeg, tNode, out var icon, out float toJunction))
+            {
+                info.rerouting = true; info.icon = icon; info.distance = toJunction; info.showDistance = toJunction > 3f;
+                info.action = icon == NavIcon.TurnLeft ? "Turn left" : icon == NavIcon.TurnRight ? "Turn right" : icon == NavIcon.UTurn ? "Turn around" : "Continue straight";
+                info.hint = "Re-routing";
+                return info;
+            }
+            // Lane hint on the approach to a turn (left turns from the median lane, right turns from the kerb lane).
+            var turn = step.kind == InstructionKind.Turn || step.kind == InstructionKind.StopSignTurn ? TurnIcon(step) : NavIcon.None;
+            if (turn == NavIcon.TurnLeft && info.distance < 250f) info.hint = "Keep to the left lane";
+            else if (turn == NavIcon.TurnRight && info.distance < 250f) info.hint = "Keep to the right lane";
+
             if (step.kind == InstructionKind.StopAtRedLight)
             {
                 var co = FindCoordinator(step.approach);
@@ -93,6 +107,7 @@ namespace Tatweer
         // Remaining distance along the network from the car to a target on (segment, along) or at a node.
         static float RouteDistance(RoadNetworkData d, RoadNetwork net, int tSeg, float tAlong, int tNode, Vector3 tPoint)
         {
+            startNodeUsed = -1; startSegUsed = -1;
             var loc = net.PlayerLocation;
             if (!loc.valid || loc.segment < 0) return Vector3.Distance(Flat(net.Player.position), Flat(tPoint));
             var s = d.segments[loc.segment];
@@ -101,19 +116,22 @@ namespace Tatweer
             // Dijkstra over junction nodes, starting from the node ahead of the car
             int n = d.nodes.Length;
             if (dist == null || dist.Length != n) { dist = new float[n]; done = new bool[n]; }
-            for (int i = 0; i < n; i++) { dist[i] = float.MaxValue; done[i] = false; }
+            if (prevNode == null || prevNode.Length != n) { prevNode = new int[n]; prevSeg = new int[n]; }
+            for (int i = 0; i < n; i++) { dist[i] = float.MaxValue; done[i] = false; prevNode[i] = -1; prevSeg[i] = -1; }
             int startNode = towardB ? s.nodeB : s.nodeA;
+            startNodeUsed = startNode; startSegUsed = loc.segment;
             dist[startNode] = towardB ? s.length - loc.along : loc.along;
             for (int iter = 0; iter < n; iter++)
             {
                 int u = -1; float best = float.MaxValue;
                 for (int i = 0; i < n; i++) if (!done[i] && dist[i] < best) { best = dist[i]; u = i; }
                 if (u < 0) break; done[u] = true;
-                foreach (var e in d.segments)
+                for (int si = 0; si < d.segments.Length; si++)
                 {
+                    var e = d.segments[si];
                     int v = e.nodeA == u ? e.nodeB : e.nodeB == u ? e.nodeA : -1;
                     if (v < 0 || done[v]) continue;
-                    if (dist[u] + e.length < dist[v]) dist[v] = dist[u] + e.length;
+                    if (dist[u] + e.length < dist[v]) { dist[v] = dist[u] + e.length; prevNode[v] = u; prevSeg[v] = si; }
                 }
             }
             if (tNode >= 0) return dist[tNode] < float.MaxValue ? dist[tNode] : Vector3.Distance(Flat(net.Player.position), Flat(tPoint));
@@ -126,6 +144,53 @@ namespace Tatweer
                 if (r < float.MaxValue) return r;
             }
             return Vector3.Distance(Flat(net.Player.position), Flat(tPoint));
+        }
+
+        // The first junction on the shortest path (the node ahead of the car) and the turn to make there.
+        static bool NextManoeuvre(RoadNetworkData d, RoadNetwork net, int tSeg, int tNode, out NavIcon icon, out float toJunction)
+        {
+            icon = NavIcon.Straight; toJunction = 0;
+            if (startNodeUsed < 0 || dist == null) return false;
+            int goal = tNode;
+            if (goal < 0 && tSeg >= 0)
+            {
+                var ts = d.segments[tSeg];
+                goal = dist[ts.nodeA] <= dist[ts.nodeB] ? ts.nodeA : ts.nodeB;
+                if (tSeg == startSegUsed) return false;                 // already on the target road
+            }
+            if (goal < 0 || dist[goal] == float.MaxValue) return false;
+            // walk back from the goal to the node right after the start node to find the outgoing segment
+            int node = goal, outSeg = -1;
+            if (node == startNodeUsed) { outSeg = tSeg; }
+            else
+            {
+                int guard = 0;
+                while (prevNode[node] >= 0 && prevNode[node] != startNodeUsed && guard++ < 64) node = prevNode[node];
+                if (prevNode[node] != startNodeUsed) return false;
+                outSeg = prevSeg[node];
+            }
+            toJunction = Mathf.Max(0, dist[startNodeUsed] - Mathf.Max(4f, d.nodes[startNodeUsed].junctionRadius));
+            if (outSeg < 0) return true;
+            Vector3 inDir = Arrival(d.segments[startSegUsed], startNodeUsed), outDir = Departure(d.segments[outSeg], startNodeUsed);
+            if (outSeg == startSegUsed) { icon = NavIcon.UTurn; return true; }
+            float ang = Vector3.SignedAngle(inDir, outDir, Vector3.up);
+            icon = ang > 35f ? NavIcon.TurnRight : ang < -35f ? NavIcon.TurnLeft : NavIcon.Straight;
+            if (Mathf.Abs(ang) > 150f) icon = NavIcon.UTurn;
+            return true;
+        }
+
+        static Vector3 Arrival(RoadSegment s, int node)
+        {
+            Vector3 a, b;
+            if (s.nodeB == node) { a = s.points[Mathf.Max(0, s.points.Length - 4)]; b = s.points[s.points.Length - 1]; } else { a = s.points[Mathf.Min(3, s.points.Length - 1)]; b = s.points[0]; }
+            var v = b - a; v.y = 0; return v.normalized;
+        }
+
+        static Vector3 Departure(RoadSegment s, int node)
+        {
+            Vector3 a, b;
+            if (s.nodeA == node) { a = s.points[0]; b = s.points[Mathf.Min(3, s.points.Length - 1)]; } else { a = s.points[s.points.Length - 1]; b = s.points[Mathf.Max(0, s.points.Length - 4)]; }
+            var v = b - a; v.y = 0; return v.normalized;
         }
 
         static bool ProjectOn(RoadSegment s, Vector3 p, out float along)

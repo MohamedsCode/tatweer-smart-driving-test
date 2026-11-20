@@ -1,0 +1,6 @@
+Navigation test: 4 passed, 0 failed
+
+[PASS] Approaching the first right turn: right-turn icon, 'Keep to the right lane' hint, distance counts down  (TurnRight 'Keep to the right lane' 70 -> 60 -> 45 m)
+[PASS] Off the route: the card re-routes (manoeuvre + distance), the car is not teleported  (rerouting True, UTurn 'Turn around' 51 m, repositions 0->0)
+[PASS] Back on the route: re-routing clears and the instruction continues  (rerouting False, step 0 Active)
+[PASS] Still lost after the fallback time: the car is put back on the route  (repositions 0->1)
