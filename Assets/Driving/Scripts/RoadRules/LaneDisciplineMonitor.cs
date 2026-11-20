@@ -7,6 +7,7 @@ namespace Tatweer.RoadRules
     // Checks are suspended inside junction areas so normal turns are never penalised.
     public class LaneDisciplineMonitor : MonoBehaviour
     {
+        public static event System.Action<bool> LaneChanged;        // true = towards the kerb (right)
         RoadNetwork net; RoadRulesConfig cfg;
         float wrongTime, offTime, straddleTime;
         bool wrongEpisode, offEpisode, straddleEpisode;
@@ -71,6 +72,7 @@ namespace Tatweer.RoadRules
             if (lastLane >= 0 && lane >= 0 && lane != lastLane)
             {
                 bool toRight = lane > lastLane;
+                LaneChanged?.Invoke(toRight);
                 float lastInd = toRight ? net.Player.lastRightIndicatorTime : net.Player.lastLeftIndicatorTime;
                 bool indicated = Time.time - lastInd < cfg.indicatorMemory;
                 bool solid = InSolidZone(seg, loc.along, travelSign);

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Tatweer.RoadRules
 {
-    public enum ViolationCategory { RedLight, AmberCouldStop, StopSign, Speeding, LaneDiscipline, WrongWay, FailToYield, PedestrianContact }
+    public enum ViolationCategory { RedLight, AmberCouldStop, StopSign, Speeding, LaneDiscipline, WrongWay, FailToYield, PedestrianContact, Observation, Tailgating, BlindSpot }
     public enum Severity { Minor, Moderate, Serious }
 
     public class ViolationRecord
@@ -33,6 +33,7 @@ namespace Tatweer.RoadRules
             { ViolationCategory.StopSign, "Stop sign" }, { ViolationCategory.Speeding, "Speeding" },
             { ViolationCategory.LaneDiscipline, "Lane discipline" }, { ViolationCategory.WrongWay, "Wrong side" },
             { ViolationCategory.FailToYield, "Failed to yield" }, { ViolationCategory.PedestrianContact, "Pedestrian contact" },
+            { ViolationCategory.Observation, "Mirror checks" }, { ViolationCategory.Tailgating, "Following distance" }, { ViolationCategory.BlindSpot, "Blind spot" },
         };
 
         static readonly Dictionary<ViolationCategory, string> Tips = new Dictionary<ViolationCategory, string>
@@ -45,6 +46,9 @@ namespace Tatweer.RoadRules
             { ViolationCategory.WrongWay, "Keep to the right-hand carriageway." },
             { ViolationCategory.FailToYield, "Give way to anyone on a crossing." },
             { ViolationCategory.PedestrianContact, "Slow down near crossings; be ready to stop." },
+            { ViolationCategory.Observation, "Check your mirrors regularly and before every lane change." },
+            { ViolationCategory.Tailgating, "Keep at least a 2-second gap to the car ahead." },
+            { ViolationCategory.BlindSpot, "Look over your shoulder before moving into another lane." },
         };
 
         void Awake()

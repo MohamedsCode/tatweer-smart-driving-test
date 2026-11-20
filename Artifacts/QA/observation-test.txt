@@ -1,0 +1,8 @@
+Observation test: 6 passed, 0 failed
+
+[PASS] Monitor present, three mirrors found  (ok)
+[PASS] Tailgating: under a 2 s gap at 40 km/h is flagged once; a 3+ s gap is not  (headway 0.89 s, faults 0->1->1)
+[PASS] Blind spot: changing lanes beside a car 4 m behind in the target lane is flagged  (faults 0->1)
+[PASS] No mirror glance while driving for the interval is flagged  (faults 0->1, glances L -999.0 C -999.0 R -999.0, now 20.1, head fwd (0.00, 0.00, 1.00), kmh 40)
+[PASS] Mirror glance (head turned to the left mirror) then lane change left: no fault  (glance at 20.8, lane-mirror faults 0->0)
+[PASS] Lane change right without a mirror glance is flagged  (lane-mirror faults 0->1)
