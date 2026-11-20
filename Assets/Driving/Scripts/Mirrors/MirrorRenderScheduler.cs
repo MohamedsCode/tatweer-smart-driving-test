@@ -20,6 +20,33 @@ namespace Tatweer
         Camera current;
         public int RendersThisSession { get; private set; }
 
+        // Adaptive refresh (GITEXVR): a mirror renders only every 'Every' frames. If more than 4% of frames are late
+        // in a 5 s window, Every steps up 1 -> 2 -> 4 -> 6; after a clean window it steps back down.
+        public int Every { get; private set; } = 1;
+        public float lateFraction = .04f, window = 5f;
+        int frames, late, frameIndex; float windowStart = -1;
+        public void TestReportFrames(int total, int lateFrames) { frames = total; late = lateFrames; EvaluateWindow(); }
+
+        void TrackFrameTiming()
+        {
+            float target = UnityEngine.XR.XRDevice.refreshRate > 1 ? UnityEngine.XR.XRDevice.refreshRate : 72f;
+            if (windowStart < 0) windowStart = Time.unscaledTime;
+            frames++;
+            if (Time.unscaledDeltaTime > 1.35f / target) late++;
+            if (Time.unscaledTime - windowStart >= window) EvaluateWindow();
+        }
+
+        void EvaluateWindow()
+        {
+            if (frames > 30)
+            {
+                float f = (float)late / frames;
+                if (f > lateFraction) Every = Every == 1 ? 2 : Mathf.Min(6, Every + 2);
+                else if (f < lateFraction * .25f && Every > 1) Every = Every == 2 ? 1 : Every - 2;
+            }
+            frames = late = 0; windowStart = Time.unscaledTime;
+        }
+
         void OnEnable()
         {
             RenderPipelineManager.beginCameraRendering += Begin;
@@ -48,6 +75,8 @@ namespace Tatweer
             if (current) current.enabled = false;
             current = null;
             if (!renderMirrors || !head || sequence == null || sequence.Length == 0) return;
+            if (Application.isPlaying) TrackFrameTiming();
+            if (++frameIndex % Every != 0) return;
             for (int tries = 0; tries < sequence.Length; tries++)
             {
                 var m = mirrors[sequence[slot]];

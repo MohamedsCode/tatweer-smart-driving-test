@@ -135,6 +135,12 @@ namespace Tatweer
                 Report("Navigation card: icon + action for the active instruction; distance along the route counts down as the car moves", d1 > 0 && d2 > 0 && Mathf.Abs((d1 - d2) - 40f) <= 12f && icon1 != NavIcon.None && act1.Length > 0, $"{icon1} '{act1}' {d1} m -> after 40 m: {d2} m");
                 im2.ResetAll();
             }
+            {
+                var sched = FindFirstObjectByType<MirrorRenderScheduler>();
+                int e0 = sched.Every; sched.TestReportFrames(200, 20); int e1 = sched.Every; sched.TestReportFrames(200, 30); int e2 = sched.Every;
+                sched.TestReportFrames(200, 0); int e3 = sched.Every; sched.TestReportFrames(200, 0); sched.TestReportFrames(200, 0); int e4 = sched.Every;
+                Report("Mirrors refresh less often when frames run late (1 -> 2 -> 4) and recover after clean windows", e0 == 1 && e1 == 2 && e2 == 4 && e3 == 2 && e4 == 1, $"{e0} -> {e1} -> {e2} -> {e3} -> {e4}");
+            }
             var vs = VehicleSounds.Instance;
             sim.TestSetIndicator(-1); int tk0 = vs ? vs.TicksPlayed : 0;
             yield return new WaitForSeconds(2f);
