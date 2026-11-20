@@ -132,6 +132,7 @@ public static partial class WorldBuilder
         {
             // carport behind the gate, front garden with palms and a lawn
             KitPut(g, "Carport", new Vector3(gateX, 0, zf - 4.2f), 0, pal);
+            if (r.Chance(.7f)) Car(g, new Vector3(gateX + r.Range(-.3f, .3f), 0, zf - 4.6f), r.Chance(.75f) ? 180 : 0, new Rng(r.Int(0, 1 << 30)));
             float lawnZ = (zf - 1 + hz + houseDepth / 2) / 2;
             LawnPatch(g, new Vector3(gateX > 0 ? -W / 4 : W / 4, 0, lawnZ), W / 2 - 3, Mathf.Max(2, frontSetback - 3), 0, .03f);
             for (int i = 0; i < 2; i++)
@@ -193,6 +194,7 @@ public static partial class WorldBuilder
         for (int i = 1; i < floors; i++) { KitPut(g, "OfficeFloor", new Vector3(0, y, z), 0, pal); y += 3.8f; }
         KitPut(g, "OfficeRoof", new Vector3(0, y, z), 0, pal);
         g.Collider(new Vector3(0, total / 2, z), new Vector3(30, total, 22));
+        ForecourtParking(g, Mathf.Min(W - 2, 34), D / 2 - 8.4f, D / 2 - .5f, true, r.Int(0, 1 << 30));
         return true;
     }
 
@@ -212,7 +214,40 @@ public static partial class WorldBuilder
         KitPut(g, "ParadeEnd", new Vector3(x0, 0, z), 0, pal);
         KitPut(g, "ParadeEnd", new Vector3(-x0, 0, z), 0, pal);
         g.Collider(new Vector3(0, 3.1f, z), new Vector3(bays * 12, 6.2f, 14));
+        ForecourtParking(g, bays * 12 - 2, D / 2 - 5.7f, D / 2 - .4f, false, r.Int(0, 1 << 30));
         return true;
+    }
+
+    // Front parking between a building and the footway: an asphalt apron with painted bays, cars nose-in (front of
+    // the car towards the building or the street at random), ~60 % occupied; optional shade sails on posts (offices).
+    // z0 = building side, z1 = street side (local, front faces +Z). Cars are baked into the cell like everything else.
+    static void ForecourtParking(G g, float width, float z0, float z1, bool sails, int seed)
+    {
+        if (g.Lod >= 2 || z1 - z0 < 5.2f) return;
+        var r = new Rng(seed);
+        var s = g.S;
+        float y = g.Lod == 0 ? .1f : .26f, zc = (z0 + z1) * .5f;
+        s.Quad(new Vector3(-width / 2, y, z0), new Vector3(-width / 2, y, z1), new Vector3(width / 2, y, z1), new Vector3(width / 2, y, z0), Asphalt, .15f);
+        int bays = Mathf.FloorToInt(width / 2.7f);
+        float x0 = -bays * 2.7f / 2;
+        if (g.Lod == 0)
+            for (int b = 0; b <= bays; b++)
+            {
+                float x = x0 + b * 2.7f;
+                s.Quad(new Vector3(x - .06f, y + .006f, z0 + .3f), new Vector3(x - .06f, y + .006f, z0 + 5.0f), new Vector3(x + .06f, y + .006f, z0 + 5.0f), new Vector3(x + .06f, y + .006f, z0 + .3f), new Color(.92f, .92f, .9f), .2f);
+            }
+        for (int b = 0; b < bays; b++)
+            if (r.Chance(.6f)) Car(g, new Vector3(x0 + (b + .5f) * 2.7f + r.Range(-.12f, .12f), y - .08f, z0 + 2.65f + r.Range(-.15f, .15f)), (r.Chance(.7f) ? 180 : 0) + r.Range(-3f, 3f), new Rng(r.Int(0, 1 << 30)));
+            else r.Int(0, 1 << 30);
+        if (sails && g.Lod == 0)
+        {
+            var sail = new Color(.93f, .91f, .86f);
+            for (float x = x0 + 2.7f; x < -x0 - 1f; x += 5.4f)
+            {
+                s.Box(new Vector3(x, 1.45f, z0 + 5.6f), new Vector3(.14f, 2.9f, .14f), new Color(.85f, .85f, .83f), .3f, 15);
+                s.Quad2(new Vector3(x - 2.6f, 2.95f, z0 + .6f), new Vector3(x - 2.6f, 2.65f, z0 + 5.6f), new Vector3(x + 2.6f, 2.65f, z0 + 5.6f), new Vector3(x + 2.6f, 2.95f, z0 + .6f), sail, .05f);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ mid-distance belt: the kit's light (LOD1) modules,
@@ -258,6 +293,7 @@ public static partial class WorldBuilder
             g.S.Quad(new Vector3(-W / 2, y, -D / 2), new Vector3(-W / 2, y, D / 2), new Vector3(W / 2, y, D / 2), new Vector3(W / 2, y, -D / 2), Paving);
             WaterFeature(g, new Vector3(-24, .1f, D / 2 - 7), 14, 5);
             WaterFeature(g, new Vector3(24, .1f, D / 2 - 7), 14, 5);
+            for (int i = 0; i < 3; i++) FlagPole(g, new Vector3(-5 + i * 5, .1f, D / 2 - 7), i == 1 ? 14 : 12, true);
             for (int i = 0; i < 8; i++) DatePalm(g, new Vector3(-W / 2 + 4 + i * (W - 8) / 7, .1f, D / 2 - 2.5f), 7.5f, 1300 + i);
         }
         g.Collider(new Vector3(0, 52, -4), new Vector3(80, 104, 28));

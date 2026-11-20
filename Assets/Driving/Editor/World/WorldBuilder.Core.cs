@@ -966,7 +966,7 @@ public static partial class WorldBuilder
         PrepareMaterials();
         LoadKit();
 
-        cells.Clear(); colliders.Clear(); treeColliders.Clear(); stats.Clear(); designs.Clear(); mosques.Clear(); petrolStations.Clear();
+        cells.Clear(); colliders.Clear(); treeColliders.Clear(); stats.Clear(); designs.Clear(); mosques.Clear(); petrolStations.Clear(); flagSpots.Clear(); waterSpots.Clear();
         ReadRoads();
         InitGrid();
 
@@ -986,6 +986,7 @@ public static partial class WorldBuilder
 
         FinalizeCells(root);
         BuildColliders(root);
+        LivingCity(root);
         RestyleRoadMaterials(city);
         int combined = CombineRoadDetail(city);
         Atmosphere();

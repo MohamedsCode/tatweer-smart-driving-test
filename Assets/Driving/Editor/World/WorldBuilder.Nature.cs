@@ -369,21 +369,8 @@ public static partial class WorldBuilder
         if (g.Lod >= 2) return;
         g.S.Cyl(p, h, .09f, .06f, 6, new Color(.92f, .92f, .92f), .5f, false);
         if (!flag) return;
-        // UAE flag: red vertical band at the hoist, green / white / black horizontal stripes.
-        float fw = 3.2f, fh = 1.6f, top = p.y + h - .2f;
-        Vector3 o = p + new Vector3(.1f, 0, 0);
-        void Panel(float x0, float x1, float y0, float y1, Color c) =>
-            g.F.Quad(new Vector3(o.x + x0, top - fh + y0, o.z + Mathf.Sin(x0) * .15f), new Vector3(o.x + x0, top - fh + y1, o.z + Mathf.Sin(x0) * .15f),
-                     new Vector3(o.x + x1, top - fh + y1, o.z + Mathf.Sin(x1) * .15f), new Vector3(o.x + x1, top - fh + y0, o.z + Mathf.Sin(x1) * .15f), c, .05f);
-        float bandW = fw / 4;
-        Panel(0, bandW, 0, fh, new Color(.80f, .07f, .12f));
-        for (int i = 0; i < 2; i++)
-        {
-            float x0 = bandW + i * (fw - bandW) / 2, x1 = bandW + (i + 1) * (fw - bandW) / 2;
-            Panel(x0, x1, fh * 2 / 3, fh, new Color(.0f, .45f, .22f));
-            Panel(x0, x1, fh / 3, fh * 2 / 3, new Color(.97f, .97f, .97f));
-            Panel(x0, x1, 0, fh / 3, new Color(.05f, .05f, .05f));
-        }
+        // UAE flag: a live waving cloth (WorldBuilder.Living) hoisted at the top of the pole.
+        RegisterFlag(g, p + Vector3.up * (h - .15f));
         if (g.Lod == 0) Count("UAE flag");
     }
 
@@ -392,6 +379,7 @@ public static partial class WorldBuilder
         if (g.Lod >= 2) return;
         g.S.Box(c + Vector3.up * .25f, new Vector3(w + .6f, .5f, d + .6f), new Color(.88f, .86f, .80f), .1f, 31);
         g.S.Quad(c + new Vector3(-w / 2, .45f, -d / 2), c + new Vector3(-w / 2, .45f, d / 2), c + new Vector3(w / 2, .45f, d / 2), c + new Vector3(w / 2, .45f, -d / 2), new Color(.10f, .32f, .40f), .95f);
+        RegisterWater(g, c + Vector3.up * .516f, w, d);                 // live rippling surface + jets, just above the basin top (inset by its 0.3 m rim)
     }
 
     static void Bench(G g, Vector3 p, float yaw)
