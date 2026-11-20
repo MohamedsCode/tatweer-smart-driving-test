@@ -50,6 +50,7 @@ Shader "Tatweer/CityVertexLit"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
+            #pragma multi_compile _ _LIGHT_COOKIES
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
@@ -115,7 +116,7 @@ Shader "Tatweer/CityVertexLit"
                 albedo *= lerp(1.0h - _GroundAO * vertical, 1.0h, ground * ground);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                Light mainLight = GetMainLight(shadowCoord);
+                Light mainLight = GetMainLight(shadowCoord, input.positionWS, half4(1, 1, 1, 1));   // + cloud-shadow cookie
                 half attenuation = mainLight.shadowAttenuation * mainLight.distanceAttenuation;
                 half nDotL = dot(normalWS, mainLight.direction);
                 half diffuse = saturate((nDotL + _Wrap) / (1.0h + _Wrap));

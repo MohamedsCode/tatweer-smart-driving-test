@@ -99,7 +99,7 @@ public static partial class WorldBuilder
         for (int i = 1; i < segs; i++) cuts.Add(h * i / segs);
         for (float y = repeatH; y < h; y += repeatH) cuts.Add(y);
         cuts.Sort();
-        var col = MB.Col(tint, .05f);
+        var col = MB.Col(tint, 0f);                                             // trunks: no flutter (the crown sway leans them)
         Vector3 Center(float y) { float t = y / h; return p + Vector3.up * y + lean * t * t; }
         float Radius(float y) { float t = y / h; float flare = y < .9f ? Mathf.Lerp(1.45f, 1f, y / .9f) : 1f; return rad * (1.06f - t * .14f) * flare; }
         for (int b = 0; b + 1 < cuts.Count; b++)
@@ -137,16 +137,18 @@ public static partial class WorldBuilder
             float t = i / (float)n;
             rib[i] = top + dir * (len * t * Mathf.Cos(e)) + Vector3.up * (len * t * Mathf.Sin(e) - len * droop * t * t);
         }
-        var col = MB.Col(tint, .08f);
         int s0 = k.V.Count;
         for (int i = 0; i <= n; i++)
         {
+            // wind weight (vertex alpha): rooted at the crown, freest at the tip; leaflet edges flutter a bit more
+            float wgt = Mathf.Pow(i / (float)n, 1.3f) * .9f + .04f;
+            var col = MB.Col(tint, wgt); var colEdge = MB.Col(tint, Mathf.Min(1f, wgt + .1f));
             Vector3 ribDir = (rib[Mathf.Min(i + 1, n)] - rib[Mathf.Max(i - 1, 0)]).normalized;
             Vector3 up = Vector3.Cross(ribDir, side).normalized; if (up.y < 0) up = -up;
             float hw = width * .5f, v = reg.y + reg.height * i / n;
-            k.VertUV(rib[i] - side * hw + up * hw * fold, (up - side * .35f).normalized, col, new Vector2(reg.xMin, v));
+            k.VertUV(rib[i] - side * hw + up * hw * fold, (up - side * .35f).normalized, colEdge, new Vector2(reg.xMin, v));
             k.VertUV(rib[i], up, col, new Vector2(reg.center.x, v));
-            k.VertUV(rib[i] + side * hw + up * hw * fold, (up + side * .35f).normalized, col, new Vector2(reg.xMax, v));
+            k.VertUV(rib[i] + side * hw + up * hw * fold, (up + side * .35f).normalized, colEdge, new Vector2(reg.xMax, v));
         }
         for (int i = 0; i < n; i++)
         {
@@ -193,14 +195,14 @@ public static partial class WorldBuilder
             float z = -len / 2 + (i + .5f) * step;
             float hz = step * .5f + .01f;
             // sides
-            g.K.CardUV(new Vector3(d2, h * .5f, z), new Vector3(0, 0, hz), new Vector3(0, h * .5f, 0), Vector3.right, c, reg);
-            g.K.CardUV(new Vector3(-d2, h * .5f, z), new Vector3(0, 0, -hz), new Vector3(0, h * .5f, 0), Vector3.left, c, reg);
+            g.K.CardUV(new Vector3(d2, h * .5f, z), new Vector3(0, 0, hz), new Vector3(0, h * .5f, 0), Vector3.right, c, reg, 0f, .06f);
+            g.K.CardUV(new Vector3(-d2, h * .5f, z), new Vector3(0, 0, -hz), new Vector3(0, h * .5f, 0), Vector3.left, c, reg, 0f, .06f);
             // top
-            g.K.CardUV(new Vector3(0, h + .02f, z), new Vector3(0, 0, hz), new Vector3(d2, 0, 0), Vector3.up, c * 1.05f, reg);
+            g.K.CardUV(new Vector3(0, h + .02f, z), new Vector3(0, 0, hz), new Vector3(d2, 0, 0), Vector3.up, c * 1.05f, reg, .06f, .06f);
         }
         // end caps
         foreach (float sgn in new[] { -1f, 1f })
-            g.K.CardUV(new Vector3(0, h * .5f, sgn * (len / 2 + .025f)), new Vector3(d2, 0, 0), new Vector3(0, h * .5f, 0), new Vector3(0, 0, sgn), c * .95f, reg);
+            g.K.CardUV(new Vector3(0, h * .5f, sgn * (len / 2 + .025f)), new Vector3(d2, 0, 0), new Vector3(0, h * .5f, 0), new Vector3(0, 0, sgn), c * .95f, reg, 0f, .06f);
     }
 
     // Lawn patch with the real grass texture, tiled every ~2.5 m (LOD0).
@@ -212,6 +214,6 @@ public static partial class WorldBuilder
         Color c = new Color(.7f, .8f, .64f);                               // irrigated lawn, not neon
         for (int i = 0; i < nx; i++)
             for (int j = 0; j < nz; j++)
-                g.K.CardUV(new Vector3(-w / 2 + (i + .5f) * sx, y, -d / 2 + (j + .5f) * sz), new Vector3(sx * .5f + .005f, 0, 0), new Vector3(0, 0, sz * .5f + .005f), Vector3.up, c, reg);
+                g.K.CardUV(new Vector3(-w / 2 + (i + .5f) * sx, y, -d / 2 + (j + .5f) * sz), new Vector3(sx * .5f + .005f, 0, 0), new Vector3(0, 0, sz * .5f + .005f), Vector3.up, c, reg, 0f, 0f);
     }
 }

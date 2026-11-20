@@ -43,6 +43,7 @@ Shader "Tatweer/FoliageCards"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
+            #pragma multi_compile _ _LIGHT_COOKIES
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -53,7 +54,7 @@ Shader "Tatweer/FoliageCards"
                 Varyings o = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-                VertexPositionInputs p = GetVertexPositionInputs(WindSway(input.positionOS.xyz, _Wind));
+                VertexPositionInputs p = GetVertexPositionInputs(FoliageWind(input.positionOS.xyz, input.normalOS, input.color.a, _Wind));
                 o.positionCS = p.positionCS; o.positionWS = p.positionWS;
                 o.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 o.uv = TRANSFORM_TEX(input.uv, _MainTex);
@@ -68,7 +69,7 @@ Shader "Tatweer/FoliageCards"
                 half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
                 clip(tex.a - _Cutoff);
                 half3 n = normalize(input.normalWS);
-                Light L = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                Light L = GetMainLight(TransformWorldToShadowCoord(input.positionWS), input.positionWS, half4(1, 1, 1, 1));   // + cloud-shadow cookie
                 half atten = L.shadowAttenuation * L.distanceAttenuation;
                 half diff = saturate((dot(n, L.direction) + _Wrap) / (1.0h + _Wrap));
                 half3 viewWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
@@ -95,12 +96,12 @@ Shader "Tatweer/FoliageCards"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
             float3 _LightPosition;
-            struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
             V ShadowVert(A input)
             {
                 V o; UNITY_SETUP_INSTANCE_ID(input);
-                float3 pws = TransformObjectToWorld(WindSway(input.positionOS.xyz, _Wind));
+                float3 pws = TransformObjectToWorld(FoliageWind(input.positionOS.xyz, input.normalOS, input.color.a, _Wind));
                 float3 nws = TransformObjectToWorldNormal(input.normalOS);
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
                     float3 ld = normalize(_LightPosition - pws);
@@ -131,12 +132,12 @@ Shader "Tatweer/FoliageCards"
             #pragma vertex DepthVert
             #pragma fragment DepthFrag
             #pragma multi_compile_instancing
-            struct A { float4 positionOS : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_OUTPUT_STEREO };
             V DepthVert(A input)
             {
                 V o = (V)0; UNITY_SETUP_INSTANCE_ID(input); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-                o.positionCS = TransformObjectToHClip(WindSway(input.positionOS.xyz, _Wind)); o.uv = TRANSFORM_TEX(input.uv, _MainTex);
+                o.positionCS = TransformObjectToHClip(FoliageWind(input.positionOS.xyz, input.normalOS, input.color.a, _Wind)); o.uv = TRANSFORM_TEX(input.uv, _MainTex);
                 return o;
             }
             half DepthFrag(V i) : SV_Target { UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i); clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).a - _Cutoff); return i.positionCS.z; }

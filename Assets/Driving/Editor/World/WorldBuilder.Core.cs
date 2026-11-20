@@ -76,7 +76,7 @@ public static partial class WorldBuilder
         // Leaf card: quad with UVs; the normal is supplied (spherical around the canopy) for soft volume shading.
         public void Card(Vector3 c, Vector3 right, Vector3 up, Vector3 normal, Color col)
         {
-            var k = Col(col, 0);
+            var k = Col(col, .6f);                                            // alpha = wind weight (cards: leaf flutter)
             int s = V.Count;
             Vert(c - right - up, normal, k); Vert(c - right + up, normal, k); Vert(c + right + up, normal, k); Vert(c + right - up, normal, k);
             Rect r = DefaultCardRegion;                                       // the shared foliage atlas: generic leaf cluster
@@ -85,11 +85,12 @@ public static partial class WorldBuilder
         }
 
         // Card mapped to one region of the foliage atlas (v = 0 at the card's bottom edge).
-        public void CardUV(Vector3 c, Vector3 right, Vector3 up, Vector3 normal, Color col, Rect r)
+        // wBottom / wTop: wind weight (vertex alpha) at the card's bottom and top edges.
+        public void CardUV(Vector3 c, Vector3 right, Vector3 up, Vector3 normal, Color col, Rect r, float wBottom = .35f, float wTop = .9f)
         {
-            var k = Col(col, 0);
+            var kb = Col(col, wBottom); var kt = Col(col, wTop);
             int s = V.Count;
-            Vert(c - right - up, normal, k); Vert(c - right + up, normal, k); Vert(c + right + up, normal, k); Vert(c + right - up, normal, k);
+            Vert(c - right - up, normal, kb); Vert(c - right + up, normal, kt); Vert(c + right + up, normal, kt); Vert(c + right - up, normal, kb);
             UV[s] = new Vector2(r.xMin, r.yMin); UV[s + 1] = new Vector2(r.xMin, r.yMax); UV[s + 2] = new Vector2(r.xMax, r.yMax); UV[s + 3] = new Vector2(r.xMax, r.yMin);
             T.Add(s); T.Add(s + 1); T.Add(s + 2); T.Add(s); T.Add(s + 2); T.Add(s + 3);
         }
@@ -1069,6 +1070,7 @@ public static partial class WorldBuilder
         RenderSettings.fogDensity = .00105f;                          // light Gulf haze: depth, softer far skyline
                 Vector3 sunDir = RenderSettings.sun ? -RenderSettings.sun.transform.forward : new Vector3(.5f, .6f, .5f).normalized;
         RenderSettings.skybox = MakeSky(sunDir);
+        DynamicSky();                                                   // procedural sky with drifting clouds + cloud shadows
         RenderSettings.fogColor = FogTint;
         var cam = Camera.main;
         if (cam && cam.farClipPlane < 2200) cam.farClipPlane = 2200;

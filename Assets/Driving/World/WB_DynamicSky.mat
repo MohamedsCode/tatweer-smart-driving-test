@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: WB_DynamicSky
+  m_Shader: {fileID: 4800000, guid: b80b4712b7aa6244f933567452a452de, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _CloudTex:
+        m_Texture: {fileID: 2800000, guid: b8c626c33f9f7ea48b62e4d23bcc4f31, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Coverage: 0.52
+    - _Scale: 0.16
+    - _Softness: 0.22
+    m_Colors:
+    - _CloudLit: {r: 1, g: 0.98999995, b: 0.96999997, a: 1}
+    - _CloudShade: {r: 0.6399999, g: 0.7, b: 0.8, a: 1}
+    - _Ground: {r: 0.8, g: 0.76, b: 0.68, a: 1}
+    - _Haze: {r: 0.8, g: 0.86, b: 0.92, a: 1}
+    - _Horizon: {r: 0.66, g: 0.82, b: 0.98, a: 1}
+    - _Mid: {r: 0.22, g: 0.5, b: 0.93, a: 1}
+    - _SunColor: {r: 1, g: 0.95, b: 0.86, a: 1}
+    - _Wind: {r: 0.0045, g: 0.0018, b: 0.0028, a: -0.0009}
+    - _Zenith: {r: 0.07, g: 0.27, b: 0.76, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

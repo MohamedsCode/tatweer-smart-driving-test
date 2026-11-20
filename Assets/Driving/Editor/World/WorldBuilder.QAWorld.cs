@@ -35,6 +35,7 @@ public static partial class WorldBuilder
             case "qa-world-text": return QaWorldText();
             case "qa-kit-info": return QaKitInfo();
             case "qa-shots": return QaShots();
+            case "qa-sky": return QaSky();
             case "qa-traffic-v2": return QaTrafficV2();
             default: return null;
         }
