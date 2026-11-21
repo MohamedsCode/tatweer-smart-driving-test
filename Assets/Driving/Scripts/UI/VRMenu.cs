@@ -66,10 +66,10 @@ namespace Tatweer
             var t = Text("Ready", .028f, UiKit.Text, new Vector2(0, .095f), .56f, FontStyles.Bold);
             t.enableWordWrapping = false;
             // two key rows: key on the left, action on the right
-            Text("B", .0175f, UiKit.Text, new Vector2(-.09f, .042f), .2f, FontStyles.Bold, TextAlignmentOptions.Right).enableWordWrapping = false;
-            Text("Pause", .0175f, UiKit.TextDim, new Vector2(.07f, .042f), .2f, FontStyles.Normal, TextAlignmentOptions.Left).enableWordWrapping = false;
-            Text("Hold right stick", .0175f, UiKit.Text, new Vector2(-.09f, .008f), .2f, FontStyles.Bold, TextAlignmentOptions.Right).enableWordWrapping = false;
-            Text("Recenter", .0175f, UiKit.TextDim, new Vector2(.07f, .008f), .2f, FontStyles.Normal, TextAlignmentOptions.Left).enableWordWrapping = false;
+            Text("B", .0175f, UiKit.Text, new Vector2(-.11f, .042f), .2f, FontStyles.Bold, TextAlignmentOptions.Right).enableWordWrapping = false;
+            Text("Pause", .0175f, UiKit.TextDim, new Vector2(.12f, .042f), .2f, FontStyles.Normal, TextAlignmentOptions.Left).enableWordWrapping = false;
+            Text("Hold right stick", .0175f, UiKit.Text, new Vector2(-.11f, .008f), .2f, FontStyles.Bold, TextAlignmentOptions.Right).enableWordWrapping = false;
+            Text("Recenter", .0175f, UiKit.TextDim, new Vector2(.12f, .008f), .2f, FontStyles.Normal, TextAlignmentOptions.Left).enableWordWrapping = false;
             Button("Start Driving", start, new Vector2(0, -.075f), .32f, .068f, true);
             AllowDefaultActivate = true;
             focus = 0; Refresh();
@@ -157,7 +157,9 @@ namespace Tatweer
             string fb;
             var vmR = RoadRules.DrivingViolationManager.Instance;
             int serious = vmR ? vmR.records.Count(r => r.severity == RoadRules.Severity.Serious) : 0;
-            if (resOk == resTotal && serious == 0) fb = "Every instruction completed safely.";
+            int faults = vmR ? vmR.records.Count : 0;
+            if (resOk == resTotal && faults == 0) fb = "Every instruction completed safely.";
+            else if (resOk == resTotal && serious == 0) fb = "All instructions completed \u00b7 review the road-rule notes below.";
             else if (resOk == resTotal) fb = serious == 1 ? "All instructions completed, but a serious violation was recorded." : $"All instructions completed, but {serious} serious violations were recorded.";
             else if (passed) fb = "Next time: " + FirstFailed(im);
             else fb = "Review the steps marked red, then try again.";
