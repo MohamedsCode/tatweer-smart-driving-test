@@ -42,6 +42,8 @@ public static partial class WorldBuilder
             case "qa-ui-install": return QaUiInstall();
             case "qa-apk": return QaApk();
             case "qa-sign-inventory": return QaSignInventory();
+            case "qa-sign-kit": return QaSignKit();
+            case "qa-mesh-audit": return QaMeshAudit();
             case "qa-car-unmerge": return QaCarUnmerge();
             case "qa-signal-polish": return QaSignalPolish();
             case "qa-signal-preview": return QaSignalPreview();
