@@ -14,7 +14,8 @@ namespace Tatweer
         public DrivingSimulator simulator;
         public AudioMixerGroup voiceGroup, warningGroup, vehicleGroup, ambienceGroup;
         [Header("Base volumes (deliberately low)")]
-        public float bedVolume = .14f, windVolume = .06f, birdVolume = .22f, engineVolume = .16f, roadVolume = .2f, speedWindVolume = .25f;
+        AudioLowPassFilter windLp;
+        public float bedVolume = .14f, windVolume = .075f, birdVolume = .22f, engineVolume = .16f, roadVolume = .2f, speedWindVolume = .25f;
         [Header("Gain while the instructor speaks (graded: the car itself barely dips, so it never 'pumps')")]
         public float duckAmbience = .45f, duckTraffic = .5f, duckVehicle = .75f;
         public float duckAttack = .15f, duckRelease = .6f, duckHold = .25f;     // hold bridges gaps between sentences
@@ -55,6 +56,7 @@ namespace Tatweer
             road.transform.localPosition = new Vector3(0, .5f, 0);
             // cabin muffling for the outside world
             foreach (var s in new[] { bed, wind }) { var lp = s.gameObject.AddComponent<AudioLowPassFilter>(); lp.cutoffFrequency = 2200; }
+            windLp = wind.GetComponent<AudioLowPassFilter>();
             // air over the body: silent in town, rises with speed squared (separate from the outdoor breeze)
             speedWind = Loop("Speed wind", wind.clip, vehicleGroup, car, .3f, false);
             speedWind.transform.localPosition = new Vector3(0, 1.3f, .8f);
@@ -119,7 +121,16 @@ namespace Tatweer
             var car = simulator.Car;
             float kmh = car ? car.SpeedKmh : 0, load = car ? car.throttle : 0;
             bed.volume = bedVolume * a * CityLevel;
-            wind.volume = windVolume * a * CityLevel;                                       // outdoor breeze: constant and very low
+            // outdoor breeze, subtle: it swells with the same gusts that bend the trees (Wind.hlsl WindGust at the car),
+            // brightens a little in a gust and drifts gently across the stereo field; muffled by the cabin
+            Vector3 wp = car ? car.transform.position : transform.position;
+            float t = Time.timeSinceLevelLoad;
+            float gust = .55f + .45f * Mathf.Sin(t * .21f + wp.x * .011f + wp.z * .017f) * Mathf.Sin(t * .13f + wp.x * .007f - wp.z * .009f + 1.3f);
+            float flutter = .85f + .15f * Mathf.Sin(t * .9f + 1.7f) * Mathf.Sin(t * 1.7f);
+            wind.volume = windVolume * a * CityLevel * Mathf.Lerp(.55f, 1.6f, gust) * flutter;
+            wind.pitch = .94f + .1f * gust;
+            wind.panStereo = .25f * Mathf.Sin(t * .07f);
+            if (windLp) windLp.cutoffFrequency = Mathf.Lerp(1100f, 2600f, gust);
             // engine pitch follows the tachometer (same automatic-gearbox RPM the driver sees), modest range
             float rpm = dash ? dash.Rpm : (kmh < 1 ? 750f : 1300f + kmh * 25f);
             float rpmN = Mathf.InverseLerp(750f, 5200f, rpm);
