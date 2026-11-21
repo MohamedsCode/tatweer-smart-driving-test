@@ -84,9 +84,9 @@ namespace Tatweer
                 var hud = VRHud.Instance; hud.SetDrivingOverlayVisible(true); hud.SetSpeedLimit(60, 0);
                 hud.SetProgress(1, 5, "Continue straight. Stop at the red light at the next junction, then go when it turns green.", new[] { 1, 0, 0, 0, 0 });
                 hud.ClearAll(); hud.SetSpeedLimit(60, 0); hud.SetProgress(1, 5, "Continue straight. Stop at the red light at the next junction, then go when it turns green.", new[] { 1, 0, 0, 0, 0 });
-                hud.ShowWarning("Slow down", HudTone.Medium, 4); yield return new WaitForSeconds(.6f); yield return Capture("hud-warning-short");
+                hud.Notify("speed_l2", "Slow down", RoadRules.WarningPriority.Medium); yield return new WaitForSeconds(.6f); yield return Capture("hud-warning-short");
                 hud.ClearAll(); hud.SetSpeedLimit(60, 1); hud.SetProgress(1, 5, "Pedestrian crossing ahead.", new[] { 1, 0, 0, 0, 0 });
-                hud.ShowWarning("Collision! Slow down and keep a safe distance from the vehicle in front of you.", HudTone.High, 4); yield return new WaitForSeconds(.6f); yield return Capture("hud-warning-long");
+                hud.Notify("collision", "Collision", RoadRules.WarningPriority.High); yield return new WaitForSeconds(.6f); yield return Capture("hud-warning-long");
                 hud.ClearAll();
             }
             {

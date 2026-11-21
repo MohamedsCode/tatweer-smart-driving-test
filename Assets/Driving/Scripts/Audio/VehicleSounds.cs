@@ -60,10 +60,23 @@ namespace Tatweer
             return s;
         }
 
-        void OnSessionStarted()
+        // The driver's door closes when the driver gets in: once per user (intro seat entry), not at every restart.
+        bool doorDone;
+        public void PlayDoorClose()
         {
             if (!doorClose || !door) return;
-            door.pitch = 1f; door.PlayOneShot(doorClose); DoorsPlayed++;
+            door.pitch = 1f; door.PlayOneShot(doorClose); DoorsPlayed++; doorDone = true;
+        }
+        public void PlayDoorOpen()
+        {
+            if (!doorClose || !door) return;
+            door.pitch = 1.35f; door.PlayOneShot(doorClose, .35f);      // a lighter latch click
+        }
+
+        void OnSessionStarted()
+        {
+            if (doorDone) return;
+            PlayDoorClose();
         }
 
         void OnImpact(float kmh, Collision c)

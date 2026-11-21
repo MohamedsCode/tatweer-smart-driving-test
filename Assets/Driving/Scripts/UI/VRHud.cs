@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -5,254 +6,419 @@ namespace Tatweer
 {
     public enum HudTone { Info, Success, Low, Medium, High }
 
-    // Driving-assistance overlay (speed limit, warnings, instruction progress) shown beyond the windscreen.
-    // Placement: fixed to the driver's view. The overlay is parented to the head camera, so it moves rigidly with
-    // the headset pose (applied by the tracked pose driver just before rendering) - no smoothing, no drift with
-    // the car's motion. Elements sit in the upper periphery so the road ahead and the mirrors stay clear.
+    // In-drive UI (Docs/Research/VR_UI_RESEARCH.md). Everything is part of the car, never of the head:
+    //  - Alert chip: the only transient slot. A small neutral chip on a strip 2.5 m ahead, just above the dash line,
+    //    below the road band (which stays clear). Owned by the notifier below: tiers, dedup, cooldowns, one message
+    //    per event, no stale re-shows.
+    //  - Nav chip: turn arrow + distance + short action for the active instruction, beside the alert strip. Hidden
+    //    between instructions.
+    //  - Cluster: speed-limit roundel and 5-step progress on the real instrument display, depth-tested so the wheel
+    //    and hands occlude them (diegetic, persistent information).
+    // Chips are children of the vehicle, so they move with the cockpit (the frame the driver perceives as stable).
     [DefaultExecutionOrder(100)]
     public class VRHud : MonoBehaviour
     {
         public static VRHud Instance { get; private set; }
         public Transform head;
         public Transform vehicle;
-        public float distance = 1.45f;
-        [Header("Angles (degrees, relative to the car's forward axis at eye level)")]
-        public Vector2 speedLimitAngles = new Vector2(-19f, 5f);
-        public Vector2 progressAngles = new Vector2(19f, 5f);
-        public Vector2 warningAngles = new Vector2(0f, 8.5f);
+        public float distance = 2.5f;
+        [Header("Strip placement (degrees from the eye, car frame)")]
+        public float stripPitch = -4.5f;
+        public float alertYaw = -2f, navYaw = 11f;
+        // legacy serialized fields (kept so the scene keeps loading cleanly)
+        public Vector2 speedLimitAngles, progressAngles, warningAngles;
 
-        Transform root, limitT, progressT, warnT;
-        MeshRenderer limitRing, limitFace, limitHalo, warnBg, warnBar, progressBg;
-        TextMeshPro limitText, limitCaption, warnText, progressTitle, progressBody, navDistance, navHint;
-        Transform iconRoot; readonly System.Collections.Generic.Dictionary<NavIcon, GameObject> navIcons = new System.Collections.Generic.Dictionary<NavIcon, GameObject>();
-        MeshRenderer[] navLightLamps; float navTimer, navSmooth = -1; int navShown = -1; NavIcon navIcon = NavIcon.None; string fallbackAction = "";
-        MeshRenderer[] dots;
-        bool drivingVisible;
+        public enum Tier { Critical = 0, Caution = 1, Feedback = 2, Progress = 3 }
+        public enum Icon { None, Collision, Pedestrian, Octagon, Caution, Circle, Cross, Tick }
 
+        Transform root, alertT, navT;
+        MeshRenderer alertBg, alertKey; TextMeshPro alertText;
+        readonly Dictionary<Icon, GameObject> alertIcons = new Dictionary<Icon, GameObject>();
+        MeshRenderer navBg; TextMeshPro navDistance, navAction, navHint;
+        Transform iconRoot; readonly Dictionary<NavIcon, GameObject> navIcons = new Dictionary<NavIcon, GameObject>();
+        MeshRenderer[] navLightLamps; float navTimer, navSmooth = -1; int navShown = -1; NavIcon navIcon = NavIcon.None;
+        bool drivingVisible, navActive;
+        float navAlpha;
+
+        // cluster (diegetic)
+        Transform clusterT; MeshRenderer limitRing, limitFace; TextMeshPro limitText; MeshRenderer[] segments;
         int limit = -1, overspeed;
-        // Warning popup state: one at a time, highest priority wins, fade in/out.
-        string warnMsg; HudTone warnTone; float warnUntil, warnAlpha; int warnPriority = -1;
-        string pendingMsg; HudTone pendingTone; float pendingDuration; int pendingPriority = -1;
+
+        // ---- alert slot state
+        class Note { public string key, group, text; public Tier tier; public Color status; public Icon icon; public float until, shownAt; }
+        Note current, queued; float queuedExpires;
+        float alertAlpha, lastP2Shown = -99, lastSeriousShown = -99;
+        readonly Dictionary<string, float> groupLast = new Dictionary<string, float>();
+        public string CurrentAlertText => current != null && Time.time < current.until ? current.text : null;   // tests
+        public string CurrentAlertKey => current != null && Time.time < current.until ? current.key : null;
+        public int AlertsShown { get; private set; }
 
         void Awake()
         {
             Instance = this;
-            // Head-locked corners of the view (overrides older serialized values).
-            speedLimitAngles = new Vector2(-24f, 15f);
-            progressAngles = new Vector2(23f, 15f);
-            warningAngles = new Vector2(0f, 11f);
             Build();
         }
 
-        void Build()
+        // ------------------------------------------------------------------ notification table
+        struct Def { public string text, group; public Tier tier; public bool serious; public Icon icon; public Def(string t, Tier r, string g, Icon i = Icon.None, bool s = false) { text = t; tier = r; group = g; icon = i; serious = s; } }
+        static readonly Dictionary<string, Def> Defs = new Dictionary<string, Def>
         {
-            root = new GameObject("XR HUD").transform;
-            root.SetParent(transform, false);
+            { "collision", new Def("Collision", Tier.Critical, "collision", Icon.Collision) },
+            { "ped_contact", new Def("Pedestrian struck", Tier.Critical, "ped", Icon.Pedestrian) },
+            { "ped_giveway", new Def("Give way", Tier.Critical, "ped", Icon.Pedestrian) },
+            { "tl_red_stop", new Def("Stop · red light", Tier.Critical, "redlight", Icon.Octagon) },
+            { "lane_side", new Def("Keep right", Tier.Critical, "lane", Icon.Caution) },
+            { "blind_spot", new Def("Blind spot", Tier.Critical, "observe", Icon.Caution) },
+            { "speed_l2", new Def("Slow down", Tier.Caution, "speed", Icon.Circle) },
+            { "ped_slow", new Def("Slow · crossing", Tier.Caution, "ped", Icon.Pedestrian) },
+            { "stop_complete", new Def("Stop fully", Tier.Caution, "stop", Icon.Octagon) },
+            { "lane_stay", new Def("Stay in lane", Tier.Feedback, "lane") },
+            { "lane_solid", new Def("Solid line crossed", Tier.Feedback, "lane") },
+            { "lane_indicate", new Def("Indicate first", Tier.Feedback, "lane") },
+            { "tailgate", new Def("Too close · 2 s gap", Tier.Feedback, "observe") },
+            { "mirror_check", new Def("Check mirrors", Tier.Feedback, "observe") },
+            { "lane_mirror", new Def("Mirror first", Tier.Feedback, "observe") },
+            { "tl_red_violation", new Def("Red light run", Tier.Feedback, "redlight", Icon.Cross, true) },
+            { "tl_amber", new Def("Amber light run", Tier.Feedback, "redlight") },
+            { "ped_failyield", new Def("Didn't give way", Tier.Feedback, "ped", Icon.Cross, true) },
+            { "stop_violation", new Def("Stop sign missed", Tier.Feedback, "stop", Icon.Cross, true) },
+            { "stop_good", new Def("Good stop", Tier.Progress, "stop", Icon.Tick) },
+        };
+        // shown elsewhere (cluster turns amber, nav chip, the real signs) - never as a chip
+        static readonly HashSet<string> Silent = new HashSet<string> { "speed_l1", "tl_ahead", "tl_wait_green", "stop_ahead", "ped_ahead" };
+        static readonly Dictionary<string, float> GroupCooldown = new Dictionary<string, float> { { "lane", 10f }, { "speed", 12f }, { "observe", 20f }, { "ped", 6f } };
+        static float Duration(Tier t) => t == Tier.Critical ? 3f : t == Tier.Caution ? 2.6f : t == Tier.Feedback ? 2.2f : 1.6f;
 
-            // ---- speed limit roundel (upper left)
-            limitT = Node("Speed limit", speedLimitAngles);
-            limitHalo = UiKit.Shape(limitT, "Overspeed halo", UiKit.Disc(.078f), UiKit.WithAlpha(UiKit.High, 0), new Vector3(0, 0, .002f), 0);
-            limitRing = UiKit.Shape(limitT, "Red ring", UiKit.Disc(.062f), new Color(.86f, .07f, .08f, 1), Vector3.zero, 1);
-            limitFace = UiKit.Shape(limitT, "White face", UiKit.Disc(.049f), Color.white, new Vector3(0, 0, -.001f), 2);
-            limitText = UiKit.Label(limitT, "Value", "", .042f, new Color(.05f, .05f, .06f), new Vector3(0, -.002f, -.002f), .11f, TextAlignmentOptions.Center, FontStyles.Bold, 3);
-            limitCaption = UiKit.Label(limitT, "Caption", "SLOW DOWN", .016f, UiKit.High, new Vector3(0, -.088f, -.002f), .2f, TextAlignmentOptions.Center, FontStyles.Bold, 3);
-            limitCaption.gameObject.SetActive(false);
-
-            // ---- instruction progress (upper right)
-            progressT = Node("Navigation", progressAngles);
-            progressBg = UiKit.Shape(progressT, "Panel", UiKit.RoundedRect(.34f, .13f, .024f), UiKit.Panel, Vector3.zero, 0);
-            iconRoot = new GameObject("Icon").transform; iconRoot.SetParent(progressT, false); iconRoot.localPosition = new Vector3(-.115f, .004f, -.002f);
-            BuildNavIcons();
-            navDistance = UiKit.Label(progressT, "Distance", "", .031f, UiKit.Text, new Vector3(.045f, .032f, -.002f), .2f, TextAlignmentOptions.Left, FontStyles.Bold, 3);
-            progressBody = UiKit.Label(progressT, "Action", "", .0185f, UiKit.Text, new Vector3(.045f, -.008f, -.002f), .21f, TextAlignmentOptions.Left, FontStyles.Normal, 3);
-            progressBody.enableWordWrapping = false;
-            navHint = UiKit.Label(progressT, "Hint", "", .014f, UiKit.Accent, new Vector3(.045f, -.031f, -.002f), .21f, TextAlignmentOptions.Left, FontStyles.Bold, 3);
-            navHint.enableWordWrapping = false;
-            progressTitle = UiKit.Label(progressT, "Step", "", .0135f, UiKit.TextDim, new Vector3(.125f, -.051f, -.002f), .07f, TextAlignmentOptions.Right, FontStyles.Bold, 3);
-            dots = new MeshRenderer[5];
-            for (int i = 0; i < 5; i++) dots[i] = UiKit.Shape(progressT, "Step " + (i + 1), UiKit.Disc(.0058f), UiKit.TextDim, new Vector3(-.045f + i * .017f, -.051f, -.002f), 2);
-
-            // ---- warning popup (upper centre)
-            warnT = Node("Warning", warningAngles);
-            warnBg = UiKit.Shape(warnT, "Panel", UiKit.RoundedRect(.56f, .085f, .024f), UiKit.Panel, Vector3.zero, 0);
-            warnBar = UiKit.Shape(warnT, "Priority bar", UiKit.RoundedRect(.012f, .055f, .006f), UiKit.High, new Vector3(-.255f, 0, -.001f), 1);
-            warnText = UiKit.Label(warnT, "Message", "", .022f, UiKit.Text, new Vector3(.01f, -.001f, -.002f), WarnMaxTextW, TextAlignmentOptions.Left, FontStyles.Normal, 3);
-            warnText.enableWordWrapping = true;
-            BuildSignal();
-            SetWarnAlpha(0);
-            SetDrivingOverlayVisible(false);
+        // Rule alert by key (InstructorWarningManager forwards every Warn here). Unknown keys keep their text and map
+        // the priority to a tier. Returns false when the notifier dropped it.
+        public bool Notify(string key, string fallbackText, RoadRules.WarningPriority priority)
+        {
+            if (key != null && Silent.Contains(key)) return false;
+            Def d;
+            if (key == null || !Defs.TryGetValue(key, out d))
+                d = new Def(fallbackText, priority == RoadRules.WarningPriority.High ? Tier.Critical : priority == RoadRules.WarningPriority.Medium ? Tier.Feedback : Tier.Progress, key ?? "misc");
+            Color status = d.tier == Tier.Critical || d.serious ? UiKit.High : d.tier == Tier.Progress ? (d.icon == Icon.Tick ? UiKit.Success : UiKit.TextDim) : UiKit.Medium;
+            return Post(new Note { key = key ?? d.text, group = d.group, text = d.text, tier = d.tier, status = status, icon = d.icon });
         }
 
-        Transform Node(string name, Vector2 ang)
+        // Instruction outcome (one message per event): success shows only on the cluster progress + a haptic; a failure
+        // whose cause was just explained by a rule alert shows nothing more.
+        public void StepResolved(bool success, string reason)
+        {
+            if (success) { if (HapticsManager.Instance) HapticsManager.Instance.PulseBoth(HapticsManager.Kind.Success, .6f); return; }
+            if (Time.time - lastSeriousShown < 3f) return;
+            string text = reason != null && reason.Contains("time ran out") ? "Step timed out" : "Step missed";
+            Post(new Note { key = "step_failed", group = "step", text = text, tier = Tier.Feedback, status = UiKit.Medium, icon = Icon.None });
+        }
+
+        bool Post(Note n)
+        {
+            float now = Time.time;
+            bool visible = current != null && now < current.until;
+            // same message on screen: just extend it
+            if (visible && current.key == n.key) { current.until = now + Duration(n.tier); return true; }
+            // group cooldown for corrective feedback (safety tiers are never rate-limited by group)
+            if (n.tier >= Tier.Feedback && n.group != null && GroupCooldown.TryGetValue(n.group, out float gc) && groupLast.TryGetValue(n.group, out float gl) && now - gl < gc && !(visible && current.group == n.group)) return false;
+            // progress is dropped if anything more important was on screen recently
+            if (n.tier == Tier.Progress && (visible && current.tier < Tier.Progress || now - lastP2Shown < 2f || now - lastSeriousShown < 2f)) return false;
+            // instruction voice playing: corrective / progress messages wait (and expire)
+            var im = InstructionManager.Instance;
+            bool voiceBusy = im && im.voice && im.voice.isPlaying;
+            if (n.tier >= Tier.Feedback && (voiceBusy || (visible && current.tier < n.tier) || (n.tier == Tier.Feedback && now - lastP2Shown < 4f)))
+            {
+                if (visible && current.group == n.group && current.tier >= n.tier) { Show(n, true); return true; }     // same group: replace in place
+                if (n.tier == Tier.Feedback) { queued = n; queuedExpires = now + (voiceBusy ? 2f : 1.5f); return true; }   // waits at most 1.5 s, then it is stale
+                return false;
+            }
+            if (visible && n.tier > current.tier) return false;          // never pre-empt something more important
+            Show(n, visible && current.group == n.group);
+            return true;
+        }
+
+        void Show(Note n, bool inPlace)
+        {
+            float now = Time.time;
+            n.shownAt = now; n.until = now + Duration(n.tier);
+            current = n; AlertsShown++;
+            if (n.group != null) groupLast[n.group] = now;
+            if (n.tier == Tier.Feedback) lastP2Shown = now;
+            if (n.tier == Tier.Critical || n.status == UiKit.High) lastSeriousShown = now;
+            if (!inPlace) alertAlpha = Mathf.Min(alertAlpha, .0f);
+            LayoutAlert(n);
+            if (n.tier == Tier.Critical) UiKit.PlayAlertSound();
+        }
+
+        // ------------------------------------------------------------------ legacy API (kept for callers and tests)
+        public void ShowWarning(string message, HudTone tone, float seconds, int priority) => ShowWarning(message, tone, seconds);
+        public void ShowWarning(string message, HudTone tone, float seconds)
+        {
+            Tier t = tone == HudTone.High ? Tier.Critical : tone == HudTone.Medium ? Tier.Feedback : Tier.Progress;
+            Color c = tone == HudTone.High ? UiKit.High : tone == HudTone.Medium ? UiKit.Medium : tone == HudTone.Success ? UiKit.Success : UiKit.TextDim;
+            Post(new Note { key = message, group = "legacy:" + message, text = message, tier = t, status = c, icon = tone == HudTone.Success ? Icon.Tick : Icon.None });
+        }
+        public void ShowInfo(string message, float seconds = 3f) => ShowWarning(message, HudTone.Info, seconds);
+        public void HideWarning() { if (current != null) current.until = 0; queued = null; }
+        public static Color ToneColor(HudTone t) => t == HudTone.High ? UiKit.High : t == HudTone.Medium ? UiKit.Medium : t == HudTone.Success ? UiKit.Success : UiKit.TextDim;
+
+        // ------------------------------------------------------------------ build
+        void Build()
+        {
+            root = new GameObject("XR HUD (car-locked)").transform;
+            root.SetParent(transform, false);
+
+            // ---- alert chip
+            alertT = Node("Alert", alertYaw);
+            alertBg = UiKit.Shape(alertT, "Chip", UiKit.RoundedRect(.3f, .083f, .016f), UiKit.HudChip, Vector3.zero, 0);
+            alertKey = UiKit.Shape(alertT, "Keyline", UiKit.RoundedRect(.006f, .05f, .003f), UiKit.Medium, new Vector3(0, 0, -.001f), 1);
+            alertText = UiKit.Label(alertT, "Message", "", UiKit.Cap(UiKit.TypeTitle, distance), UiKit.Text, new Vector3(0, 0, -.002f), .6f, TextAlignmentOptions.Left, FontStyles.Bold, 3);
+            alertText.enableWordWrapping = false;
+            BuildAlertIcons();
+            SetAlertAlpha(0);
+
+            // ---- nav chip
+            navT = Node("Navigation", navYaw);
+            navBg = UiKit.Shape(navT, "Chip", UiKit.RoundedRect(.36f, .124f, .02f), UiKit.HudChip, Vector3.zero, 0);
+            iconRoot = new GameObject("Icon").transform; iconRoot.SetParent(navT, false); iconRoot.localPosition = new Vector3(-.128f, 0, -.002f); iconRoot.localScale = Vector3.one * 1.05f;
+            BuildNavIcons();
+            navDistance = UiKit.Label(navT, "Distance", "", UiKit.Cap(UiKit.TypeDisplay, distance), UiKit.Text, new Vector3(.04f, .02f, -.002f), .22f, TextAlignmentOptions.Left, FontStyles.Bold, 3);
+            navAction = UiKit.Label(navT, "Action", "", UiKit.Cap(UiKit.TypeBody, distance), UiKit.Text, new Vector3(.04f, -.028f, -.002f), .22f, TextAlignmentOptions.Left, FontStyles.Normal, 3);
+            navHint = UiKit.Label(navT, "Lane", "", UiKit.Cap(UiKit.TypeCaption, distance), UiKit.TextDim, new Vector3(.04f, -.058f, -.002f), .22f, TextAlignmentOptions.Left, FontStyles.Normal, 3);
+            foreach (var t in new[] { navDistance, navAction, navHint }) t.enableWordWrapping = false;
+            navT.gameObject.SetActive(false);
+        }
+
+        Transform Node(string name, float yaw)
         {
             var t = new GameObject(name).transform;
             t.SetParent(root, false);
-            Quaternion dir = Quaternion.Euler(-ang.y, ang.x, 0);
+            Quaternion dir = Quaternion.Euler(-stripPitch, yaw, 0);
             t.localPosition = dir * Vector3.forward * distance;
             t.localRotation = dir;
             return t;
+        }
+
+        // Car-locked: the strip hangs from the eye point measured in the car's frame when the drive starts (after the
+        // seat recenter), oriented along the car. It then moves only with the car.
+        void Anchor()
+        {
+            Transform car = vehicle ? vehicle : (head && head.parent ? head.parent : null);
+            if (!car || !head) return;
+            if (root.parent != car) { root.SetParent(car, false); root.localScale = Vector3.one; }
+            root.localPosition = car.InverseTransformPoint(head.position);
+            root.localRotation = Quaternion.identity;
         }
 
         // ------------------------------------------------------------------ public API
         public void SetDrivingOverlayVisible(bool on)
         {
             drivingVisible = on;
-            limitT.gameObject.SetActive(on && limit > 0);
-            progressT.gameObject.SetActive(on && (progressTitle.text.Length > 0 || progressBody.text.Length > 0));
+            if (on) Anchor();
+            EnsureCluster();
+            if (clusterT) clusterT.gameObject.SetActive(on);
+            if (!on) { navT.gameObject.SetActive(false); navAlpha = 0; }
         }
 
         public void ClearAll()
         {
-            warnMsg = null; pendingMsg = null; warnPriority = pendingPriority = -1; warnUntil = 0; SetWarnAlpha(0); warnAlpha = 0;
-            overspeed = 0; limit = -1; limitT.gameObject.SetActive(false);
-            signalAlpha = 0; SignalApproach = -1; if (signalT) signalT.gameObject.SetActive(false);
-            progressTitle.text = ""; progressBody.text = ""; navDistance.text = ""; if (navHint) navHint.text = ""; navShown = -1; navSmooth = -1; ShowIcon(NavIcon.None);
-            for (int i = 0; i < 5; i++) UiKit.SetColor(dots[i], UiKit.TextDim);
-            progressT.gameObject.SetActive(false);
+            current = null; queued = null; alertAlpha = 0; SetAlertAlpha(0);
+            overspeed = 0; limit = -1; UpdateLimit();
+            SignalApproach = -1; SignalShown = null;
+            navDistance.text = ""; navAction.text = ""; navHint.text = ""; navShown = -1; navSmooth = -1; navActive = false; ShowIcon(NavIcon.None);
+            navT.gameObject.SetActive(false); navAlpha = 0;
+            SetSegments(-1, new int[0]);
         }
 
         public void SetSpeedLimit(int kmh, int overspeedLevel)
         {
-            if (kmh != limit) { limit = kmh; limitText.text = kmh > 0 ? kmh.ToString() : ""; }
-            overspeed = overspeedLevel;
-            limitT.gameObject.SetActive(drivingVisible && limit > 0);
+            limit = kmh; overspeed = overspeedLevel;
+            UpdateLimit();
         }
 
         // states: 0 pending, 1 success, 2 failed; current = index of the active step (or -1)
         public void SetProgress(int current, int total, string objective, int[] states)
         {
-            progressTitle.text = current >= 0 ? $"{current + 1} / {total}" : "";
-            fallbackAction = current >= 0 ? "" : "Drive complete";
-            if (current < 0) { progressBody.text = fallbackAction; navDistance.text = ""; ShowIcon(NavIcon.Destination); }
-            for (int i = 0; i < dots.Length; i++)
+            navActive = current >= 0;
+            SetSegments(current, states);
+        }
+
+        // ------------------------------------------------------------------ cluster (diegetic, depth-tested)
+        void EnsureCluster()
+        {
+            if (clusterT) return;
+            var dash = FindFirstObjectByType<PatrolDashboard>();
+            if (!dash || !dash.digitalSpeed) return;
+            var ds = dash.digitalSpeed.transform;
+            clusterT = new GameObject("Cluster HUD (limit + progress)").transform;
+            clusterT.SetParent(ds.parent, false);
+            clusterT.SetPositionAndRotation(ds.position - ds.forward * .003f, ds.rotation);
+            float s = 1f / Mathf.Max(1e-4f, ds.parent.lossyScale.x);
+            clusterT.localScale = Vector3.one * s;
+            int layer = ds.gameObject.layer;
+            // speed limit roundel to the left of the digital speed
+            var lim = new GameObject("Speed limit").transform; lim.SetParent(clusterT, false); lim.localPosition = new Vector3(-.058f, .004f, 0);
+            limitRing = Depth(UiKit.Shape(lim, "Ring", UiKit.Disc(.0135f, 40), new Color(.86f, .1f, .1f, 1), Vector3.zero, 1), layer);
+            limitFace = Depth(UiKit.Shape(lim, "Face", UiKit.Disc(.0104f, 40), new Color(.95f, .95f, .94f, 1), new Vector3(0, 0, -.0005f), 2), layer);
+            limitText = UiKit.Label(lim, "Value", "", .0085f, new Color(.08f, .08f, .09f), new Vector3(0, -.0004f, -.001f), .03f, TextAlignmentOptions.Center, FontStyles.Bold, 3);
+            limitText.fontSharedMaterial = UiKit.DepthTextMaterial; limitText.gameObject.layer = layer;
+            // 5-step progress below the digital speed
+            segments = new MeshRenderer[5];
+            for (int i = 0; i < 5; i++)
+                segments[i] = Depth(UiKit.Shape(clusterT, "Step " + (i + 1), UiKit.RoundedRect(.0105f, .0028f, .0012f), new Color(.42f, .46f, .52f, 1), new Vector3(-.026f + i * .013f, -.03f, 0), 2), layer);
+            UpdateLimit(); SetSegments(-1, new int[0]);
+        }
+
+        static MeshRenderer Depth(MeshRenderer r, int layer) { r.sharedMaterial = UiKit.DepthPanelMaterial; r.gameObject.layer = layer; return r; }
+
+        void UpdateLimit()
+        {
+            if (!limitText) return;
+            bool show = limit > 0;
+            limitRing.transform.parent.gameObject.SetActive(show);
+            if (!show) return;
+            limitText.text = limit.ToString();
+            // steady (no pulsing): the ring stays red; at level 2 the face inverts so it reads at a glance
+            UiKit.SetColor(limitFace, overspeed == 2 ? new Color(.86f, .1f, .1f, 1) : new Color(.95f, .95f, .94f, 1));
+            limitText.color = overspeed == 2 ? new Color(.97f, .97f, .96f) : new Color(.08f, .08f, .09f);
+        }
+
+        void SetSegments(int currentStep, int[] states)
+        {
+            if (segments == null) return;
+            for (int i = 0; i < segments.Length; i++)
             {
-                Color c = i < states.Length && states[i] == 1 ? UiKit.Success : i < states.Length && states[i] == 2 ? UiKit.High : i == current ? UiKit.Accent : new Color(.42f, .47f, .55f, 1);
-                UiKit.SetColor(dots[i], c);
-                dots[i].transform.localScale = Vector3.one * (i == current ? 1.35f : 1f);
+                Color c = i < states.Length && states[i] == 1 ? UiKit.Success : i < states.Length && states[i] == 2 ? UiKit.High : i == currentStep ? UiKit.Accent : new Color(.42f, .46f, .52f, 1);
+                UiKit.SetColor(segments[i], c);
             }
-            progressT.gameObject.SetActive(drivingVisible);
         }
 
-        public void HideWarning() { warnUntil = 0; pendingMsg = null; }
-        static float ReadingSeconds(string s) { int w = 1; foreach (char c in s) if (c == ' ') w++; return Mathf.Clamp(1.2f + .3f * w, 2.5f, 6f); }
+        // ------------------------------------------------------------------ per frame
+        DrivingSimulator sim;
+        // chips show only while actually driving (hidden behind the pause menu and every other panel)
+        bool Live => drivingVisible && !(sim && sim.Paused);
 
-        public void ShowWarning(string message, HudTone tone, float seconds, int priority)
-        {
-            seconds = Mathf.Max(seconds, ReadingSeconds(message));
-            ShowWarningCore(message, tone, seconds, priority);
-        }
-
-        public void ShowWarning(string message, HudTone tone, float seconds) => ShowWarning(message, tone, seconds, (int)tone);
-
-        void ShowWarningCore(string message, HudTone tone, float seconds, int priority)
-        {
-            int pr = priority;
-            if (warnMsg != null && Time.time < warnUntil && pr < warnPriority)
-            {
-                // Lower priority while something more important is showing: keep only the latest one waiting.
-                if (pr >= pendingPriority) { pendingMsg = message; pendingTone = tone; pendingDuration = seconds; pendingPriority = pr; }
-                return;
-            }
-            if (warnMsg == message && Time.time < warnUntil) { warnUntil = Time.time + seconds; return; }
-            // the message being replaced still had time to run: show it again after this one (keeps outcomes visible)
-            if (warnMsg != null && warnMsg != message && Time.time < warnUntil - .8f && warnPriority >= pendingPriority)
-            { pendingMsg = warnMsg; pendingTone = warnTone; pendingDuration = warnUntil - Time.time; pendingPriority = warnPriority; }
-            warnMsg = message; warnTone = tone; warnPriority = pr; warnUntil = Time.time + Mathf.Max(2.5f, seconds);
-            LayoutWarning(message);
-            Color c = ToneColor(tone);
-            UiKit.SetColor(warnBar, c);
-        }
-
-        // ---- panels sized to their content
-        const float WarnMaxTextW = .46f, PadX = .026f, PadY = .022f, BarW = .01f, BarGap = .018f;
-
-        void LayoutWarning(string message)
-        {
-            warnText.text = message;
-            Vector2 pref = warnText.GetPreferredValues(message, WarnMaxTextW, 0);
-            float tw = Mathf.Min(pref.x, WarnMaxTextW) + .004f, th = Mathf.Max(pref.y, .022f);
-            float w = PadX + BarW + BarGap + tw + PadX, h = th + PadY * 2;
-            warnBg.GetComponent<MeshFilter>().sharedMesh = UiKit.RoundedRect(Snap(w), Snap(h), Mathf.Min(.022f, h * .5f));
-            warnBar.GetComponent<MeshFilter>().sharedMesh = UiKit.RoundedRect(BarW, Snap(h - PadY * 1.4f), BarW * .5f);
-            float left = -w / 2;
-            warnBar.transform.localPosition = new Vector3(left + PadX + BarW / 2, 0, -.001f);
-            warnText.rectTransform.sizeDelta = new Vector2(tw, th);
-            warnText.rectTransform.localPosition = new Vector3(left + PadX + BarW + BarGap + tw / 2, -.001f, -.002f);
-        }
-
-        static float Snap(float x) => Mathf.Round(x * 500f) / 500f;     // 2 mm steps keep the mesh cache small
-
-        public void ShowInfo(string message, float seconds = 3f) => ShowWarning(message, HudTone.Info, seconds);
-
-        public static Color ToneColor(HudTone t) => t == HudTone.High ? UiKit.High : t == HudTone.Medium ? UiKit.Medium : t == HudTone.Success ? UiKit.Success : t == HudTone.Low ? UiKit.Low : UiKit.Accent;
-
-        // ------------------------------------------------------------------ placement and animation
         void LateUpdate()
         {
             if (!head) return;
+            if (!sim) sim = FindFirstObjectByType<DrivingSimulator>();
             float dt = Time.unscaledDeltaTime;
-            FollowHead(dt);
-
-            AnimateLimit();
-            AnimateWarning(dt);
-            UpdateSignal(dt);
+            if (drivingVisible && root.parent != (vehicle ? vehicle : head.parent)) Anchor();
+            AnimateAlert(dt);
+            UpdateSignal();
             UpdateNavigation(dt);
         }
 
-        // Lazy-follow placement (Meta comfort guidance: rigidly head-locked UI shakes with every head micro-motion and
-        // rolls with the head). The HUD stays in the same corners of the view, but its direction follows the head
-        // with a short critically-damped lag (~70 ms) and it is kept level with the car's horizon. It is measured in
-        // the car's frame, so turning the car never makes it lag - only head motion does.
-        public float followSharpness = 14f;
-        Quaternion followRel; bool followInit;
-
-        void FollowHead(float dt)
+        void AnimateAlert(float dt)
         {
-            Transform frame = head.parent;
-            if (root.parent != frame) { root.SetParent(frame, false); root.localScale = Vector3.one; followInit = false; }
-            Quaternion frameRot = frame ? frame.rotation : Quaternion.identity;
-            Vector3 f = Quaternion.Inverse(frameRot) * head.forward;
-            if (Mathf.Abs(f.y) > .985f) f = followRel * Vector3.forward;                  // looking straight up/down: hold
-            Quaternion target = Quaternion.LookRotation(f, Vector3.up);
-            if (!followInit || dt <= 0f || Quaternion.Angle(followRel, target) > 60f) { followRel = target; followInit = true; }
-            else followRel = Quaternion.Slerp(followRel, target, 1f - Mathf.Exp(-followSharpness * dt));
-            root.position = head.position;
-            root.rotation = frameRot * followRel;
+            float now = Time.time;
+            bool showing = current != null && now < current.until && Live;
+            if (!showing && queued != null && (current == null || now >= current.until))
+            {
+                var q = queued; queued = null;
+                if (now < queuedExpires && Live) Show(q, false);
+            }
+            showing = current != null && now < current.until && Live;
+            // enter 160 ms ease-out (critical 90 ms), exit 220 ms; no scale animation
+            float inTime = current != null && current.tier == Tier.Critical ? .09f : .16f;
+            alertAlpha = Mathf.MoveTowards(alertAlpha, showing ? 1 : 0, dt / (showing ? inTime : .22f));
+            float a = showing ? 1 - (1 - alertAlpha) * (1 - alertAlpha) * (1 - alertAlpha) : alertAlpha * alertAlpha;
+            SetAlertAlpha(a);
+            if (showing && current != null)
+            {
+                // a gentle 0.15 deg settle upwards on entry; critical alerts blink their icon twice at onset
+                float settle = (1 - alertAlpha) * UiKit.Cap(.15f, distance);
+                alertT.localPosition = Quaternion.Euler(-stripPitch, alertYaw, 0) * Vector3.forward * distance - alertT.up * settle;
+                if (current.tier == Tier.Critical && alertIcons.TryGetValue(current.icon, out var ig))
+                {
+                    float since = now - current.shownAt;
+                    ig.SetActive(since > 1f || Mathf.Repeat(since, .5f) < .25f);
+                }
+            }
         }
 
-        // ------------------------------------------------------------------ traffic-light indicator
-        // A small signal icon beside the speed limit showing the light that controls the driver's lane. Source of
-        // truth: IntersectionSignalCoordinator.StateForApproach (the physical heads read the same value).
+        // ---- alert layout: [keyline] [icon] text, sized to the text
+        const float PadX = .024f, KeyW = .006f, Gap = .016f, IconBox = .052f;
+        void LayoutAlert(Note n)
+        {
+            alertText.text = n.text;
+            Vector2 pref = alertText.GetPreferredValues(n.text, 1.2f, 0);
+            bool hasIcon = n.icon != Icon.None && alertIcons.ContainsKey(n.icon);
+            float tw = pref.x + .004f, h = .083f;
+            float w = PadX + KeyW + Gap + (hasIcon ? IconBox + Gap : 0) + tw + PadX;
+            alertBg.GetComponent<MeshFilter>().sharedMesh = UiKit.RoundedRect(Snap(w), h, .016f);
+            float left = -w / 2;
+            alertKey.transform.localPosition = new Vector3(left + PadX + KeyW / 2, 0, -.001f);
+            foreach (var kv in alertIcons) kv.Value.SetActive(hasIcon && kv.Key == n.icon);
+            float x = left + PadX + KeyW + Gap;
+            if (hasIcon) { alertIcons[n.icon].transform.localPosition = new Vector3(x + IconBox / 2, 0, -.002f); x += IconBox + Gap; }
+            alertText.rectTransform.sizeDelta = new Vector2(tw, h);
+            alertText.rectTransform.localPosition = new Vector3(x + tw / 2, -.002f, -.002f);
+            SetIconColor(n.status);
+        }
+
+        static float Snap(float x) => Mathf.Round(x * 250f) / 250f;     // 4 mm steps keep the mesh cache small
+
+        void SetAlertAlpha(float a)
+        {
+            bool vis = a > .005f;
+            if (alertT.gameObject.activeSelf != vis) alertT.gameObject.SetActive(vis);
+            if (!vis) return;
+            UiKit.SetColor(alertBg, UiKit.WithAlpha(UiKit.HudChip, a));
+            Color st = current != null ? current.status : UiKit.Medium;
+            UiKit.SetColor(alertKey, UiKit.WithAlpha(st, a));
+            alertText.alpha = a;
+            foreach (var kv in alertIcons) if (kv.Value.activeSelf) foreach (var r in kv.Value.GetComponentsInChildren<MeshRenderer>()) UiKit.SetColor(r, UiKit.WithAlpha(st, a));
+        }
+
+        void SetIconColor(Color c) { foreach (var kv in alertIcons) foreach (var r in kv.Value.GetComponentsInChildren<MeshRenderer>(true)) UiKit.SetColor(r, c); }
+
+        // Flat single-colour icons, 1.2 deg box at 2.5 m (s3.4). Shape carries the meaning, colour is redundant.
+        void BuildAlertIcons()
+        {
+            float r = IconBox / 2;
+            GameObject G(Icon k) { var g = new GameObject(k.ToString()); g.transform.SetParent(alertT, false); g.SetActive(false); alertIcons[k] = g; return g; }
+            var oct = G(Icon.Octagon); var o = new Vector2[8]; for (int i = 0; i < 8; i++) { float a = (22.5f + i * 45f) * Mathf.Deg2Rad; o[i] = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r; }
+            IconPoly(oct, "Octagon", o, Color.white, 2);
+            var cau = G(Icon.Caution);
+            IconPoly(cau, "Triangle", new[] { new Vector2(-r, -r * .85f), new Vector2(0, r * .95f), new Vector2(r, -r * .85f) }, Color.white, 2);
+            var cir = G(Icon.Circle);
+            UiKit.Shape(cir.transform, "Ring", UiKit.Ring(r * .7f, r, 40), Color.white, Vector3.zero, 2);
+            var cro = G(Icon.Cross); IconBar(cro, 0, 0, r * 2.1f, r * .36f, 45, 2); IconBar(cro, 0, 0, r * 2.1f, r * .36f, -45, 2);
+            var tick = G(Icon.Tick); IconBar(tick, -r * .38f, -r * .18f, r * .95f, r * .34f, -45, 2); IconBar(tick, r * .22f, r * .05f, r * 1.6f, r * .34f, 50, 2);
+            var col = G(Icon.Collision);   // two chevrons converging on a centre bar
+            IconPoly(col, "L", new[] { new Vector2(-r, r * .7f), new Vector2(-r * .2f, 0), new Vector2(-r, -r * .7f), new Vector2(-r * .62f, 0) }, Color.white, 2);
+            IconPoly(col, "R", new[] { new Vector2(r, -r * .7f), new Vector2(r * .2f, 0), new Vector2(r, r * .7f), new Vector2(r * .62f, 0) }, Color.white, 2);
+            var ped = G(Icon.Pedestrian);
+            UiKit.Shape(ped.transform, "Head", UiKit.Disc(r * .2f, 20), Color.white, new Vector3(r * .05f, r * .72f, 0), 2);
+            IconBar(ped, 0, r * .12f, r * .26f, r * .78f, -8, 2);
+            IconBar(ped, -r * .22f, -r * .55f, r * .22f, r * .68f, 22, 2); IconBar(ped, r * .2f, -r * .55f, r * .22f, r * .68f, -22, 2);
+            IconBar(ped, -r * .2f, r * .2f, r * .18f, r * .56f, 35, 2); IconBar(ped, r * .24f, r * .18f, r * .18f, r * .56f, -40, 2);
+        }
+
+        static void IconBar(GameObject g, float cx, float cy, float len, float th, float deg, int order)
+        {
+            var q = Quaternion.Euler(0, 0, deg); Vector2 c = new Vector2(cx, cy);
+            Vector2 P(float x, float y) { var v = q * new Vector3(x, y, 0); return c + new Vector2(v.x, v.y); }
+            IconPoly(g, "Bar", new[] { P(-th / 2, -len / 2), P(-th / 2, len / 2), P(th / 2, len / 2), P(th / 2, -len / 2) }, Color.white, order);
+        }
+
+        // ------------------------------------------------------------------ traffic-light state (logic only)
+        // The HUD no longer draws a copy of the signal (the test is about reading the real one). The approach and
+        // state that controls the driver's lane are still tracked for the rules and the tests.
         public float signalRange = 90f;
-        public int SignalApproach { get; private set; } = -1;          // approach currently shown (-1 none)
-        public Tatweer.RoadRules.SignalState? SignalShown { get; private set; }
-        Transform signalT; MeshRenderer signalHousing; MeshRenderer[] signalLamps, signalGlows; float signalAlpha;
-        System.Collections.Generic.Dictionary<int, Tatweer.RoadRules.IntersectionSignalCoordinator> signalOf;
+        public int SignalApproach { get; private set; } = -1;
+        public RoadRules.SignalState? SignalShown { get; private set; }
+        Dictionary<int, RoadRules.IntersectionSignalCoordinator> signalOf;
         static readonly Color[] LampOn = { new Color(1f, .16f, .12f), new Color(1f, .72f, .1f), new Color(.15f, .95f, .45f) };
         static readonly Color LampOff = new Color(.16f, .17f, .19f, 1);
 
-        void BuildSignal()
-        {
-            signalT = Node("Traffic light", new Vector2(-14.5f, 15f));
-            signalHousing = UiKit.Shape(signalT, "Housing", UiKit.RoundedRect(.05f, .126f, .014f), new Color(.04f, .05f, .06f, .95f), Vector3.zero, 0);
-            signalLamps = new MeshRenderer[3]; signalGlows = new MeshRenderer[3];
-            for (int i = 0; i < 3; i++)
-            {
-                var at = new Vector3(0, .038f - i * .038f, -.001f);
-                signalGlows[i] = UiKit.Shape(signalT, "Glow " + i, UiKit.Disc(.022f), Color.clear, at + new Vector3(0, 0, .0005f), 1);
-                signalLamps[i] = UiKit.Shape(signalT, "Lamp " + i, UiKit.Disc(.0135f), LampOff, at, 2);
-            }
-            signalT.gameObject.SetActive(false);
-        }
-
         int FindSignalApproach()
         {
-            var net = Tatweer.RoadRules.RoadNetwork.Instance;
+            var net = RoadRules.RoadNetwork.Instance;
             if (!net || !net.data || !net.Player.running) return -1;
             if (signalOf == null)
             {
-                signalOf = new System.Collections.Generic.Dictionary<int, Tatweer.RoadRules.IntersectionSignalCoordinator>();
-                foreach (var co in FindObjectsByType<Tatweer.RoadRules.IntersectionSignalCoordinator>(FindObjectsSortMode.None))
+                signalOf = new Dictionary<int, RoadRules.IntersectionSignalCoordinator>();
+                foreach (var co in FindObjectsByType<RoadRules.IntersectionSignalCoordinator>(FindObjectsSortMode.None))
                     if (co.approaches != null) foreach (int a in co.approaches) signalOf[a] = co;
             }
             Vector3 p = net.Player.position, f = net.Player.forward; int best = -1; float bestDist = float.MaxValue;
@@ -260,63 +426,56 @@ namespace Tatweer
             for (int i = 0; i < aps.Length; i++)
             {
                 var ap = aps[i];
-                if (ap.control != Tatweer.RoadRules.ApproachControl.Signal || !signalOf.ContainsKey(i)) continue;
-                if (Vector3.Dot(f, ap.travelDir) < .6f) continue;                                   // heading towards this stop line
+                if (ap.control != RoadRules.ApproachControl.Signal || !signalOf.ContainsKey(i)) continue;
+                if (Vector3.Dot(f, ap.travelDir) < .6f) continue;
                 Vector3 rel = p - ap.stopPoint; rel.y = 0;
-                float upstream = -Vector3.Dot(rel, ap.travelDir);                                    // metres before the line
-                float side = Vector3.Dot(rel, ap.rightDir);                                          // on this approach's lanes
+                float upstream = -Vector3.Dot(rel, ap.travelDir);
+                float side = Vector3.Dot(rel, ap.rightDir);
                 if (upstream < -1.5f || upstream > signalRange || side < -.6f || side > ap.carriageWidth + .8f) continue;
                 if (upstream < bestDist) { bestDist = upstream; best = i; }
             }
             return best;
         }
 
-        void UpdateSignal(float dt)
+        void UpdateSignal()
         {
-            if (signalT == null) return;
             int ap = drivingVisible ? FindSignalApproach() : -1;
-            if (ap >= 0) SignalApproach = ap;
-            float target = ap >= 0 ? 1f : 0f;
-            signalAlpha = Mathf.MoveTowards(signalAlpha, target, dt / (target > signalAlpha ? .25f : .4f));
-            bool show = signalAlpha > .01f && SignalApproach >= 0;
-            if (signalT.gameObject.activeSelf != show) signalT.gameObject.SetActive(show);
-            if (!show) { SignalShown = null; if (signalAlpha <= .01f) SignalApproach = -1; return; }
-            var state = signalOf[SignalApproach].StateForApproach(SignalApproach);
-            SignalShown = state;
-            int lit = state == Tatweer.RoadRules.SignalState.Red ? 0 : state == Tatweer.RoadRules.SignalState.Amber ? 1 : 2;
-            UiKit.SetColor(signalHousing, UiKit.WithAlpha(new Color(.04f, .05f, .06f, .95f), signalAlpha));
-            for (int i = 0; i < 3; i++)
-            {
-                UiKit.SetColor(signalLamps[i], UiKit.WithAlpha(i == lit ? LampOn[i] : LampOff, signalAlpha));
-                UiKit.SetColor(signalGlows[i], UiKit.WithAlpha(LampOn[i], i == lit ? .28f * signalAlpha : 0f));
-            }
-            signalT.localScale = Vector3.one * Mathf.Lerp(.9f, 1f, signalAlpha);
+            SignalApproach = ap;
+            SignalShown = ap >= 0 ? signalOf[ap].StateForApproach(ap) : (RoadRules.SignalState?)null;
         }
 
-        // ------------------------------------------------------------------ navigation card
-        // Icon + live distance (along the route) + short action for the ACTIVE instruction (NavigationGuide reads
-        // the real InstructionManager state). Recomputed 5x per second; the distance is smoothed then rounded
-        // (50 m steps far away, 20 / 10 m closer, 5 m near the point) and the text only changes when it differs.
+        // ------------------------------------------------------------------ navigation chip
         public float NavDistanceShown => navShown;
         public NavIcon NavIconShown => navIcon;
-        public string NavActionShown => progressBody ? progressBody.text : "";
+        public string NavActionShown => navAction ? navAction.text : "";
 
         void UpdateNavigation(float dt)
         {
-            if (!progressT || !progressT.gameObject.activeInHierarchy) return;
+            bool want = Live && navActive;
+            var nav = want ? NavigationGuide.Current() : default;
+            want &= nav.valid;
+            navAlpha = Mathf.MoveTowards(navAlpha, want ? 1 : 0, dt / (want ? .16f : .22f));
+            bool vis = navAlpha > .005f;
+            if (navT.gameObject.activeSelf != vis) navT.gameObject.SetActive(vis);
+            if (vis)
+            {
+                UiKit.SetColor(navBg, UiKit.WithAlpha(UiKit.HudChip, navAlpha));
+                navDistance.alpha = navAction.alpha = navHint.alpha = navAlpha;
+            }
+            if (!want) return;
             navTimer -= dt;
             if (navTimer > 0) return;
             navTimer = .2f;
-            var nav = NavigationGuide.Current();
-            if (!nav.valid) { if (fallbackAction.Length > 0) progressBody.text = fallbackAction; return; }
             ShowIcon(nav.icon);
-            if (progressBody.text != nav.action) progressBody.text = nav.action;
-            string hint = nav.hint ?? "";
+            if (navAction.text != nav.action) navAction.text = nav.action;
+            string hint = LaneHint(nav.hint, nav.rerouting);
             if (navHint.text != hint) navHint.text = hint;
-            navHint.color = nav.rerouting ? UiKit.Medium : UiKit.Accent;
+            navHint.color = nav.rerouting ? UiKit.Medium : UiKit.TextDim;
             navSmooth = navSmooth < 0 || Mathf.Abs(nav.distance - navSmooth) > 60 ? nav.distance : Mathf.Lerp(navSmooth, nav.distance, .6f);
             int shown = nav.showDistance ? RoundDistance(navSmooth) : -1;
             if (shown != navShown) { navShown = shown; navDistance.text = shown >= 0 ? shown + " m" : ""; }
+            // without a distance the action takes the top line
+            navAction.rectTransform.localPosition = new Vector3(.04f, shown >= 0 ? -.028f : .0f, -.002f);
             if (navIcon == NavIcon.TrafficLight && navLightLamps != null)
             {
                 var im = InstructionManager.Instance; int lit = 0;
@@ -325,10 +484,19 @@ namespace Tatweer
                     var step = im.route.steps[im.Current];
                     if (signalOf == null) FindSignalApproach();
                     if (signalOf != null && signalOf.TryGetValue(step.approach, out var co))
-                    { var st = co.StateForApproach(step.approach); lit = st == Tatweer.RoadRules.SignalState.Red ? 0 : st == Tatweer.RoadRules.SignalState.Amber ? 1 : 2; }
+                    { var st = co.StateForApproach(step.approach); lit = st == RoadRules.SignalState.Red ? 0 : st == RoadRules.SignalState.Amber ? 1 : 2; }
                 }
                 for (int k = 0; k < 3; k++) UiKit.SetColor(navLightLamps[k], k == lit ? LampOn[k] : LampOff);
             }
+        }
+
+        static string LaneHint(string hint, bool rerouting)
+        {
+            if (rerouting) return "Rerouting";
+            if (string.IsNullOrEmpty(hint)) return "";
+            if (hint.Contains("right lane")) return "Right lane";
+            if (hint.Contains("left lane")) return "Left lane";
+            return hint.Length > 24 ? "" : hint;
         }
 
         static int RoundDistance(float m)
@@ -349,7 +517,7 @@ namespace Tatweer
         static MeshRenderer IconPoly(GameObject g, string n, Vector2[] pts, Color c, int order)
         {
             var m = new Mesh { name = n };
-            var v = new System.Collections.Generic.List<Vector3>(); var col = new System.Collections.Generic.List<Color>(); var t = new System.Collections.Generic.List<int>();
+            var v = new List<Vector3>(); var col = new List<Color>(); var t = new List<int>();
             foreach (var p in pts) { v.Add(new Vector3(p.x, p.y, 0)); col.Add(Color.white); }
             for (int i = 1; i < pts.Length - 1; i++) { t.Add(0); t.Add(i); t.Add(i + 1); }
             m.SetVertices(v); m.SetColors(col); m.SetTriangles(t, 0); m.RecalculateBounds();
@@ -383,12 +551,12 @@ namespace Tatweer
             IconPoly(ut, "Head", new[] { new Vector2(-.026f, -.01f), new Vector2(-.013f, -.03f), new Vector2(0, -.01f) }, white, 2);
 
             var tl = NavIconRoot(NavIcon.TrafficLight);
-            UiKit.Shape(tl.transform, "Housing", UiKit.RoundedRect(.032f, .07f, .009f), new Color(.02f, .025f, .03f, 1), Vector3.zero, 1);
+            UiKit.Shape(tl.transform, "Housing", UiKit.RoundedRect(.032f, .07f, .006f), new Color(.06f, .065f, .075f, 1), Vector3.zero, 1);
             navLightLamps = new MeshRenderer[3];
             for (int i = 0; i < 3; i++) navLightLamps[i] = UiKit.Shape(tl.transform, "Lamp", UiKit.Disc(.0085f), LampOff, new Vector3(0, .021f - i * .021f, -.001f), 2);
 
             var cr = NavIconRoot(NavIcon.Crossing);
-            UiKit.Shape(cr.transform, "Plate", UiKit.RoundedRect(.064f, .064f, .01f), UiKit.BrandBlue, Vector3.zero, 1);
+            UiKit.Shape(cr.transform, "Plate", UiKit.RoundedRect(.06f, .06f, .008f), UiKit.BrandBlue, Vector3.zero, 1);
             for (int i = 0; i < 5; i++) IconRect(cr, -.02f + i * .01f, -.008f, .006f, .026f, white, 2);
             UiKit.Shape(cr.transform, "Head", UiKit.Disc(.0055f), white, new Vector3(.002f, .018f, -.001f), 2);
 
@@ -402,43 +570,7 @@ namespace Tatweer
             var de = NavIconRoot(NavIcon.Destination);
             UiKit.Shape(de.transform, "Pin", UiKit.Disc(.017f), UiKit.Accent, new Vector3(0, .01f, 0), 2);
             IconPoly(de, "Tip", new[] { new Vector2(-.0135f, .002f), new Vector2(0, -.03f), new Vector2(.0135f, .002f) }, UiKit.Accent, 2);
-            UiKit.Shape(de.transform, "Dot", UiKit.Disc(.0065f), new Color(.04f, .06f, .09f), new Vector3(0, .01f, -.001f), 3);
-        }
-
-        void AnimateLimit()
-        {
-            if (!limitT.gameObject.activeSelf) return;
-            float pulse = overspeed > 0 ? .5f + .5f * Mathf.Sin(Time.unscaledTime * (overspeed == 2 ? 9f : 6f)) : 0;
-            UiKit.SetColor(limitHalo, UiKit.WithAlpha(overspeed == 2 ? UiKit.High : UiKit.Medium, overspeed > 0 ? .35f + .45f * pulse : 0));
-            limitT.localScale = Vector3.one * (overspeed > 0 ? 1.06f + .04f * pulse : 1f);
-            limitText.color = overspeed > 0 ? new Color(.78f, .05f, .05f) : new Color(.05f, .05f, .06f);
-            bool cap = overspeed > 0;
-            if (limitCaption.gameObject.activeSelf != cap) limitCaption.gameObject.SetActive(cap);
-            if (cap) limitCaption.color = overspeed == 2 ? UiKit.High : UiKit.Medium;
-        }
-
-        void AnimateWarning(float dt)
-        {
-            bool showing = warnMsg != null && Time.time < warnUntil;
-            if (!showing && warnMsg != null && warnAlpha <= .01f)
-            {
-                warnMsg = null; warnPriority = -1;
-                if (pendingMsg != null) { var m = pendingMsg; pendingMsg = null; int p = pendingPriority; pendingPriority = -1; ShowWarningCore(m, pendingTone, pendingDuration, p); }
-            }
-            float target = showing ? 1 : 0;
-            warnAlpha = Mathf.MoveTowards(warnAlpha, target, dt / .25f);
-            SetWarnAlpha(Mathf.SmoothStep(0, 1, warnAlpha));
-            warnT.localScale = Vector3.one * (.96f + .04f * Mathf.SmoothStep(0, 1, warnAlpha));
-        }
-
-        void SetWarnAlpha(float a)
-        {
-            bool vis = a > .005f;
-            if (warnT.gameObject.activeSelf != vis) warnT.gameObject.SetActive(vis);
-            if (!vis) return;
-            UiKit.SetColor(warnBg, UiKit.WithAlpha(UiKit.Panel, a));
-            UiKit.SetColor(warnBar, UiKit.WithAlpha(ToneColor(warnTone), a));
-            warnText.alpha = a;
+            UiKit.Shape(de.transform, "Dot", UiKit.Disc(.0065f), new Color(.11f, .13f, .16f), new Vector3(0, .01f, -.001f), 3);
         }
     }
 }

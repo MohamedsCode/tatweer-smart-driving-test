@@ -256,7 +256,7 @@ namespace Tatweer.RoadRules
             if (!thanked && conflict && gap > 0 && gap < 20 && net.Player.speedKmh < 2f && Tatweer.VRHud.Instance)
             {
                 thanked = true;
-                Tatweer.VRHud.Instance.ShowWarning("Thanks for giving way", Tatweer.HudTone.Success, 3f);
+                // no toast: giving way shows as the step result (cluster progress + haptic)
             }
 
             // Entering the crossing band while a pedestrian is in the vehicle's path = failure to yield (once per pass).

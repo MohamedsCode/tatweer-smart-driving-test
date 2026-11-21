@@ -25,6 +25,8 @@ namespace Tatweer
         AudioClip[] birds;
         float duck = 1, open = 1, lastSpeech = -9, nextBird, level = 1;
         public float TrafficGain { get; private set; } = 1f;               // read by AI traffic engines
+        // Intro control: the engine is off until ignition (0..1 ramps), the city bed is lowered in the showroom.
+        public float EngineLevel = 1f, CityLevel = 1f;
         static readonly string[] LevelNames = { "Off", "Low", "Normal" };
         int levelIndex = 2;
         public string LevelName => LevelNames[levelIndex];
@@ -116,13 +118,13 @@ namespace Tatweer
             float a = level * duck * (paused ? .5f : 1f), run = paused ? 0f : 1f;
             var car = simulator.Car;
             float kmh = car ? car.SpeedKmh : 0, load = car ? car.throttle : 0;
-            bed.volume = bedVolume * a;
-            wind.volume = windVolume * a;                                       // outdoor breeze: constant and very low
+            bed.volume = bedVolume * a * CityLevel;
+            wind.volume = windVolume * a * CityLevel;                                       // outdoor breeze: constant and very low
             // engine pitch follows the tachometer (same automatic-gearbox RPM the driver sees), modest range
             float rpm = dash ? dash.Rpm : (kmh < 1 ? 750f : 1300f + kmh * 25f);
             float rpmN = Mathf.InverseLerp(750f, 5200f, rpm);
             engine.pitch = Mathf.Lerp(engine.pitch, Mathf.Lerp(.92f, 1.9f, rpmN), 1 - Mathf.Exp(-8 * dt));
-            engine.volume = engineVolume * Mathf.Lerp(.6f, 1.25f, Mathf.Max(rpmN * .6f, load)) * dV * run;
+            engine.volume = engineVolume * Mathf.Lerp(.6f, 1.25f, Mathf.Max(rpmN * .6f, load)) * dV * run * EngineLevel;
             // tyres: low rumble in town, brighter hiss with speed
             float sN = Mathf.Clamp01(kmh / 80f);
             road.volume = roadVolume * Mathf.Pow(sN, .7f) * dV * run; road.pitch = .8f + .35f * sN;

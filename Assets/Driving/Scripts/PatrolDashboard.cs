@@ -30,6 +30,10 @@ namespace Tatweer
         VehicleController car;
         float shownSpeed, shownRpm;
         public float Rpm => shownRpm;                       // shared with the engine sound
+        // Ignition: both needles sweep to full scale and back (cockpit wake-up in the intro). -1 = idle.
+        float wakeT = -1f;
+        public bool Waking => wakeT >= 0;
+        public void Wake() { wakeT = 0f; }
         int shownKmh = -1; string shownGear = "";
         bool lastLit, leftWas, rightWas;
         AudioClip tick, tock;
@@ -73,8 +77,17 @@ namespace Tatweer
             float rpm = gear == VehicleGear.Park ? 700 : shownSpeed < 1 ? 750 + load * 600 : 1300 + inGear * (1700 + 1800 * load) + load * 400;
             shownRpm = Mathf.Lerp(shownRpm, rpm, 1 - Mathf.Exp(-Time.deltaTime * 6));
 
-            if (speedNeedle) speedNeedle.localRotation = Quaternion.Euler(0, 0, sweep / 2 - Mathf.Clamp01(shownSpeed / speedoMax) * sweep);
-            if (rpmNeedle) rpmNeedle.localRotation = Quaternion.Euler(0, 0, sweep / 2 - Mathf.Clamp01(shownRpm / tachoMax) * sweep);
+            float sweepF = 0;
+            if (wakeT >= 0)
+            {
+                wakeT += Time.unscaledDeltaTime;
+                const float up = .55f, hold = .15f, down = .6f;
+                sweepF = wakeT < up ? Mathf.SmoothStep(0, 1, wakeT / up) : wakeT < up + hold ? 1 : Mathf.SmoothStep(1, 0, (wakeT - up - hold) / down);
+                if (wakeT > up + hold + down) wakeT = -1;
+            }
+            float spF = Mathf.Max(Mathf.Clamp01(shownSpeed / speedoMax), sweepF), rpF = Mathf.Max(Mathf.Clamp01(shownRpm / tachoMax), sweepF);
+            if (speedNeedle) speedNeedle.localRotation = Quaternion.Euler(0, 0, sweep / 2 - spF * sweep);
+            if (rpmNeedle) rpmNeedle.localRotation = Quaternion.Euler(0, 0, sweep / 2 - rpF * sweep);
 
             int k = Mathf.RoundToInt(kmh);
             if (digitalSpeed && k != shownKmh) { shownKmh = k; digitalSpeed.SetText("{0}", k); }

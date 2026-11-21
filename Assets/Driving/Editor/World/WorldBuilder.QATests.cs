@@ -15,7 +15,7 @@ public static partial class WorldBuilder
             {
                 PlayModePump.Active = false;
                 PlayerSettings.runInBackground = false;
-                foreach (var n in new[] { "QA physics test", "QA session test", "QA signal test", "Road rules self-test", "QA voice test", "QA controls test", "QA brake probe", "QA immersion test", "QA AI safety test", "QA observation test", "QA navigation test", "QA edge-case test" }) { var t = GameObject.Find(n); if (t) Object.DestroyImmediate(t); }
+                foreach (var n in new[] { "QA physics test", "QA session test", "QA signal test", "Road rules self-test", "QA voice test", "QA controls test", "QA brake probe", "QA immersion test", "QA AI safety test", "QA observation test", "QA navigation test", "QA edge-case test", "QA pause probe" }) { var t = GameObject.Find(n); if (t) Object.DestroyImmediate(t); }
                 SaveSceneNow();
                 return "Test objects removed, scene saved.";
             }
@@ -26,6 +26,7 @@ public static partial class WorldBuilder
             case "qa-observation-test-start": return StartTest<Tatweer.ObservationTest>("QA observation test", "Artifacts/QA/observation-test.txt");
             case "qa-navigation-test-start": return StartTest<Tatweer.NavigationTest>("QA navigation test", "Artifacts/QA/navigation-test.txt");
             case "qa-edge-case-test-start": return StartTest<Tatweer.EdgeCaseTest>("QA edge-case test", "Artifacts/QA/edge-case-test.txt");
+            case "qa-pause-probe-start": return StartTest<Tatweer.PauseProbeTest>("QA pause probe", "Artifacts/QA/pause-probe.txt");
             case "qa-brake-probe": return StartTest<Tatweer.BrakeProbe>("QA brake probe", "Artifacts/QA/brake-probe.txt");
             case "qa-voice-test-start": return StartTest<Tatweer.VoicePlaybackTest>("QA voice test", "Artifacts/QA/voice-playback.txt");
             case "qa-session-test-start": return StartTest<Tatweer.SessionFlowTest>("QA session test", "Artifacts/QA/session-test.txt");

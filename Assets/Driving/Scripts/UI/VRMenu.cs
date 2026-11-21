@@ -50,9 +50,9 @@ namespace Tatweer
             // Controls are taught in the controller tutorial; seat adjustment lives in Settings.
             Begin("Welcome", .8f, .5f, false, false);
             UiKit.Logo(panel, .19f, new Vector3(0, .148f, -.002f), 5);
-            var title = Text(UiKit.BrandTitle, .03f, UiKit.Text, new Vector2(0, .01f), .76f, FontStyles.Bold);
-            title.enableWordWrapping = false; title.characterSpacing = 16;
-            Text("Follow five instructions from your instructor.  Complete four to pass.", .017f, UiKit.TextDim, new Vector2(0, -.035f), .76f).enableWordWrapping = false;
+            var title = Text("Smart Driving Test", .028f, UiKit.Text, new Vector2(0, .01f), .76f, FontStyles.Bold);
+            title.enableWordWrapping = false;
+            Text("Five instructions \u00b7 Pass with four", .0175f, UiKit.TextDim, new Vector2(0, -.035f), .76f).enableWordWrapping = false;
             Button("Start Driving", () => simulator.StartFromWelcome(), new Vector2(0, -.105f), .36f, .066f, true);
             Button("Controller Tutorial", () => simulator.ReplayTutorial(), new Vector2(-.13f, -.19f), .245f, .056f);
             Button("Settings", () => ShowSettings(false), new Vector2(.13f, -.19f), .245f, .056f);
@@ -63,9 +63,13 @@ namespace Tatweer
         public void ShowReady(System.Action start)
         {
             Begin("Tutorial", .6f, .3f, false);
-            var t = Text("You're ready to drive", .036f, UiKit.Text, new Vector2(0, .085f), .56f, FontStyles.Bold);
+            var t = Text("Ready", .028f, UiKit.Text, new Vector2(0, .095f), .56f, FontStyles.Bold);
             t.enableWordWrapping = false;
-            Text("Press <b>B</b> any time to pause.  Hold the <b>right thumbstick</b> down to recenter your view.", .0165f, UiKit.TextDim, new Vector2(0, .022f), .54f);
+            // two key rows: key on the left, action on the right
+            Text("B", .0175f, UiKit.Text, new Vector2(-.09f, .042f), .2f, FontStyles.Bold, TextAlignmentOptions.Right).enableWordWrapping = false;
+            Text("Pause", .0175f, UiKit.TextDim, new Vector2(.07f, .042f), .2f, FontStyles.Normal, TextAlignmentOptions.Left).enableWordWrapping = false;
+            Text("Hold right stick", .0175f, UiKit.Text, new Vector2(-.09f, .008f), .2f, FontStyles.Bold, TextAlignmentOptions.Right).enableWordWrapping = false;
+            Text("Recenter", .0175f, UiKit.TextDim, new Vector2(.07f, .008f), .2f, FontStyles.Normal, TextAlignmentOptions.Left).enableWordWrapping = false;
             Button("Start Driving", start, new Vector2(0, -.075f), .32f, .068f, true);
             AllowDefaultActivate = true;
             focus = 0; Refresh();
@@ -75,7 +79,7 @@ namespace Tatweer
         public void ShowSettings(bool fromPause)
         {
             Begin("Settings", .7f, .84f);
-            var head = Text("SETTINGS", .03f, UiKit.Text, new Vector2(0, .315f), .6f, FontStyles.Bold); head.characterSpacing = 16;
+            Text("Settings", .028f, UiKit.Text, new Vector2(0, .315f), .6f, FontStyles.Bold);
             var grab = SteeringWheelGrab.Instance; var hap = HapticsManager.Instance; var amb = AmbientAudio.Instance;
             int f = focus;
             Button(SteeringLabel(), () => { simulator.ToggleSteeringMode(); ShowSettings(fromPause); focus = 0; Refresh(); }, new Vector2(0, .215f), .5f, .056f);
@@ -84,12 +88,12 @@ namespace Tatweer
             Button("City Ambience: " + (amb ? amb.LevelName : "Normal"), () => { if (amb) amb.CycleLevel(); ShowSettings(fromPause); focus = 3; Refresh(); }, new Vector2(0, .005f), .5f, .056f);
             var vig = ComfortVignette.Instance;
             Button("Comfort Vignette: " + (vig ? vig.LevelName : "Normal"), () => { if (vig) vig.CycleLevel(); ShowSettings(fromPause); focus = 4; Refresh(); }, new Vector2(0, -.065f), .5f, .056f);
-            Text("SEAT", .014f, UiKit.TextDim, new Vector2(0, -.115f), .5f, FontStyles.Bold).characterSpacing = 12;
+            Text("Seat", .0135f, UiKit.TextDim, new Vector2(0, -.115f), .5f, FontStyles.Bold);
             Button("Lower", () => simulator.AdjustSeat(new Vector3(0, -.02f, 0)), new Vector2(-.17f, -.162f), .155f, .056f);
             Button("Raise", () => simulator.AdjustSeat(new Vector3(0, .02f, 0)), new Vector2(0, -.162f), .155f, .056f);
             Button("Recenter", () => simulator.Recenter(), new Vector2(.17f, -.162f), .155f, .056f);
             Button("Back", () => { if (fromPause) ShowPause(); else ShowWelcome(); }, new Vector2(0, -.25f), .3f, .062f, true);
-            Text(Credits, .0105f, UiKit.TextDim, new Vector2(0, -.322f), .64f);
+            Text(Credits, .011f, UiKit.TextDim, new Vector2(0, -.322f), .64f);
         }
 
         public void ShowPause(string message = null)
@@ -97,7 +101,7 @@ namespace Tatweer
             bool msg = !string.IsNullOrEmpty(message);
             float h = msg ? .5f : .44f, top = h / 2;
             Begin("Pause", .5f, h);
-            Text("PAUSED", .03f, UiKit.Text, new Vector2(0, top - .075f), .44f, FontStyles.Bold).characterSpacing = 16;
+            Text("Paused", .028f, UiKit.Text, new Vector2(0, top - .075f), .44f, FontStyles.Bold);
             float y = top - .155f;
             if (msg) { Text(message, .019f, UiKit.High, new Vector2(0, top - .125f), .44f); y -= .05f; }
             Button("Resume", () => simulator.ResumeSession(), new Vector2(0, y), .34f, .066f, true);
@@ -120,29 +124,32 @@ namespace Tatweer
             resPassed = passed; resT = 0; resRows.Clear();
             Begin("Results", 1.0f, .8f);
             resCard = panel;
-            Text("YOUR RESULT", .026f, UiKit.Text, new Vector2(0, .335f), .7f, FontStyles.Bold).characterSpacing = 16;
+            Text("Your result", .026f, UiKit.Text, new Vector2(0, .335f), .7f, FontStyles.Bold);
             // score ring (left column)
             Vector2 rc = new Vector2(-.3f, .09f);
-            UiKit.Shape(panel, "Ring track", UiKit.Ring(.1f, .118f, 72), new Color(.16f, .2f, .27f, 1), new Vector3(rc.x, rc.y, -.001f), 3);
+            UiKit.Shape(panel, "Ring track", UiKit.Ring(.1f, .118f, 72), UiKit.Raised, new Vector3(rc.x, rc.y, -.001f), 3);
             resArc = new Mesh { name = "Score arc" };
             resRing = UiKit.Shape(panel, "Ring fill", resArc, passed ? UiKit.Success : UiKit.High, new Vector3(rc.x, rc.y, -.002f), 4);
             resScore = Text("0/" + resTotal, .05f, UiKit.Text, new Vector2(rc.x, rc.y + .012f), .22f, FontStyles.Bold);
             Text("instructions", .014f, UiKit.TextDim, new Vector2(rc.x, rc.y - .035f), .22f);
-            resBadgeBg = UiKit.Shape(panel, "Badge", UiKit.RoundedRect(.3f, .055f, .027f), passed ? UiKit.Success : UiKit.High, new Vector3(rc.x, rc.y - .17f, -.002f), 4);
-            resBadge = Text(passed ? "PASSED" : "NOT PASSED", .026f, new Color(.05f, .07f, .09f), new Vector2(rc.x, rc.y - .172f), .3f, FontStyles.Bold);
+            // outcome as a word in its status colour (no pill badge)
+            resBadgeBg = UiKit.Shape(panel, "Badge", UiKit.RoundedRect(.3f, .055f, .01f), Color.clear, new Vector3(rc.x, rc.y - .17f, -.002f), 4);
+            resBadge = Text(passed ? "Passed" : "Not passed", .026f, passed ? UiKit.Success : UiKit.High, new Vector2(rc.x, rc.y - .172f), .3f, FontStyles.Bold);
             resBadgeBg.transform.localScale = Vector3.zero; resBadge.alpha = 0;
             // instruction rows (right column)
             for (int i = 0; i < resTotal; i++)
             {
                 bool ok = im && im.Results[i] == InstructionResult.Successful;
                 var row = new GameObject("Row " + i).transform; row.SetParent(panel, false); row.localPosition = new Vector3(0f, .23f - i * .085f, 0);
-                UiKit.Shape(row, "Row bg", UiKit.RoundedRect(.52f, .072f, .016f), new Color(.08f, .11f, .16f, 1), new Vector3(.22f, 0, -.001f), 3);
-                UiKit.Shape(row, "Icon", UiKit.Disc(.018f), ok ? UiKit.Success : UiKit.High, new Vector3(-.01f, 0, -.002f), 4);
-                UiKit.Shape(row, "Icon mark", ok ? UiKit.Tick(.03f) : UiKit.Cross(.026f), new Color(.05f, .07f, .09f), new Vector3(-.01f, 0, -.003f), 5);
+                UiKit.Shape(row, "Row bg", UiKit.RoundedRect(.54f, .072f, .01f), UiKit.Raised, new Vector3(.22f, 0, -.001f), 3);
+                UiKit.Shape(row, "Icon", UiKit.Disc(.018f), ok ? UiKit.Success : UiKit.High, new Vector3(-.02f, 0, -.002f), 4);
+                UiKit.Shape(row, "Icon mark", ok ? UiKit.Tick(.03f) : UiKit.Cross(.026f), new Color(.11f, .13f, .16f), new Vector3(-.02f, 0, -.003f), 5);
                 string title = im && im.route ? im.route.steps[i].title : "Instruction " + (i + 1);
-                string reason = im ? im.Reasons[i] : "";
-                UiKit.Label(row, "Title", $"{i + 1}.  {title}", .017f, UiKit.Text, new Vector3(.25f, .012f, -.003f), .44f, TextAlignmentOptions.Left, FontStyles.Bold, 6);
-                UiKit.Label(row, "Reason", Capitalise(reason), .014f, UiKit.TextDim, new Vector3(.25f, -.015f, -.003f), .44f, TextAlignmentOptions.Left, FontStyles.Normal, 6);
+                string reason = ok || !im ? "" : ShortReason(im.Reasons[i]);
+                // one line each, inside the row: title (and a reason of a few words, only for a failed step)
+                var tl = UiKit.Label(row, "Title", Capitalise(title), .0165f, UiKit.Text, new Vector3(.245f, reason.Length > 0 ? .011f : 0, -.003f), .45f, TextAlignmentOptions.Left, FontStyles.Bold, 6);
+                tl.enableWordWrapping = false; tl.overflowMode = TextOverflowModes.Truncate;
+                if (reason.Length > 0) { var rl = UiKit.Label(row, "Reason", reason, .0135f, UiKit.TextDim, new Vector3(.245f, -.016f, -.003f), .45f, TextAlignmentOptions.Left, FontStyles.Normal, 6); rl.enableWordWrapping = false; }
                 row.localScale = Vector3.zero;
                 resRows.Add(row);
             }
@@ -152,18 +159,31 @@ namespace Tatweer
             int serious = vmR ? vmR.records.Count(r => r.severity == RoadRules.Severity.Serious) : 0;
             if (resOk == resTotal && serious == 0) fb = "Every instruction completed safely.";
             else if (resOk == resTotal) fb = serious == 1 ? "All instructions completed, but a serious violation was recorded." : $"All instructions completed, but {serious} serious violations were recorded.";
-            else if (passed) fb = "Next time, focus on " + FirstFailed(im) + ".";
-            else fb = "Practise " + string.Join(", ", AllFailed(im)) + ", then try again.";
+            else if (passed) fb = "Next time: " + FirstFailed(im);
+            else fb = "Review the steps marked red, then try again.";
             Text(fb, .017f, UiKit.Text, new Vector2(0, -.205f), .9f, FontStyles.Normal);
             if (vmR) Text(vmR.ShortSummary(), .0135f, vmR.records.Count == 0 ? UiKit.TextDim : UiKit.Medium, new Vector2(0, -.243f), .9f, FontStyles.Normal);
             Button("Restart", () => simulator.RestartSession(), new Vector2(-.17f, -.31f), .3f, .066f, true);
             Button("New User", () => simulator.NewUser(), new Vector2(.17f, -.31f), .3f, .066f);
-            panel.localScale = Vector3.one * .92f;
+            panel.localScale = Vector3.one * .92f * MenuScale;
             focus = 0; Refresh();
             UpdateArc(0);
         }
 
         static string Capitalise(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1);
+        // a failed step's reason in a few words (the full sentence stays in the instruction log)
+        static string ShortReason(string r)
+        {
+            r = (r ?? "").ToLowerInvariant();
+            if (r.Contains("time ran out")) return "Timed out";
+            if (r.Contains("red")) return "Crossed on red";
+            if (r.Contains("give way") || r.Contains("pedestrian") || r.Contains("yield")) return "Didn't give way";
+            if (r.Contains("stop")) return "Didn't stop fully";
+            if (r.Contains("wrong") || r.Contains("turn")) return "Wrong turn";
+            if (r.Contains("lane")) return "Wrong lane";
+            if (r.Contains("speed") || r.Contains("fast")) return "Too fast";
+            return "Not completed";
+        }
         static string FirstFailed(InstructionManager im)
         {
             if (im) for (int i = 0; i < im.Results.Length; i++) if (im.Results[i] != InstructionResult.Successful) return im.route.steps[i].title.ToLower();
@@ -195,12 +215,12 @@ namespace Tatweer
             if (CurrentPanel != "Results" || !resCard) return;
             resT += Time.unscaledDeltaTime;
             float e(float start, float len) => Mathf.SmoothStep(0, 1, Mathf.Clamp01((resT - start) / len));
-            resCard.localScale = Vector3.one * Mathf.Lerp(.92f, 1f, e(0, .35f));
+            resCard.localScale = Vector3.one * Mathf.Lerp(.92f, 1f, e(0, .35f)) * MenuScale;
             float fill = e(.4f, 1.2f) * resOk / Mathf.Max(1, resTotal);
             UpdateArc(Mathf.Max(.0001f, fill));
             resScore.text = Mathf.RoundToInt(fill * resTotal) + "/" + resTotal;
             float b = e(1.7f, .3f);
-            resBadgeBg.transform.localScale = new Vector3(b, b, 1) * (1 + .08f * Mathf.Sin(Mathf.Clamp01((resT - 1.7f) / .3f) * Mathf.PI));
+            resBadgeBg.transform.localScale = new Vector3(b, b, 1);
             resBadge.alpha = b;
             for (int i = 0; i < resRows.Count; i++) { float r = e(.5f + i * .18f, .3f); resRows[i].localScale = new Vector3(1, r, 1); }
         }
@@ -249,16 +269,14 @@ namespace Tatweer
             panel = new GameObject("Menu: " + name).transform;
             panel.SetParent(transform, false);
             Place();
-            UiKit.Shape(panel, "Shadow", UiKit.RoundedRect(w + .03f, h + .03f, .05f), new Color(0, 0, 0, .35f), new Vector3(0, -.004f, .003f), 0);
-            UiKit.Shape(panel, "Edge", UiKit.RoundedRect(w + .004f, h + .004f, .042f), UiKit.PanelEdge, new Vector3(0, 0, .001f), 1);
-            UiKit.Shape(panel, "Panel", UiKit.RoundedRect(w, h, .04f), new Color(.035f, .05f, .08f, .92f), Vector3.zero, 2);
-            if (accentBar) UiKit.Shape(panel, "Accent", UiKit.RoundedRect(.06f, .004f, .002f), UiKit.Accent, new Vector3(0, h / 2 - .02f, -.001f), 3);
-            if (brandFooter)
-            {
-                UiKit.Logo(panel, .056f, new Vector3(-.09f, -h / 2 + .03f, -.002f), 5);
-                Text(UiKit.BrandTitle, .012f, UiKit.TextDim, new Vector2(.05f, -h / 2 + .024f), .3f, FontStyles.Bold);
-            }
+            // flat graphite panel with a hairline (no shadow, glow, accent bar or repeated brand footer)
+            UiKit.Shape(panel, "Edge", UiKit.RoundedRect(w + .003f, h + .003f, .0175f), UiKit.PanelEdge, new Vector3(0, 0, .001f), 1);
+            UiKit.Shape(panel, "Panel", UiKit.RoundedRect(w, h, .016f), UiKit.Panel, Vector3.zero, 2);
         }
+
+        // All menu panels (text, buttons and spacing together) are drawn 20% larger than their authored size, so they
+        // read comfortably in the headset; proportions are unchanged and laser hit-testing works in panel space.
+        public const float MenuScale = 1.2f;
 
         void Place()
         {
@@ -268,8 +286,9 @@ namespace Tatweer
             Vector3 fwd = head ? Vector3.ProjectOnPlane(head.forward, Vector3.up) : Vector3.zero;
             if (fwd.sqrMagnitude < .01f) fwd = Vector3.ProjectOnPlane(car.forward, Vector3.up);
             fwd.Normalize();
-            Quaternion rot = Quaternion.LookRotation(fwd, Vector3.up) * Quaternion.Euler(4, 0, 0);
+            Quaternion rot = Quaternion.LookRotation(fwd, Vector3.up) * Quaternion.Euler(-5, 0, 0);   // a little above eye level: clear of the wheel and dash
             panel.SetPositionAndRotation(eye + rot * Vector3.forward * distance, rot);
+            panel.localScale = Vector3.one * MenuScale;
         }
 
         TextMeshPro Text(string s, float h, Color c, Vector2 at, float width, FontStyles style = FontStyles.Normal, TextAlignmentOptions align = TextAlignmentOptions.Center)
@@ -283,10 +302,9 @@ namespace Tatweer
         void Button(string label, System.Action action, Vector2 at, float w, float h, bool primary = false)
         {
             var b = new Btn { label = label, action = action, rect = new Rect(at.x - w / 2, at.y - h / 2, w, h), primary = primary };
-            b.edge = UiKit.Shape(panel, "Button edge " + label, UiKit.RoundedRectOutline(w, h, h * .5f, .0022f), Color.clear, new Vector3(at.x, at.y, -.0012f), 5);
-            b.bg = UiKit.Shape(panel, "Button " + label, UiKit.RoundedRect(w, h, h * .5f), UiKit.Button, new Vector3(at.x, at.y, -.001f), 4);
+            b.edge = UiKit.Shape(panel, "Button edge " + label, UiKit.RoundedRectOutline(w, h, .01f, .0022f), Color.clear, new Vector3(at.x, at.y, -.0012f), 5);
+            b.bg = UiKit.Shape(panel, "Button " + label, UiKit.RoundedRect(w, h, .01f), UiKit.Button, new Vector3(at.x, at.y, -.001f), 4);
             b.text = UiKit.Label(panel, "Label " + label, label, h * (primary ? .3f : .3f), UiKit.Text, new Vector3(at.x, at.y - h * .02f, -.003f), w, TextAlignmentOptions.Center, primary ? FontStyles.Bold : FontStyles.Normal, 6);
-            if (primary) b.text.characterSpacing = 4;
             buttons.Add(b);
         }
 

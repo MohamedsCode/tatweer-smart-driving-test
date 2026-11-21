@@ -69,9 +69,10 @@ namespace Tatweer.RoadRules
             lastPlayed[id] = Time.time;
             currentPriority = priority;
             LastText = text;
-            if (Tatweer.VRHud.Instance)
-                Tatweer.VRHud.Instance.ShowWarning(text, priority == WarningPriority.High ? Tatweer.HudTone.High : priority == WarningPriority.Medium ? Tatweer.HudTone.Medium : Tatweer.HudTone.Low, priority == WarningPriority.High ? 4f : 3f);
-            if (priority == WarningPriority.High) Tatweer.UiKit.PlayAlertSound();       // audible without a voice
+            // the HUD notifier owns presentation: short copy per key, tiers, group cooldowns, one message per event
+            // (it also plays the alert chime for critical alerts)
+            if (Tatweer.VRHud.Instance) Tatweer.VRHud.Instance.Notify(id, text, priority);
+            else if (priority == WarningPriority.High) Tatweer.UiKit.PlayAlertSound();
             return true;
         }
 

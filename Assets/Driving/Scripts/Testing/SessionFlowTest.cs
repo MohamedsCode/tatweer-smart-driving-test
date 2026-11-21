@@ -88,8 +88,11 @@ namespace Tatweer
             Report("Next user can start independently", sim.State == SessionState.Driving && im.Current == 0, $"state {sim.State}, current {im.Current}");
 
             // ---------------- pause / resume
+            Mark("before pause");
             sim.PauseSession();
+            Mark($"PauseSession returned (timeScale {Time.timeScale}, panel {VRMenu.Instance.CurrentPanel})");
             yield return null;
+            Mark("after one frame");
             Report("Pause: time stops, pause menu shown", Time.timeScale == 0 && VRMenu.Instance.CurrentPanel == "Pause", $"timeScale {Time.timeScale}, panel {VRMenu.Instance.CurrentPanel}");
             yield return Capture("08-pause-menu");
             yield return Press("Resume");
@@ -464,6 +467,9 @@ namespace Tatweer
             File.WriteAllBytes("Artifacts/QA/ui/" + name + ".png", tex.EncodeToPNG());
             Destroy(tex); rt.Release(); Destroy(rt);
         }
+
+        // progress marker (diagnostics only, not a check)
+        void Mark(string what) => File.WriteAllText("Artifacts/QA/session-test-progress.txt", log.ToString() + $" [mark f{Time.frameCount} rt {Time.realtimeSinceStartup:0.0}] {what}");
 
         void Report(string name, bool ok, string detail)
         {

@@ -167,17 +167,21 @@ namespace Tatweer
             Report("Waiting indefinitely: the instruction fails on its time limit with a clear reason and the drive moves on", im.Results[0] == InstructionResult.Failed && (im.Reasons[0] ?? "").Contains("time ran out") && im.PhaseName == "Between", $"result {im.Results[0]} ({im.Reasons[0]}), phase {im.PhaseName}");
         }
 
+        // One message per event (VRHud notifier): a critical rule alert and a lower-priority message in the same frame
+        // show only the critical one, and the stale lower message never re-appears later. A failed step whose cause
+        // the alert already explained adds no toast of its own.
         IEnumerator HudKeepsOutcomeUnderHigherAlert()
         {
-            var hud = VRHud.Instance; var msg = typeof(VRHud).GetField("warnMsg", BF);
+            var hud = VRHud.Instance;
+            hud.ClearAll(); hud.SetDrivingOverlayVisible(true);
+            hud.Notify("tl_red_stop", "Red light. Stop", RoadRules.WarningPriority.High);
+            hud.ShowWarning("Stale lower message", HudTone.Medium, 3.5f);
+            string first = hud.CurrentAlertText;
+            hud.StepResolved(false, "the car crossed the stop line on red.");
+            bool staleSeen = false; float t0 = Time.time;
+            while (Time.time - t0 < 8f) { if (hud.CurrentAlertText == "Stale lower message" || hud.CurrentAlertText == "Step missed") staleSeen = true; yield return null; }
             hud.ClearAll();
-            const string outcome = "Missed: the car crossed the stop line on red.";
-            hud.ShowWarning(outcome, HudTone.Medium, 3.5f, 3);
-            hud.ShowWarning("You ran a red light", HudTone.High, 4f);   // same frame: instruction outcome, then the rule alert
-            bool shownAfter = false; float t0 = Time.time;
-            while (Time.time - t0 < 12f) { if (Time.time - t0 > 1f && (string)msg.GetValue(hud) == outcome) { shownAfter = true; break; } yield return null; }
-            hud.ClearAll();
-            Report("Two popups in one frame: the instruction outcome is shown after the higher-priority alert, not dropped", shownAfter, $"outcome re-shown {shownAfter} after {Time.time - t0:0.0} s");
+            Report("Two alerts in one frame: the critical one shows, the stale lower one and the explained step failure never appear", first == "Stop · red light" && !staleSeen, $"first '{first}', stale or duplicate shown {staleSeen}");
         }
 
         IEnumerator ResultsListViolations()

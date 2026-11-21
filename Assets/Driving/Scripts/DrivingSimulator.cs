@@ -57,7 +57,7 @@ namespace Tatweer
         Vector3 start; Quaternion startRotation;
         Vector3 eyeLocal, seatOffset;
         Transform origin;
-        bool testInputOverride;
+        bool testInputOverride, reverseHintShown;
 
         void Awake()
         {
@@ -237,17 +237,21 @@ namespace Tatweer
         // ------------------------------------------------------------------ seated view
         // Places the tracked head exactly at the designed driver's eye point (plus the user's seat adjustment)
         // and aligns the view yaw with the car. Head tracking stays fully 6DoF afterwards.
-        public void Recenter()
+        public void Recenter() => AlignHead(transform.TransformPoint(eyeLocal + seatOffset), transform.forward);
+
+        // Moves the tracking origin (never the camera) so the tracked head ends up at worldEye looking along
+        // worldForward: yaw about the head, then a translation. Call only behind black (ScreenFade) for comfort.
+        public void AlignHead(Vector3 worldEye, Vector3 worldForward)
         {
             if (!origin || !head) return;
             Vector3 camFwd = Vector3.ProjectOnPlane(head.forward, Vector3.up);
-            if (camFwd.sqrMagnitude > 1e-4f)
+            Vector3 want = Vector3.ProjectOnPlane(worldForward, Vector3.up);
+            if (camFwd.sqrMagnitude > 1e-4f && want.sqrMagnitude > 1e-4f)
             {
-                float delta = Vector3.SignedAngle(camFwd, Vector3.ProjectOnPlane(transform.forward, Vector3.up), Vector3.up);
+                float delta = Vector3.SignedAngle(camFwd, want, Vector3.up);
                 origin.RotateAround(head.position, Vector3.up, delta);
             }
-            Vector3 target = transform.TransformPoint(eyeLocal + seatOffset);
-            origin.position += target - head.position;
+            origin.position += worldEye - head.position;
         }
 
         public void AdjustSeat(Vector3 delta)
@@ -287,7 +291,7 @@ namespace Tatweer
             bool hb = Car.handbrake;
             Car.ResetTo(p, r);
             Car.handbrake = hb;
-            if (VRHud.Instance) VRHud.Instance.ShowInfo("Car reset to the road");
+            if (VRHud.Instance) VRHud.Instance.ShowInfo("Car reset");
         }
 
         // ------------------------------------------------------------------ per-frame input
@@ -392,7 +396,7 @@ namespace Tatweer
         void GearChanged()
         {
             gearHold = 0;
-            if (VRHud.Instance) VRHud.Instance.ShowInfo(Car.Gear == VehicleGear.Reverse ? "Reverse gear: right trigger backs up, left trigger brakes." : "Drive gear.", 2.5f);
+            if (VRHud.Instance && Car.Gear == VehicleGear.Reverse && !reverseHintShown) { reverseHintShown = true; VRHud.Instance.ShowInfo("Right trigger reverses", 2f); }   // the cluster shows R / D
         }
 
         void OnImpact(float kmh, Collision c)
@@ -403,7 +407,7 @@ namespace Tatweer
             var ai = c.collider ? c.collider.GetComponentInParent<TrafficCar>() : null;
             if (ai && Car.SpeedKmh < 5f && ai.SpeedMs > .5f)
             {
-                if (VRHud.Instance) VRHud.Instance.ShowInfo("Minor contact. No penalty", 3f);
+                if (VRHud.Instance) VRHud.Instance.ShowInfo("Light contact · no penalty", 1.6f);
                 return;
             }
             score = Mathf.Max(0, score - 5); mistakes++;

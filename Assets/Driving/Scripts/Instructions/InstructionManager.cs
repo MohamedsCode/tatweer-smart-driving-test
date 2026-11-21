@@ -138,7 +138,7 @@ namespace Tatweer
             CleanupStep();
             // Outcome is shown as a popup only: the voice is reserved for the instructions themselves.
             if (success && HapticsManager.Instance) HapticsManager.Instance.PulseBoth(HapticsManager.Kind.Success);
-            if (VRHud.Instance) VRHud.Instance.ShowWarning(success ? Capital(reason) : "Missed: " + reason, success ? HudTone.Success : HudTone.Medium, 3.5f, 3);
+            if (VRHud.Instance) VRHud.Instance.StepResolved(success, reason);     // one message per event (see VRHud notifier)
             PushProgress();
             Debug.Log($"[Instructions] {Current + 1}. {s.title}: {(success ? "SUCCESS" : "FAILED")} - {reason}");
             phase = Phase.Between;
@@ -331,7 +331,7 @@ namespace Tatweer
             stepStart = Time.time; offRouteTime = 0;                  // a fresh time limit after being put back
             if (simulator && simulator.Car) simulator.Car.ResetTo(s.resumePosition, Quaternion.LookRotation(Flat(s.resumeForward).normalized, Vector3.up));
             if (simulator && simulator.Car) simulator.Car.handbrake = false;
-            if (VRHud.Instance) VRHud.Instance.ShowWarning("Car moved back to the route", HudTone.Low, 3.5f);
+            if (VRHud.Instance) VRHud.Instance.ShowInfo("Returned to route", 1.6f);
             prevPast = -999; enteredJunction = false;
         }
 

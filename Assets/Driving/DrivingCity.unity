@@ -232020,10 +232020,12 @@ MonoBehaviour:
   head: {fileID: 742391895}
   vehicle: {fileID: 1086883679}
   distance: 1.45
+  stripPitch: -4.5
+  alertYaw: -2
+  navYaw: 11
   speedLimitAngles: {x: -19, y: 5}
   progressAngles: {x: 19, y: 5}
   warningAngles: {x: 0, y: 8.5}
-  followSharpness: 14
   signalRange: 90
 --- !u!4 &789624278
 Transform:
@@ -232090,6 +232092,8 @@ MonoBehaviour:
   duckAttack: 0.15
   duckRelease: 0.6
   duckHold: 0.25
+  EngineLevel: 1
+  CityLevel: 1
 --- !u!114 &789624281
 MonoBehaviour:
   m_ObjectHideFlags: 0

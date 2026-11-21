@@ -10,21 +10,40 @@ namespace Tatweer
     // all overlay content sits beyond the windscreen so its stereo depth stays plausible.
     public static class UiKit
     {
-        public static readonly Color Panel = new Color(.045f, .07f, .11f, .94f);   // near-opaque: legible over a bright scene
+        // Design tokens (Docs/Research/VR_UI_RESEARCH.md s3.3): neutral graphite surfaces (never darker than the Quest
+        // LCD can show cleanly), near-white text, brand blue only for actions / focus, status colours only on icons and
+        // a thin keyline - never as panel fills.
+        public static readonly Color Panel = new Color(.110f, .129f, .157f, .96f);     // surface.menu   #1C2128 @ 96%
+        public static readonly Color HudChip = new Color(.110f, .129f, .157f, .80f);   // surface.hud    #1C2128 @ 80%
+        public static readonly Color Raised = new Color(.149f, .173f, .208f, 1f);      // surface.raised #262C35
         public static readonly Color PanelEdge = new Color(1f, 1f, 1f, .10f);
-        public static readonly Color Text = new Color(.95f, .96f, .98f, 1f);
-        public static readonly Color TextDim = new Color(.70f, .75f, .82f, 1f);
+        public static readonly Color Text = new Color(.902f, .918f, .941f, 1f);        // text.primary   #E6EAF0
+        public static readonly Color TextDim = new Color(.655f, .690f, .737f, 1f);     // text.secondary #A7B0BC
         // TATWEER brand colours (sampled from the supplied logo): light blue #009BDE, deep blue #0055B8, grey #6D6E71.
         public static readonly Color BrandLightBlue = new Color(0f, .608f, .871f, 1f);
         public static readonly Color BrandBlue = new Color(0f, .333f, .722f, 1f);
         public static readonly Color BrandGrey = new Color(.427f, .431f, .443f, 1f);
-        public static readonly Color Accent = new Color(0f, .608f, .871f, 1f);       // brand light blue
-        public static readonly Color Button = new Color(.13f, .17f, .24f, .95f);
+        public static readonly Color Accent = new Color(0f, .608f, .871f, 1f);       // brand light blue: actions / focus only
+        public static readonly Color Button = new Color(.149f, .173f, .208f, 1f);
         public static readonly Color ButtonHot = new Color(0f, .608f, .871f, 1f);
-        public static readonly Color High = new Color(1f, .36f, .31f, 1f);
-        public static readonly Color Medium = new Color(1f, .70f, .24f, 1f);
-        public static readonly Color Low = new Color(.36f, .78f, .96f, 1f);
-        public static readonly Color Success = new Color(.30f, .84f, .52f, 1f);
+        public static readonly Color High = new Color(1f, .302f, .239f, 1f);          // status.critical #FF4D3D
+        public static readonly Color Medium = new Color(1f, .690f, .125f, 1f);        // status.caution  #FFB020
+        public static readonly Color Low = new Color(.655f, .690f, .737f, 1f);        // neutral (no second blue)
+        public static readonly Color Success = new Color(.239f, .839f, .549f, 1f);    // status.ok       #3DD68C
+        public static Color Critical => High;
+        public static Color Caution => Medium;
+
+        // Type scale in degrees of cap height (s3.2): metres = tan(deg) x distance.
+        public const float TypeDisplay = 1.30f, TypeTitle = 1.00f, TypeBody = .80f, TypeCaption = .62f, TypeLegal = .50f;
+        public static float Cap(float degrees, float distance) => Mathf.Tan(degrees * Mathf.Deg2Rad) * distance;
+
+        // Depth-tested variants for diegetic UI on cockpit surfaces (the wheel and hands occlude them correctly).
+        static Material depthPanelMat;
+        public static Material DepthPanelMaterial
+        {
+            get { if (!depthPanelMat) depthPanelMat = Resources.Load<Material>("UI/UIDepthPanel"); return depthPanelMat ? depthPanelMat : PanelMaterial; }
+        }
+        public static Material DepthTextMaterial => Font ? Font.material : TextMaterial;
 
         // Product naming (user-facing). Internal project / class names are unchanged.
         public const string BrandCompany = "TATWEER";
