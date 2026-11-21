@@ -31,7 +31,13 @@ Material:
     - _On: 1
     - _Radial: 0
     m_Colors:
+    - _AmberCol: {r: 1, g: 0.52, b: 0.02, a: 1}
+    - _AmberHot: {r: 1, g: 0.9, b: 0.6, a: 1}
     - _Color: {r: 1, g: 0.06, b: 0.03, a: 1}
+    - _GreenCol: {r: 0.059999965, g: 1, b: 0.62, a: 1}
+    - _GreenHot: {r: 0.78, g: 1, b: 0.92, a: 1}
     - _Hot: {r: 1, g: 0.06, b: 0.03, a: 1}
+    - _RedCol: {r: 1, g: 0.059999965, b: 0.03, a: 1}
+    - _RedHot: {r: 1, g: 0.65999997, b: 0.52, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -11,9 +11,13 @@ namespace Tatweer.RoadRules
         SignalState shown = (SignalState)(-1);
         readonly Material[] buffer = new Material[3];
 
+        public int lampSlot = -1;                       // slot in SignalLampBuffer when the lamps are drawn by a merged mesh
+
         public void Show(SignalState s)
         {
-            if (s == shown || !lamps) return;
+            if (s == shown) return;
+            SignalLampBuffer.Set(lampSlot, s == SignalState.Red ? 1 : s == SignalState.Amber ? 2 : 3);
+            if (!lamps) { shown = s; return; }
             shown = s;
             buffer[0] = s == SignalState.Red ? redOn : redOff;
             buffer[1] = s == SignalState.Amber ? amberOn : amberOff;

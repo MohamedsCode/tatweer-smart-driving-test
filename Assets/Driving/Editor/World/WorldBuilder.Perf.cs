@@ -11,6 +11,16 @@ using UnityEngine.Rendering;
 // frustum culling, triangle / renderer / shadow-caster counts, and total mesh memory in the scene.
 public static partial class WorldBuilder
 {
+    // Category of a renderer for the draw-call breakdown: the top-level object below the scene root, plus the
+    // object's own name with digits stripped (cells, traffic cars, signals, pedestrians, ...).
+    static string PerfCategory(Renderer r)
+    {
+        var t = r.transform; var top = t; while (top.parent) top = top.parent;
+        string own = System.Text.RegularExpressions.Regex.Replace(r.name, @"(?<!LOD)[-_ ]?-?\d+", "").Trim();
+        if (own.Length > 28) own = own.Substring(0, 28);
+        return (top.name.Length > 22 ? top.name.Substring(0, 22) : top.name) + "/" + own;
+    }
+
     static string PerfEstimate()
     {
         var sim = (Tatweer.DrivingSimulator)FindDriver();
@@ -49,18 +59,21 @@ public static partial class WorldBuilder
         sb.AppendLine($"Quest-like estimate: vFOV {vfov}, aspect {aspect}, LOD bias {lodBias}, shadow distance {shadowDist} m (Mobile quality level).");
         sb.AppendLine("| Route sample | Visible triangles | Renderers (draw calls*) | Shadow-caster triangles |");
         sb.AppendLine("|---|---|---|---|");
-        long sumT = 0; int maxT = 0, maxR = 0;
+        long sumT = 0; int maxT = 0, maxR = 0; string worstBreakdown = "";
         for (int si = 0; si < samples.Count; si++)
         {
             var (pos, dir) = samples[si];
             cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(dir, Vector3.up));
             var planes = GeometryUtility.CalculateFrustumPlanes(cam);
             int tris = 0, draws = 0, shadowTris = 0;
+            var cat = new Dictionary<string, Vector2Int>();
             void Add(Renderer r)
             {
                 if (!r || !r.enabled || !r.gameObject.activeInHierarchy) return;
                 if (!GeometryUtility.TestPlanesAABB(planes, r.bounds)) return;
                 tris += T(r); draws += Sub(r);
+                string key = PerfCategory(r);
+                cat.TryGetValue(key, out var c); cat[key] = new Vector2Int(c.x + Sub(r), c.y + T(r));
                 if (r.shadowCastingMode != ShadowCastingMode.Off && r.bounds.SqrDistance(pos) < shadowDist * shadowDist) shadowTris += T(r);
             }
             foreach (var lg in groups)
@@ -75,6 +88,7 @@ public static partial class WorldBuilder
             }
             foreach (var r in loose) Add(r);
             sb.AppendLine($"| {si + 1} | {tris:N0} | {draws} | {shadowTris:N0} |");
+            if (draws > maxR) worstBreakdown = $"Sample {si + 1} draw calls by category: " + string.Join(", ", cat.OrderByDescending(k => k.Value.x).Take(16).Select(k => $"{k.Key} {k.Value.x} ({k.Value.y / 1000}k tris)"));
             sumT += tris; maxT = Mathf.Max(maxT, tris); maxR = Mathf.Max(maxR, draws);
         }
         Object.DestroyImmediate(go);
@@ -88,6 +102,7 @@ public static partial class WorldBuilder
             long b = (long)m.vertexCount * m.GetVertexBufferStride(0) + idx * (m.indexFormat == IndexFormat.UInt32 ? 4 : 2);
             verts += m.vertexCount; bytes += b; if (m.isReadable) cpuCopies += b;
         }
+        sb.AppendLine(worstBreakdown);
         sb.AppendLine($"\nAverage {sumT / Mathf.Max(1, samples.Count):N0} / max {maxT:N0} visible triangles; max {maxR} renderers. *Draw calls before SRP-batcher/multiview savings; per-eye multiview renders geometry once.");
         sb.AppendLine($"Scene mesh data: {meshes.Count} meshes, {verts:N0} vertices, ~{bytes / (1024f * 1024f):0} MB GPU vertex+index buffers; ~{cpuCopies / (1024f * 1024f):0} MB also kept CPU-readable in a player build.");
         sb.AppendLine("Planning guide for Quest 2 at 72 Hz (not a measurement): roughly 0.75-1.0 M triangles and 150-300 draw calls per frame.");

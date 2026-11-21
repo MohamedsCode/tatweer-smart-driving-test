@@ -99,10 +99,13 @@ namespace Tatweer
                 Vector3 lane = ap.stopPoint + ap.rightDir * (seg.LaneCentre(seg.Lanes - 1) - .15f);
                 sim.TestSetInputOverride(true); car.handbrake = false;
                 car.ResetTo(lane - ap.travelDir * 40f, Quaternion.LookRotation(ap.travelDir, Vector3.up)); car.brake = 1; car.throttle = 0;
-                bool agree = true; string seen = "";
+                bool agree = true, lampsAgree = true; string seen = "";
+                var apHeads = FindObjectsByType<TrafficLightController>(FindObjectsSortMode.None).Where(h => h.approach == ai && h.lampSlot >= 0).ToList();
                 foreach (var st in new[] { SignalState.Red, SignalState.Green, SignalState.Amber })
                 {
                     co.TestHold(local, st); yield return new WaitForSeconds(.6f);
+                    int want = st == SignalState.Red ? 1 : st == SignalState.Amber ? 2 : 3;
+                    lampsAgree &= apHeads.Count > 0 && apHeads.All(h => SignalLampBuffer.Get(h.lampSlot) == want);
                     seen += $"{st}->{(hud.SignalShown.HasValue ? hud.SignalShown.Value.ToString() : "none")} ";
                     agree &= hud.SignalApproach == ai && hud.SignalShown == co.StateForApproach(ai);
                     if (st == SignalState.Red) yield return Capture("hud-traffic-light");
@@ -114,6 +117,7 @@ namespace Tatweer
                 yield return new WaitForSeconds(1f);
                 bool oppositeHidden = hud.SignalShown == null;
                 co.TestRelease(); sim.TestSetInputOverride(false);
+                Report("Merged signal lamps follow the controller (red / green / amber on every head of the approach)", lampsAgree, $"{apHeads.Count} heads with lamp slots");
                 Report("Traffic-light HUD shows the light for the driver's lane, matches the signal, hides after the stop line and for the opposite direction", agree && hidden && oppositeHidden, $"{seen}| after line hidden {hidden}, opposite hidden {oppositeHidden}");
             }
             {

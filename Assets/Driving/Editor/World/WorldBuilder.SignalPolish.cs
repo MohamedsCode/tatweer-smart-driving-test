@@ -171,6 +171,9 @@ public static partial class WorldBuilder
             go.isStatic = true;
         }
 
+        string merged = MergeSignalLamps(root, heads, Object.FindObjectsByType<PedestrianSignalController>(FindObjectsInactive.Include, FindObjectsSortMode.None), preview,
+            red, redHot, amber, amberHot, green, greenHot);
+        log.AppendLine(merged);
         AssetDatabase.SaveAssets();
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(root.scene);
         SaveSceneNow();
@@ -250,5 +253,92 @@ public static partial class WorldBuilder
             b.Quad(i0, o0, o1, i1, new Color(.11f, .115f, .12f), .45f);
             b.Quad(i1, o1, o0, i0, new Color(.11f, .115f, .12f), .45f);
         }
+    }
+
+    // All signal lamps of an area in one mesh (Tatweer/SignalLamp reads each head's state from SignalLampBuffer):
+    // ~130 per-head lamp renderers become one renderer per 220 m area. The per-head renderers stay (disabled) so the
+    // controllers keep working unchanged; each controller gets its buffer slot.
+    static string MergeSignalLamps(GameObject root, TrafficLightController[] heads, PedestrianSignalController[] peds, bool preview,
+        Color red, Color redHot, Color amber, Color amberHot, Color green, Color greenHot)
+    {
+        var shader = Shader.Find("Tatweer/SignalLamp");
+        string matPath = RulesFolder + "/Materials/Signal Lamps Merged.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+        if (!mat) { mat = new Material(shader); AssetDatabase.CreateAsset(mat, matPath); }
+        mat.shader = shader;
+        mat.SetColor("_RedCol", red); mat.SetColor("_RedHot", redHot); mat.SetColor("_AmberCol", amber); mat.SetColor("_AmberHot", amberHot);
+        mat.SetColor("_GreenCol", green); mat.SetColor("_GreenHot", greenHot);
+        mat.SetFloat("_On", 0); mat.SetFloat("_Glow", 1.1f); mat.SetFloat("_GlowSize", .3f); mat.SetFloat("_MinAngle", .0055f);
+        EditorUtility.SetDirty(mat);
+
+        foreach (Transform t in new List<Transform>(root.transform.Cast<Transform>()))
+            if (t.name.StartsWith("Signal lamps merged")) Object.DestroyImmediate(t.gameObject);
+        foreach (var guid in AssetDatabase.FindAssets("Signal_lamps_merged", new[] { RulesFolder + "/Meshes" }))
+            AssetDatabase.DeleteAsset(AssetDatabase.GUIDToAssetPath(guid));
+
+        var areas = new Dictionary<Vector2Int, (List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Vector2> uv1, List<Color> c, List<int> t)>();
+        (List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Vector2> uv1, List<Color> c, List<int> t) Area(Vector3 p)
+        {
+            var key = new Vector2Int(Mathf.FloorToInt(p.x / 220f), Mathf.FloorToInt(p.z / 220f));
+            if (!areas.TryGetValue(key, out var a)) areas[key] = a = (new List<Vector3>(), new List<Vector3>(), new List<Vector2>(), new List<Vector2>(), new List<Color>(), new List<int>());
+            return a;
+        }
+        void Add(Transform tr, Mesh m, int slot, int aspectBase)
+        {
+            var a = Area(tr.position);
+            var mv = m.vertices; var mn = m.normals; var muv = m.uv; var mc = m.colors;
+            var l2w = tr.localToWorldMatrix;
+            for (int sub = 0; sub < m.subMeshCount; sub++)
+            {
+                var idx = m.GetTriangles(sub);
+                var map = new Dictionary<int, int>();
+                foreach (int vi in idx)
+                {
+                    if (!map.TryGetValue(vi, out int ni))
+                    {
+                        ni = a.v.Count; map[vi] = ni;
+                        a.v.Add(l2w.MultiplyPoint3x4(mv[vi]));
+                        a.n.Add(mn.Length > vi ? l2w.MultiplyVector(mn[vi]).normalized : tr.forward * -1);
+                        a.uv.Add(muv.Length > vi ? muv[vi] : Vector2.zero);
+                        a.uv1.Add(new Vector2(slot + 1, aspectBase + sub));
+                        a.c.Add(mc.Length > vi ? mc[vi] : Color.white);
+                    }
+                    a.t.Add(ni);
+                }
+            }
+        }
+        int vh = 0, ph = 0;
+        for (int i = 0; i < heads.Length; i++)
+        {
+            var h = heads[i]; var mf = h.GetComponent<MeshFilter>(); if (!mf || !mf.sharedMesh) continue;
+            h.lampSlot = vh; Add(h.transform, mf.sharedMesh, vh, 0); vh++;
+            if (h.lamps) { h.lamps.enabled = false; EditorUtility.SetDirty(h.lamps); }
+            EditorUtility.SetDirty(h);
+        }
+        for (int i = 0; i < peds.Length; i++)
+        {
+            var p = peds[i]; if (!p.lamps) continue; var mf = p.lamps.GetComponent<MeshFilter>(); if (!mf || !mf.sharedMesh) continue;
+            p.lampSlot = SignalLampBuffer.PedestrianBase + ph; Add(p.lamps.transform, mf.sharedMesh, p.lampSlot, 3); ph++;
+            p.lamps.enabled = false; EditorUtility.SetDirty(p.lamps); EditorUtility.SetDirty(p);
+        }
+        int areaCount = 0;
+        foreach (var kv in areas)
+        {
+            var a = kv.Value;
+            var mesh = new Mesh { name = $"Signal lamps merged {kv.Key.x}_{kv.Key.y}", indexFormat = a.v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            mesh.SetVertices(a.v); mesh.SetNormals(a.n); mesh.SetUVs(0, a.uv); mesh.SetUVs(1, a.uv1); mesh.SetColors(a.c); mesh.SetTriangles(a.t, 0);
+            mesh.RecalculateBounds(); mesh.bounds = new Bounds(mesh.bounds.center, mesh.bounds.size + Vector3.one * 3f);
+            AssetDatabase.CreateAsset(mesh, $"{RulesFolder}/Meshes/Signal_lamps_merged_{kv.Key.x}_{kv.Key.y}.asset");
+            var go = new GameObject(mesh.name); go.transform.SetParent(root.transform, false);
+            go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); go.transform.localScale = Vector3.one;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false; mr.lightProbeUsage = LightProbeUsage.Off; mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            areaCount++;
+        }
+        // preview (edit mode screenshots): light vehicle heads red / amber / green in turn and pedestrians "don't walk"
+        if (preview) SignalLampBuffer.SetAll(s => s < SignalLampBuffer.PedestrianBase ? (s < vh ? s % 3 + 1 : 0) : (s - SignalLampBuffer.PedestrianBase < ph ? 1 : 0));
+        else SignalLampBuffer.Clear();
+        return $"Merged lamps: {vh} vehicle heads + {ph} pedestrian heads -> {areaCount} area renderers (per-head lamp renderers disabled; states via SignalLampBuffer).";
     }
 }

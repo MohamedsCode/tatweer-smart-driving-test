@@ -36,6 +36,10 @@ public static partial class WorldBuilder
             case "qa-kit-info": return QaKitInfo();
             case "qa-shots": return QaShots();
             case "qa-sky": return QaSky();
+            case "qa-perf-car": return QaPerfCar();
+            case "qa-car-merge": return QaCarMerge();
+            case "qa-foveation": return QaFoveation();
+            case "qa-car-unmerge": return QaCarUnmerge();
             case "qa-signal-polish": return QaSignalPolish();
             case "qa-signal-preview": return QaSignalPreview();
             case "qa-traffic-v2": return QaTrafficV2();
