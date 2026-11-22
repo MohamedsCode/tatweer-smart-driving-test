@@ -83,6 +83,7 @@ namespace Tatweer
             { "ped_failyield", new Def("Didn't give way", Tier.Caution, "ped", Icon.Cross, true) },
             { "stop_violation", new Def("Stop sign missed", Tier.Caution, "stop", Icon.Cross, true) },
             { "stop_good", new Def("Good stop", Tier.Progress, "stop", Icon.Tick) },
+            { "tl_green_go", new Def("Go · green light", Tier.Feedback, "greenlight", Icon.Circle) },
         };
         // shown elsewhere (cluster turns amber, nav chip, the real signs) - never as a chip
         static readonly HashSet<string> Silent = new HashSet<string> { "speed_l1", "tl_ahead", "tl_wait_green", "stop_ahead", "ped_ahead" };
@@ -97,7 +98,7 @@ namespace Tatweer
             Def d;
             if (key == null || !Defs.TryGetValue(key, out d))
                 d = new Def(fallbackText, priority == RoadRules.WarningPriority.High ? Tier.Critical : priority == RoadRules.WarningPriority.Medium ? Tier.Feedback : Tier.Progress, key ?? "misc");
-            Color status = d.tier == Tier.Critical || d.serious ? UiKit.High : d.tier == Tier.Progress ? (d.icon == Icon.Tick ? UiKit.Success : UiKit.TextDim) : UiKit.Medium;
+            Color status = d.tier == Tier.Critical || d.serious ? UiKit.High : d.group == "greenlight" ? UiKit.Success : d.tier == Tier.Progress ? (d.icon == Icon.Tick ? UiKit.Success : UiKit.TextDim) : UiKit.Medium;
             return Post(new Note { key = key ?? d.text, group = d.group, text = d.text, tier = d.tier, status = status, icon = d.icon });
         }
 

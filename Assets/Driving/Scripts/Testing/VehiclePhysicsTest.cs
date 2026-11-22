@@ -113,7 +113,7 @@ namespace Tatweer
                 Drive(0, 0, 0);
                 yield return new WaitForSeconds(1.2f);
                 float v = Mathf.Max(car.SpeedKmh / 3.6f, 1);
-                float gripLimit = .95f * 9.81f / Mathf.Max(kmh / 3.6f * .7f, 1) + .3f;
+                float gripLimit = car.tyreMu * 9.81f / Mathf.Max(kmh / 3.6f * .7f, 1) + .3f;
                 Report($"Full steering lock at {kmh:0} km/h: bounded yaw, no spin-out, recovers when released", maxYaw <= Mathf.Min(2.2f, gripLimit) + .05f && maxLat < 4f && Mathf.Abs(rb.angularVelocity.y) < .12f && !nan,
                     $"max yaw {maxYaw:0.00} rad/s (limit {Mathf.Min(2.2f, gripLimit):0.00}), max side slip {maxLat:0.0} m/s, yaw after release {rb.angularVelocity.y:0.000}");
             }

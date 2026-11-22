@@ -47,11 +47,11 @@ namespace Tatweer
         [Header("Steering and grip")]
         public float wheelBase = 2.85f;
         public float maxSteerDeg = 33f;
-        public float highSpeedSteerRef = 17f;    // m/s at which available steer angle halves
-        public float tyreMu = .95f;
-        public float lateralStiffness = 16.4f;   // 1/s (exact-decay form; same as the old per-step 14 at 50 Hz)
-        public float yawResponse = 9.9f;         // 1/s (exact form; same as the old per-step 9 at 50 Hz)
-        public float maxYawAccel = 6f;           // rad/s^2: softer snap-back after impacts (steering needs < 4)
+        public float highSpeedSteerRef = 25f;    // m/s at which available steer angle halves (was 17: too little lock at speed)
+        public float tyreMu = 1.05f;              // modern road tyre on dry asphalt
+        public float lateralStiffness = 30f;     // 1/s: side slip removed in ~35 ms (was 16.4: floaty, boat-like drift)
+        public float yawResponse = 15f;          // 1/s: heading follows the wheel in ~65 ms (was 9.9)
+        public float maxYawAccel = 7f;           // rad/s^2: softer snap-back after impacts (steering needs < 5)
         public float maxYawRate = 2.2f;          // rad/s hard safety clamp (a car at the grip limit is < 1.5)
 
         [Header("Suspension (raycast)")]
@@ -63,7 +63,7 @@ namespace Tatweer
         public float stuckSeconds = 3.5f;
 
         [Header("Comfort and collision limits (gameplay-tuned, not measured car data)")]
-        public float maxLateralAccel = 7f;          // m/s^2 the yaw target approaches softly
+        public float maxLateralAccel = 9.5f;        // m/s^2 cornering limit (~0.97 g, tyre-limited; was 7)
         public float throttleRiseRate = 2.5f;       // pedal units/s: full throttle builds over 0.4 s (no lurch)
         public float throttleFallRate = 6f;
         public float impactYawMargin = .6f;         // rad/s a collision may add on top of the steering-demanded yaw
@@ -234,10 +234,11 @@ namespace Tatweer
                 // ---- yaw from the tyres
                 float delta = UpdateSteerAngle(vLong) * Mathf.Deg2Rad;
                 float kinYaw = vLong * Mathf.Tan(delta) / wheelBase;
-                // soft cornering limit: linear for small inputs, rounds off towards the limit instead of a hard clamp
+                // cornering limit: linear (the car goes exactly where the wheels point) up to ~80% of grip, then a short
+                // knee into the tyre limit instead of a hard clamp (the old 4th-power knee bled response from 50% grip)
                 float gripYaw = Mathf.Min(tyreMu * 9.81f, maxLateralAccel) * traction / Mathf.Max(speedAbs, 1f);
-                float x = kinYaw / gripYaw;
-                float targetYaw = gripYaw * x / Mathf.Pow(1 + x * x * x * x, .25f);
+                float x = kinYaw / gripYaw, x2 = x * x, x4 = x2 * x2;
+                float targetYaw = gripYaw * x / Mathf.Pow(1 + x4 * x4, .125f);
                 lastTargetYaw = targetYaw;
                 float yaw = rb.angularVelocity.y;
                 // a collision may add at most impactYawMargin on top of the steering demand (no camera-whipping spins)
@@ -267,7 +268,7 @@ namespace Tatweer
         float UpdateSteerAngle(float vLong)
         {
             float scale = 1f / (1f + (vLong / highSpeedSteerRef) * (vLong / highSpeedSteerRef));
-            WheelSteerAngle = steerInput * maxSteerDeg * Mathf.Max(scale, .18f);
+            WheelSteerAngle = steerInput * maxSteerDeg * Mathf.Max(scale, .25f);
             return WheelSteerAngle;
         }
 

@@ -334,7 +334,7 @@ namespace Tatweer
                 // Default: right thumbstick with a small deadzone and a gentle response curve for fine control.
                 float sx = inp.RightStick.x;
                 float mag = Mathf.InverseLerp(StickDeadzone, 1f, Mathf.Abs(sx));
-                target = Mathf.Sign(sx) * Mathf.Pow(mag, 1.35f) * sensitivity;
+                target = Mathf.Sign(sx) * Mathf.Pow(mag, 1.2f) * sensitivity;
             }
             gripBefore = inp.RightGrip;
             target = Mathf.Clamp(target, -1, 1);
@@ -344,7 +344,7 @@ namespace Tatweer
             else
             {
                 bool turningIn = Mathf.Abs(target) > Mathf.Abs(steer) && (steer == 0 || Mathf.Sign(target) == Mathf.Sign(steer));
-                float rate = turningIn ? Mathf.Lerp(3.4f, 1.7f, speedT) : Mathf.Lerp(4.5f, 3.0f, speedT);
+                float rate = turningIn ? Mathf.Lerp(4.2f, 2.8f, speedT) : Mathf.Lerp(5f, 3.6f, speedT);   // was 3.4-1.7: sluggish at speed
                 // just let go of the wheel: unwind gently, like a real wheel self-centring
                 if (Time.time - wheelReleasedAt < 1.2f && !turningIn) rate = Mathf.Min(rate, 1.6f);
                 steer = Mathf.MoveTowards(steer, Mathf.Abs(target) < .02f ? 0 : target, Time.deltaTime * rate);

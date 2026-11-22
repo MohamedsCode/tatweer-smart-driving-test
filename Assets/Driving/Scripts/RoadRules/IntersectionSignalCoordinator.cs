@@ -44,7 +44,7 @@ namespace Tatweer.RoadRules
 
         // Player tracking (per local approach).
         float[] prevPast;
-        bool[] couldStopAtAmber, warnedAhead, warnedRed, warnedWait;
+        bool[] couldStopAtAmber, warnedAhead, warnedRed, warnedWait, heldAtRed;
         int playerRequest = -1;                // local approach with a latched player request
         bool playerChange;                     // current amber/all-red was started for the player
         float playerStoppedAt = -1;            // time the player came to a stop on red (for the wait guarantee)
@@ -61,7 +61,7 @@ namespace Tatweer.RoadRules
             net = RoadNetwork.Instance;
             cfg = net ? net.config : ScriptableObject.CreateInstance<RoadRulesConfig>();
             int n = approaches.Length;
-            prevPast = new float[n]; couldStopAtAmber = new bool[n]; warnedAhead = new bool[n]; warnedRed = new bool[n]; warnedWait = new bool[n];
+            prevPast = new float[n]; couldStopAtAmber = new bool[n]; warnedAhead = new bool[n]; warnedRed = new bool[n]; warnedWait = new bool[n]; heldAtRed = new bool[n];
             ResetState();
             DrivingSimulator.RestartListeners += ResetState;
         }
@@ -72,7 +72,7 @@ namespace Tatweer.RoadRules
         public void ResetState()
         {
             if (prevPast == null) return;
-            for (int i = 0; i < prevPast.Length; i++) { prevPast[i] = -999; couldStopAtAmber[i] = warnedAhead[i] = warnedRed[i] = warnedWait[i] = false; }
+            for (int i = 0; i < prevPast.Length; i++) { prevPast[i] = -999; couldStopAtAmber[i] = warnedAhead[i] = warnedRed[i] = warnedWait[i] = heldAtRed[i] = false; }
             playerRequest = -1; playerChange = false; playerStoppedAt = -1; scriptedRed = -1; scriptedStopped = false;
             pedDemand = false; pedJustServed = false;
             served = midblock ? 0 : Mathf.Abs(GetInstanceID()) % Mathf.Max(1, approaches.Length);
@@ -311,7 +311,7 @@ namespace Tatweer.RoadRules
                 var a = net.data.approaches[approaches[i]];
                 RoadNetwork.ApproachFrame(a, net.Player.front, out float past, out float lat);
                 bool inLanes = lat > -1.2f && lat < a.carriageWidth + 1.2f && Vector3.Dot(net.Player.forward, a.travelDir) > 0.5f;
-                if (!inLanes || past < -cfg.approachDetectRange - 20) { warnedAhead[i] = warnedRed[i] = warnedWait[i] = false; prevPast[i] = inLanes ? past : -999; continue; }
+                if (!inLanes || past < -cfg.approachDetectRange - 20) { warnedAhead[i] = warnedRed[i] = warnedWait[i] = heldAtRed[i] = false; prevPast[i] = inLanes ? past : -999; continue; }
                 var st = StateForLocal(i);
                 float v = Mathf.Max(0, Vector3.Dot(net.Player.velocity, a.travelDir));
 
@@ -320,6 +320,13 @@ namespace Tatweer.RoadRules
                     if (!warnedAhead[i] && past > -75 && st != SignalState.Green && ins) { warnedAhead[i] = ins.Warn("tl_ahead", "Traffic light ahead", WarningPriority.Low, 15); }
                     if (!warnedRed[i] && st == SignalState.Red && past > -40 && v > 3 && v * v / (2 * -past) > 2.4f && ins) { warnedRed[i] = ins.Warn("tl_red_stop", "Red light. Stop", WarningPriority.High, 10); }
                     if (!warnedWait[i] && st == SignalState.Red && past > -12 && v < .3f && ins) { warnedWait[i] = ins.Warn("tl_wait_green", "Wait for green", WarningPriority.Low, 30); }
+                    // held (stopped or slowing) at a red / amber close to the line -> "Go" the moment it turns green
+                    if (st != SignalState.Green && past > -40 && v < 6f) heldAtRed[i] = true;
+                    else if (st == SignalState.Green && heldAtRed[i])
+                    {
+                        heldAtRed[i] = false;
+                        if (v < 6f && ins) ins.Warn("tl_green_go", "Green light. Go", WarningPriority.Low, 4);
+                    }
                 }
 
                 // Stop-line crossing by the vehicle front, travelling with the approach.
