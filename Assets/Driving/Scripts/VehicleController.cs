@@ -30,11 +30,14 @@ namespace Tatweer
         public bool handbrake = true;            // parked / session not running
 
         [Header("Engine")]
-        public float maxSpeedKmh = 90f;          // electronic limiter (vehicle top speed; road limits are separate)
+        public float maxSpeedKmh = 70f;          // electronic limiter (vehicle top speed; road limits are separate)
         public float launchAccel = 4.6f;         // m/s^2, traction-limited launch
         public float powerPerMass = 80f;         // W/kg at the wheels -> a = P/(m v) above ~60 km/h (compact sedan, ~110 kW)
-        public float limiterOvershootKmh = 3.5f; // drive force reaches zero just above the limiter...
-        public float limiterTaperKmh = 14f;      // ...fading smoothly over this band, so the car eases into the top speed
+        public float limiterOvershootKmh = 6f;   // drive force reaches zero just above the limiter...
+        public float limiterTaperKmh = 10f;      // ...fading smoothly over this band, so the car eases into the top speed
+        public float slowAboveKmh = 60f;         // above this the car only creeps up to the top speed...
+        [Range(0, 1)] public float highSpeedAccelScale = .2f;   // ...at this fraction of the normal pull (0-60 4.3 s, 60-70 ~5 s)
+        public float slowBlendKmh = 4f;          // blended in over the last few km/h before slowAboveKmh (no step)
         public float reverseMaxKmh = 10f;        // low manoeuvring speed
         public float reverseAccel = 1.5f;
 
@@ -206,6 +209,8 @@ namespace Tatweer
                     // top speed with no clamp-induced step (the clamp below is only a backstop)
                     float vZero = (maxSpeedKmh + limiterOvershootKmh) / 3.6f, band = limiterTaperKmh / 3.6f;
                     float fade = vLong > 0 ? Mathf.SmoothStep(0, 1, Mathf.Clamp01((vZero - vLong) / band)) : 1;
+                    float kmhNow = vLong * 3.6f;
+                    fade *= 1f - (1f - highSpeedAccelScale) * Mathf.SmoothStep(0, 1, Mathf.Clamp01((kmhNow - (slowAboveKmh - slowBlendKmh)) / slowBlendKmh));
                     drive = accelPedal * Mathf.Min(launchAccel, powerPerMass / Mathf.Max(vLong, .5f)) * fade;
                 }
                 else if (Gear == VehicleGear.Reverse && accelPedal > 0)

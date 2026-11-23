@@ -214,7 +214,7 @@ namespace Tatweer.RoadRules
                 yield return null;
             }
             float dYaw = Mathf.DeltaAngle(yaw0, rb.rotation.eulerAngles.y);
-            Report("D steers right (wheel and vehicle)", dYaw > 5 && maxSteer > .5f && maxWheel > 90, $"yaw change {dYaw:0.0} deg, steer {maxSteer:0.00}, wheel {maxWheel:0} deg");
+            Report("D steers right (wheel and vehicle)", dYaw > 5 && maxSteer > .5f && maxWheel > sim.steeringWheelLockDeg * .6f, $"yaw change {dYaw:0.0} deg, steer {maxSteer:0.00}, wheel {maxWheel:0} deg");
             Keys(Key.S);
             float minV = 99;
             for (float t = 0; t < 2.2f; t += Time.deltaTime) { minV = Mathf.Min(minV, net.Player.speedKmh); yield return null; }
@@ -233,7 +233,7 @@ namespace Tatweer.RoadRules
             Keys(Key.S);
             yield return new WaitForSeconds(5f);
             Keys();
-            Report("Holding W never exceeds 90 km/h", vmax <= 90.4f && vmax > 85, $"max {vmax:0.0} km/h (limiter {sim.Car.maxSpeedKmh})");
+            Report("Holding W never exceeds 70 km/h", vmax <= 70.4f && vmax > 65, $"max {vmax:0.0} km/h (limiter {sim.Car.maxSpeedKmh})");
             heldKeys = new Key[0]; keyboard = null;
             InputSystem.RemoveDevice(kb);
             vm.ResetAll();

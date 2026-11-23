@@ -206,15 +206,15 @@ public static partial class WorldBuilder
         return log.ToString();
     }
 
-    // op qa-max-speed: vehicle top speed 90 km/h in the scene (DrivingSimulator.maxSpeed drives VehicleController)
+    // op qa-max-speed: vehicle top speed 70 km/h in the scene (DrivingSimulator.maxSpeed drives VehicleController)
     static string QaMaxSpeed()
     {
         var sim = Object.FindFirstObjectByType<Tatweer.DrivingSimulator>(FindObjectsInactive.Include);
         if (!sim) return "DrivingSimulator missing.";
-        float was = sim.maxSpeed; sim.maxSpeed = 90; EditorUtility.SetDirty(sim);
+        float was = sim.maxSpeed; sim.maxSpeed = 70; EditorUtility.SetDirty(sim);
         var cfg = AssetDatabase.LoadAssetAtPath<RoadRulesConfig>("Assets/Driving/RoadRules/RoadRulesConfig.asset");
-        if (cfg) { cfg.vehicleMaxSpeedKmh = 90; EditorUtility.SetDirty(cfg); AssetDatabase.SaveAssets(); }
+        if (cfg) { cfg.vehicleMaxSpeedKmh = 70; cfg.pedestrianCrossSpeedScale = 1.3f; EditorUtility.SetDirty(cfg); AssetDatabase.SaveAssets(); }
         SaveSceneNow();
-        return $"DrivingSimulator.maxSpeed {was} -> 90; config {(cfg ? cfg.vehicleMaxSpeedKmh : -1)}";
+        return $"DrivingSimulator.maxSpeed {was} -> 70; config {(cfg ? cfg.vehicleMaxSpeedKmh : -1)}, crossing speed x{(cfg ? cfg.pedestrianCrossSpeedScale : -1)}";
     }
 }

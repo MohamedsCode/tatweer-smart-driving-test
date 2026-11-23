@@ -38,14 +38,14 @@ namespace Tatweer
             Report("Settles on the raycast suspension (grounded, no drift, no bounce)", car.Grounded && Mathf.Abs(rb.linearVelocity.y) < .05f && Flat(rb.linearVelocity).magnitude < .05f && Mathf.Abs(rb.angularVelocity.y) < .01f,
                 $"grounded={car.Grounded} vy={rb.linearVelocity.y:0.000} y={rb.position.y:0.000} (placed {y0:0.000})");
 
-            // ---- acceleration / top speed / braking profile (vehicle top speed 90 km/h)
+            // ---- acceleration / top speed / braking profile (vehicle top speed 70 km/h, slow pull above 60)
             yield return Place(new Vector3(25, 0, -5), Vector3.right);
-            float t0 = Time.time, t60 = -1, t90 = -1, prevK = 0, maxStep = 0;
+            float t0 = Time.time, t60 = -1, t90 = -1, prevK = 0, maxStep = 0, a50 = 0, a65 = 0;
             Drive(1, 0, 0);
-            float vTop = 0; while (Time.time - t0 < 14 && rb.position.x < 230) { float k = car.SpeedKmh; vTop = Mathf.Max(vTop, k); if (t60 < 0 && k >= 60) t60 = Time.time - t0; if (t90 < 0 && k >= 88) t90 = Time.time - t0; maxStep = Mathf.Max(maxStep, k - prevK); prevK = k; yield return null; }
-            Report("Smooth, non-linear acceleration: strong launch, tapering into 90 km/h (0-60 < 5 s, 0-88 5.5-10 s, no jumps)", t60 > 0 && t60 < 5 && t90 > 5.5f && t90 < 10f && maxStep < 1.5f, $"0-60 {t60:0.0} s, 0-88 {t90:0.0} s, final {car.SpeedKmh:0.0} km/h, top {vTop:0.0} at x {rb.position.x:0} t {Time.time - t0:0.0} s, largest per-frame speed step {maxStep:0.00} km/h");
+            float vTop = 0; while (Time.time - t0 < 14 && rb.position.x < 230) { float k = car.SpeedKmh; vTop = Mathf.Max(vTop, k); if (t60 < 0 && k >= 60) t60 = Time.time - t0; if (t90 < 0 && k >= 69) t90 = Time.time - t0; if (a50 == 0 && k >= 50) a50 = car.LongitudinalAccel; if (a65 == 0 && k >= 65) a65 = car.LongitudinalAccel; maxStep = Mathf.Max(maxStep, k - prevK); prevK = k; yield return null; }
+            Report("Acceleration: strong to 60 km/h, then much slower to the 70 km/h top speed (0-60 < 5 s, 60-69 > 3 s, no jumps)", t60 > 0 && t60 < 5 && t90 - t60 > 3f && t90 < 12f && a65 < a50 * .45f && maxStep < 1.5f, $"0-60 {t60:0.0} s, 60-69 {t90 - t60:0.0} s, accel at 50 km/h {a50:0.00} vs 65 km/h {a65:0.00} m/s2, final {car.SpeedKmh:0.0} km/h, top {vTop:0.0} at x {rb.position.x:0} t {Time.time - t0:0.0} s, largest per-frame speed step {maxStep:0.00} km/h");
             // stopping distances: before (brake 9.0 m/s^2, 0.14 s build, measured / simulated with the same model) vs now
-            foreach (var (kmh, before) in new[] { (30f, 4.0f), (60f, 15.2f), (90f, 33.2f) })
+            foreach (var (kmh, before) in new[] { (30f, 4.0f), (60f, 15.2f), (70f, 20.4f) })
             {
                 yield return Place(new Vector3(20, 0, -5), Vector3.right);
                 rb.linearVelocity = Vector3.right * (kmh / 3.6f); car.handbrake = false;
@@ -56,15 +56,15 @@ namespace Tatweer
                 Report($"Braking {kmh:0}-0 km/h slightly shorter than before ({before:0.0} m), still progressive", dist < before && dist > before * .82f && Mathf.Abs(rb.angularVelocity.y) < .05f, $"{dist:0.0} m in {Time.time - tb:0.00} s (before {before:0.0} m, {100 * (dist - before) / before:0}%)");
             }
             yield return Place(new Vector3(20, 0, -5), Vector3.right);
-            rb.linearVelocity = Vector3.right * (90 / 3.6f);
+            rb.linearVelocity = Vector3.right * (70 / 3.6f);
             Drive(0, 0, 0); float imp0 = car.LastImpactKmh; yield return new WaitForSeconds(3f);
             float coast = car.SpeedKmh;
-            Report("Coasting slows gradually (90 km/h -> 72-87 km/h after 3 s)", coast > 72 && coast < 87, $"{coast:0} km/h after 3 s off-throttle{(car.LastImpactKmh != imp0 ? $" (impact {car.LastImpactKmh:0} km/h on the way)" : "")}");
+            Report("Coasting slows gradually (70 km/h -> 57-67 km/h after 3 s)", coast > 57 && coast < 67, $"{coast:0} km/h after 3 s off-throttle{(car.LastImpactKmh != imp0 ? $" (impact {car.LastImpactKmh:0} km/h on the way)" : "")}");
             yield return Place(new Vector3(40, 0, -5), Vector3.right);
-            rb.linearVelocity = Vector3.right * (86 / 3.6f);
-            Drive(1, 0, 0); float vmax = 0; for (float t = 0; t < 6; t += Time.deltaTime) { vmax = Mathf.Max(vmax, car.SpeedKmh); yield return null; }
+            rb.linearVelocity = Vector3.right * (66 / 3.6f);
+            Drive(1, 0, 0); float vmax = 0; for (float t = 0; t < 7; t += Time.deltaTime) { vmax = Mathf.Max(vmax, car.SpeedKmh); yield return null; }
             float vEnd = car.SpeedKmh;
-            Report("Top speed limited to 90 km/h (eases in, never exceeded)", vmax <= 90.3f && vEnd > 88.5f, $"max {vmax:0.0} km/h, after 6 s full throttle {vEnd:0.0} km/h");
+            Report("Top speed limited to 70 km/h (eases in, never exceeded)", vmax <= 70.3f && vEnd > 68.5f, $"max {vmax:0.0} km/h, after 7 s full throttle {vEnd:0.0} km/h");
             // speedometer = real motion: displacement over 1 s vs physics speed vs the cluster readout
             yield return Place(new Vector3(30, 0, -5), Vector3.right);
             rb.linearVelocity = Vector3.right * (60 / 3.6f); Drive(.35f, 0, 0);

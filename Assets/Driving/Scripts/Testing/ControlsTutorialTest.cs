@@ -70,7 +70,7 @@ namespace Tatweer
             Keys(Key.D); yield return Wait(.8f);
             float steerHeld = car.steerInput, wheelHeld = Quaternion.Angle(sim.wheel.localRotation, Quaternion.identity);
             Keys(); yield return Wait(.5f);
-            Report("Right-stick steering is proportional/smooth, wheel follows, and returns to centre on release", steerHeld > .8f && wheelHeld > 90 && Mathf.Abs(car.steerInput) < .05f, $"held {steerHeld:0.00} (wheel {wheelHeld:0} deg), after release {car.steerInput:0.00}");
+            Report("Right-stick steering is proportional/smooth, wheel follows, and returns to centre on release", steerHeld > .8f && wheelHeld > sim.steeringWheelLockDeg * .6f && Mathf.Abs(car.steerInput) < .05f, $"held {steerHeld:0.00} (wheel {wheelHeld:0} deg), after release {car.steerInput:0.00}");
             Keys(Key.W); yield return Wait(3f);
             float v1 = car.SpeedKmh;
             Keys(Key.W, Key.S); float t0 = Time.time; yield return Wait(1f);

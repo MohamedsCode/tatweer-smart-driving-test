@@ -43,17 +43,17 @@ namespace Tatweer
             yield return new WaitForSeconds(.3f);
             grab.TestGrab(true, 0, true); yield return Frames(3);
             float atGrab = sim.SteerValue;
-            for (int a = 0; a <= 60; a += 5) { grab.TestGrab(true, a, true); yield return null; }
+            for (int a = 0; a <= 20; a += 2) { grab.TestGrab(true, a, true); yield return null; }
             yield return new WaitForSeconds(.4f);
             float one = sim.SteerValue, wheelVis = Mathf.Abs(Mathf.DeltaAngle(0, sim.wheel.localEulerAngles.z));
-            Report("One hand on the wheel: grabbing causes no jump; turning 60 deg steers right; wheel and car follow", Mathf.Abs(atGrab) < .02f && one > .25f && one < .35f && car.steerInput > .25f && wheelVis > 50, $"at grab {atGrab:0.000}, after +60 deg {one:0.00} (car {car.steerInput:0.00}, wheel {wheelVis:0} deg)");
+            Report("One hand on the wheel: grabbing causes no jump; turning 20 deg (a third of the 60 deg wheel range) steers right; wheel and car follow", Mathf.Abs(atGrab) < .02f && one > .28f && one < .38f && car.steerInput > .28f && wheelVis > 15, $"at grab {atGrab:0.000}, after +20 deg {one:0.00} (car {car.steerInput:0.00}, wheel {wheelVis:0} deg)");
             grab.TestGrab(false, 180, true); yield return Frames(3);
             float atSecond = sim.SteerValue;
-            for (int a = 0; a <= 30; a += 5) { grab.TestGrab(true, 60 + a, true); grab.TestGrab(false, 180 + a, true); yield return null; }
+            for (int a = 0; a <= 15; a += 3) { grab.TestGrab(true, 20 + a, true); grab.TestGrab(false, 180 + a, true); yield return null; }
             yield return new WaitForSeconds(.4f);
             float two = sim.SteerValue;
-            Report("Two hands: adding the second hand causes no jump; both hands turning steers further", Mathf.Abs(atSecond - one) < .03f && two > one + .1f, $"{one:0.00} -> second hand {atSecond:0.00} -> both +30 deg {two:0.00}");
-            grab.TestGrab(true, 90, false); grab.TestGrab(false, 210, false); yield return null;
+            Report("Two hands: adding the second hand causes no jump; both hands turning steers further", Mathf.Abs(atSecond - one) < .03f && two > one + .1f, $"{one:0.00} -> second hand {atSecond:0.00} -> both +15 deg {two:0.00}");
+            grab.TestGrab(true, 35, false); grab.TestGrab(false, 195, false); yield return null;
             float atRelease = sim.SteerValue; grab.TestEnd();
             yield return new WaitForSeconds(1.6f);
             Report("Release: steering continues from the wheel angle (no jump) and returns to centre", Mathf.Abs(atRelease - two) < .06f && Mathf.Abs(sim.SteerValue) < .05f && sim.PhysicalSteer == null, $"release {atRelease:0.00}, 1.6 s later {sim.SteerValue:0.00}");

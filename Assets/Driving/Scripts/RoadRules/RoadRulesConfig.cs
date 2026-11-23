@@ -8,7 +8,7 @@ namespace Tatweer.RoadRules
     public class RoadRulesConfig : ScriptableObject
     {
         [Header("Vehicle")]
-        public float vehicleMaxSpeedKmh = 90f;
+        public float vehicleMaxSpeedKmh = 70f;
         public float vehicleHalfLength = 2.55f, vehicleHalfWidth = 1.0f;
 
         [Header("Signals (seconds)")]
@@ -51,6 +51,7 @@ namespace Tatweer.RoadRules
         public int maxActivePedestrians = 8;
         public float zebraSafeGap = 45f;
         public float pedestrianWalkSpeed = 1.3f;
+        public float pedestrianCrossSpeedScale = 1.3f;   // crossing the road is 30% brisker than strolling (all yield checks use the real position)
 
         [Header("Educational penalties (points from 100)")]
         public int redLight = 20;

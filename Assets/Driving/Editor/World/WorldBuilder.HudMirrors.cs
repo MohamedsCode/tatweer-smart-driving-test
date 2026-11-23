@@ -23,8 +23,8 @@ public static partial class WorldBuilder
 
         // ---------------------------------------------------------------- top speed
         var cfg = AssetDatabase.LoadAssetAtPath<RoadRulesConfig>(RulesFolder + "/RoadRulesConfig.asset");
-        if (cfg) { cfg.vehicleMaxSpeedKmh = 90; EditorUtility.SetDirty(cfg); }
-        sim.maxSpeed = 90;
+        if (cfg) { cfg.vehicleMaxSpeedKmh = 70; EditorUtility.SetDirty(cfg); }
+        sim.maxSpeed = 70;
         EditorUtility.SetDirty(sim);
         log.AppendLine("Vehicle top speed set to 120 km/h (speed-sensitive steering above ~43 km/h).");
 

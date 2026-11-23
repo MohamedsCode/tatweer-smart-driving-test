@@ -189,7 +189,7 @@ namespace Tatweer.RoadRules
             }
             float dir = p.mode == PedMode.Crossing ? -p.side : Mathf.Sign(p.s);
             float target = p.mode == PedMode.Crossing ? -p.side * (c.halfLength + 1.3f) : Mathf.Sign(p.s) * (c.halfLength + 1.3f);
-            float speed = cfg.pedestrianWalkSpeed * testSpeedScale;
+            float speed = cfg.pedestrianWalkSpeed * cfg.pedestrianCrossSpeedScale * testSpeedScale;
             // Signal turned for the vehicles while still crossing: finish crossing briskly.
             if (signal && p.mode == PedMode.Crossing && signal.PedState == PedSignalState.DontWalk) speed *= 2.2f;
             // Never step into the vehicle: hold while the car occupies the next couple of metres of the path.
