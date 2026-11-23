@@ -17,8 +17,8 @@ Mesh:
     firstVertex: 0
     vertexCount: 4
     localAABB:
-      m_Center: {x: 547.7696, y: 0.3, z: -624.2166}
-      m_Extent: {x: 29.45227, y: 0, z: 29.45227}
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
   m_Shapes:
     vertices: []
     shapes: []
@@ -46,14 +46,14 @@ Mesh:
       dimension: 3
     - stream: 0
       offset: 12
-      format: 3
-      dimension: 4
+      format: 0
+      dimension: 3
     - stream: 0
       offset: 0
       format: 0
       dimension: 0
     - stream: 0
-      offset: 16
+      offset: 24
       format: 2
       dimension: 4
     - stream: 0
@@ -96,8 +96,8 @@ Mesh:
       offset: 0
       format: 0
       dimension: 0
-    m_DataSize: 80
-    _typelessdata: 81e509449a99993eebb014c4007f000072644b00334e10449a99993e1d021dc4007f000072644b0001fd07449a99993ecf6a23c4007f000072644b004f9401449a99993e9d191bc4007f000072644b00
+    m_DataSize: 112
+    _typelessdata: 81e509449a99993eebb014c4000000000000803f0000000072644b00334e10449a99993e1d021dc4000000000000803f0000000072644b0001fd07449a99993ecf6a23c4000000000000803f0000000072644b004f9401449a99993e9d191bc4000000000000803f0000000072644b00
   m_CompressedMesh:
     m_Vertices:
       m_NumItems: 0
