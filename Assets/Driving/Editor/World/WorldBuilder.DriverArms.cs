@@ -168,4 +168,41 @@ public static partial class WorldBuilder
         log.AppendLine("Installed 'Driver arms' (DriverArms component), grip targets on the wheel, visual wheel lock " + VisualWheelLockDeg + " deg. Captures in " + ReviewDir + "/arms-*.png");
         return log.ToString();
     }
+
+    // op qa-cluster-fix: indicator arrows in front of the cluster screen (they sat just behind it), 1.4x larger, either side
+    // of the speed-limit roundel (moved by VRHud to the top centre); the brand label there is hidden to make room.
+    static string QaClusterFix()
+    {
+        var dash = Object.FindFirstObjectByType<PatrolDashboard>(FindObjectsInactive.Include);
+        if (!dash || !dash.leftArrow || !dash.rightArrow || !dash.digitalSpeed) return "PatrolDashboard / arrows / digital speed missing.";
+        var ds = dash.digitalSpeed.transform; var log = new StringBuilder();
+        foreach (var (r, side) in new[] { (dash.leftArrow, -1f), (dash.rightArrow, 1f) })
+        {
+            var t = r.transform;
+            // the chevron is a flat mesh in its local XY plane: lay that plane on the cluster screen (it was seen edge-on)
+            float before = Vector3.Angle(t.forward, ds.forward);
+            t.rotation = ds.rotation;
+            t.localScale = Vector3.one;
+            // rebuild the chevron: the old outline was fan-triangulated from a non-convex corner (left arrow -> a sliver)
+            float sz = .0105f;
+            var v = new[] { new Vector3(side * sz, 0, 0), new Vector3(0, sz * .8f, 0), new Vector3(0, -sz * .8f, 0),
+                            new Vector3(0, sz * .32f, 0), new Vector3(-side * sz, sz * .32f, 0), new Vector3(-side * sz, -sz * .32f, 0), new Vector3(0, -sz * .32f, 0) };
+            var tri = new System.Collections.Generic.List<int> { 0, 1, 2, 3, 4, 5, 3, 5, 6 };
+            int n = tri.Count; for (int k = 0; k < n; k += 3) { tri.Add(tri[k]); tri.Add(tri[k + 2]); tri.Add(tri[k + 1]); }   // both faces
+            var mesh = new Mesh { name = r.name + " chevron" }; mesh.vertices = v; mesh.colors = Enumerable.Repeat(Color.white, v.Length).ToArray(); mesh.SetTriangles(tri, 0); mesh.RecalculateBounds(); mesh.RecalculateNormals();
+            string mp = "Assets/Driving/Vehicle/Processed/Cluster_" + r.name.Replace(' ', '_') + ".asset";
+            AssetDatabase.DeleteAsset(mp); AssetDatabase.CreateAsset(mesh, mp);
+            r.GetComponent<MeshFilter>().sharedMesh = mesh;
+            log.AppendLine($"{r.name}: plane was {before:0} deg off the screen; chevron rebuilt");
+            Physics.SyncTransforms();
+            Vector3 want = ds.position + ds.right * (side * .031f) + ds.up * .029f - ds.forward * .004f;
+            t.position += want - r.bounds.center;
+            EditorUtility.SetDirty(t);
+            log.AppendLine($"{r.name}: centre {r.bounds.center:F3} (digital speed {ds.position:F3})");
+        }
+        var brand = dash.leftArrow.transform.parent ? dash.leftArrow.transform.parent.Find("Brand") : null;
+        if (brand) { brand.gameObject.SetActive(false); EditorUtility.SetDirty(brand.gameObject); log.AppendLine("Brand label hidden."); }
+        SaveSceneNow();
+        return log.ToString();
+    }
 }

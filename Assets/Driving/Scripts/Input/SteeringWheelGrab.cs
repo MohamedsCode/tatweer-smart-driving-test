@@ -31,7 +31,7 @@ namespace Tatweer
             public float angle0, wheel0, lastAngle, accum; public Transform marker; public MeshRenderer markerR;
         }
         readonly Hand left = new Hand { node = XRNode.LeftHand }, right = new Hand { node = XRNode.RightHand };
-        MeshRenderer rimGlow;
+        MeshRenderer rimGlow; bool armsChecked, hasArms;
         float glow;
 
         void Awake()
@@ -143,7 +143,9 @@ namespace Tatweer
                 simulator.PhysicalSteer = null;
             }
 
-            float want = Grabbed ? .55f : AnyHandNear ? .3f : 0f;
+            // with the permanent driver arms on the wheel the rim highlight would be a second, conflicting hand cue
+            if (!armsChecked) { armsChecked = true; hasArms = FindFirstObjectByType<DriverArms>(); }
+            float want = hasArms ? 0f : Grabbed ? .55f : AnyHandNear ? .3f : 0f;
             glow = Mathf.MoveTowards(glow, want, Time.deltaTime * 2.5f);
             if (rimGlow) { rimGlow.enabled = glow > .01f; if (rimGlow.enabled) UiKit.SetColor(rimGlow, UiKit.WithAlpha(Grabbed ? UiKit.Success : UiKit.Accent, glow)); }
         }

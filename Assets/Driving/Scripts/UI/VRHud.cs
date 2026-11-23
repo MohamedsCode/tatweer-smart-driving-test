@@ -274,10 +274,11 @@ namespace Tatweer
             clusterT.localScale = Vector3.one * s;
             int layer = ds.gameObject.layer;
             // speed limit roundel to the left of the digital speed
-            var lim = new GameObject("Speed limit").transform; lim.SetParent(clusterT, false); lim.localPosition = new Vector3(-.066f, .006f, 0);
-            limitRing = Depth(UiKit.Shape(lim, "Ring", UiKit.Disc(.02f, 40), new Color(.86f, .1f, .1f, 1), Vector3.zero, 1), layer);
-            limitFace = Depth(UiKit.Shape(lim, "Face", UiKit.Disc(.0155f, 40), new Color(.95f, .95f, .94f, 1), new Vector3(0, 0, -.0005f), 2), layer);
-            limitText = UiKit.Label(lim, "Value", "", .0125f, new Color(.08f, .08f, .09f), new Vector3(0, -.0006f, -.001f), .04f, TextAlignmentOptions.Center, FontStyles.Bold, 3);
+            // top centre of the cluster, between the indicator arrows: clear of both dials and every warning lamp
+            var lim = new GameObject("Speed limit").transform; lim.SetParent(clusterT, false); lim.localPosition = new Vector3(0, .029f, 0);
+            limitRing = Depth(UiKit.Shape(lim, "Ring", UiKit.Disc(.0145f, 40), new Color(.86f, .1f, .1f, 1), Vector3.zero, 1), layer);
+            limitFace = Depth(UiKit.Shape(lim, "Face", UiKit.Disc(.0112f, 40), new Color(.95f, .95f, .94f, 1), new Vector3(0, 0, -.0005f), 2), layer);
+            limitText = UiKit.Label(lim, "Value", "", .009f, new Color(.08f, .08f, .09f), new Vector3(0, -.0004f, -.001f), .03f, TextAlignmentOptions.Center, FontStyles.Bold, 3);
             limitText.fontSharedMaterial = UiKit.DepthTextMaterial; limitText.gameObject.layer = layer;
             // 5-step progress below the digital speed
             segments = new MeshRenderer[5];
