@@ -23,7 +23,7 @@ namespace Tatweer
         public Vector3[] checkpoints;
         public float maxSpeed = 90, sensitivity = 1;   // vehicle top speed (km/h); road limits are separate
         public string[] routeInstructions;
-        public float steeringWheelLockDeg = 200f;
+        public float steeringWheelLockDeg = 60f;   // visual wheel rotation at full steer (driver arms keep 9-and-3, clear of the cluster)
         public float collisionWarningKmh = 6f;
 
         // Road-rules integration hooks.

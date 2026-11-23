@@ -30,3 +30,6 @@ Assets/Driving/Vehicle/Processed/Jetta_*
 
 # Blender automatic backups
 *.blend1
+
+# local edits of licensed third-party models (never committed)
+ThirdPartyWork/

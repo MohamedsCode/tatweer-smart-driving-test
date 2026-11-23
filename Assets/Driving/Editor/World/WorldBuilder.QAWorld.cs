@@ -46,6 +46,7 @@ public static partial class WorldBuilder
             case "qa-sign-audit": return QaSignAudit();
             case "qa-sign-fix": return QaSignFix();
             case "qa-max-speed": return QaMaxSpeed();
+            case "qa-arms-install": return QaArmsInstall();
             case "qa-mesh-audit": return QaMeshAudit();
             case "qa-mesh-cull": return QaMeshCull();
             case "qa-mesh-cull-keepall": return QaMeshCullKeepAll();

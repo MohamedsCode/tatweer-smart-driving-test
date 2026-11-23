@@ -28,6 +28,7 @@ public static partial class WorldBuilder
             case "qa-edge-case-test-start": return StartTest<Tatweer.EdgeCaseTest>("QA edge-case test", "Artifacts/QA/edge-case-test.txt");
             case "qa-pause-probe-start": return StartTest<Tatweer.PauseProbeTest>("QA pause probe", "Artifacts/QA/pause-probe.txt");
             case "qa-ui-layout-test-start": return StartTest<Tatweer.UiLayoutTest>("QA UI layout test", "Artifacts/QA/ui-layout-test.txt");
+            case "qa-arms-test-start": return StartTest<Tatweer.DriverArmsTest>("QA driver arms test", "Artifacts/QA/arms-test.txt");
             case "qa-brake-probe": return StartTest<Tatweer.BrakeProbe>("QA brake probe", "Artifacts/QA/brake-probe.txt");
             case "qa-voice-test-start": return StartTest<Tatweer.VoicePlaybackTest>("QA voice test", "Artifacts/QA/voice-playback.txt");
             case "qa-session-test-start": return StartTest<Tatweer.SessionFlowTest>("QA session test", "Artifacts/QA/session-test.txt");
