@@ -99,11 +99,13 @@ namespace Tatweer
         public void ShowPause(string message = null)
         {
             bool msg = !string.IsNullOrEmpty(message);
-            float h = msg ? .5f : .44f, top = h / 2;
+            // the message wraps under the title; the panel grows by its measured height (never overlaps)
+            float mh = msg ? MeasureHeight(message, .019f, .44f) : 0f;
+            float h = msg ? .44f + mh + .03f : .44f, top = h / 2;
             Begin("Pause", .5f, h);
             Text("Paused", .028f, UiKit.Text, new Vector2(0, top - .075f), .44f, FontStyles.Bold);
             float y = top - .155f;
-            if (msg) { Text(message, .019f, UiKit.High, new Vector2(0, top - .125f), .44f); y -= .05f; }
+            if (msg) { Text(message, .019f, UiKit.High, new Vector2(0, top - .112f), .44f, FontStyles.Normal, TextAlignmentOptions.Top); y -= mh + .03f; }
             Button("Resume", () => simulator.ResumeSession(), new Vector2(0, y), .34f, .066f, true);
             Button("Restart", () => simulator.RestartSession(), new Vector2(-.0875f, y - .088f), .165f, .058f);
             Button("Settings", () => ShowSettings(true), new Vector2(.0875f, y - .088f), .165f, .058f);
@@ -130,8 +132,8 @@ namespace Tatweer
             UiKit.Shape(panel, "Ring track", UiKit.Ring(.1f, .118f, 72), UiKit.Raised, new Vector3(rc.x, rc.y, -.001f), 3);
             resArc = new Mesh { name = "Score arc" };
             resRing = UiKit.Shape(panel, "Ring fill", resArc, passed ? UiKit.Success : UiKit.High, new Vector3(rc.x, rc.y, -.002f), 4);
-            resScore = Text("0/" + resTotal, .05f, UiKit.Text, new Vector2(rc.x, rc.y + .012f), .22f, FontStyles.Bold);
-            Text("instructions", .014f, UiKit.TextDim, new Vector2(rc.x, rc.y - .035f), .22f);
+            resScore = Text("0/" + resTotal, .05f, UiKit.Text, new Vector2(rc.x, rc.y + .02f), .22f, FontStyles.Bold);
+            Text("instructions", .014f, UiKit.TextDim, new Vector2(rc.x, rc.y - .05f), .22f);   // clear of the slash descender
             // outcome as a word in its status colour (no pill badge)
             resBadgeBg = UiKit.Shape(panel, "Badge", UiKit.RoundedRect(.3f, .055f, .01f), Color.clear, new Vector3(rc.x, rc.y - .17f, -.002f), 4);
             resBadge = Text(passed ? "Passed" : "Not passed", .026f, passed ? UiKit.Success : UiKit.High, new Vector2(rc.x, rc.y - .172f), .3f, FontStyles.Bold);
@@ -259,8 +261,10 @@ namespace Tatweer
             laser.enabled = false; cursor.gameObject.SetActive(false);
         }
 
+        Vector2 panelSize;   // authored size of the open panel (layout checks)
         void Begin(string name, float w, float h, bool brandFooter = true, bool accentBar = true)
         {
+            panelSize = new Vector2(w, h);
             Hide();
             CurrentPanel = name;
             panelOpenedAt = Time.unscaledTime;
@@ -291,6 +295,16 @@ namespace Tatweer
             Quaternion rot = Quaternion.LookRotation(fwd, Vector3.up) * Quaternion.Euler(-5, 0, 0);   // a little above eye level: clear of the wheel and dash
             panel.SetPositionAndRotation(eye + rot * Vector3.forward * distance, rot);
             panel.localScale = Vector3.one * MenuScale;
+        }
+
+        // wrapped height of a block of copy at the given cap height and width (panel sizing before the panel exists)
+        float MeasureHeight(string s, float h, float width)
+        {
+            var t = UiKit.Label(transform, "measure", s, h, UiKit.Text, Vector3.zero, width);
+            t.rectTransform.sizeDelta = new Vector2(width, 10f);
+            float ph = t.GetPreferredValues(s, width, 0).y;
+            Destroy(t.gameObject);
+            return ph;
         }
 
         TextMeshPro Text(string s, float h, Color c, Vector2 at, float width, FontStyles style = FontStyles.Normal, TextAlignmentOptions align = TextAlignmentOptions.Center)
@@ -433,5 +447,44 @@ namespace Tatweer
             foreach (var b in buttons) if (b.label == label) { b.action?.Invoke(); return true; }
             return false;
         }
+
+        // ------------------------------------------------------------------ layout verification (editor tests)
+        // Every visible label of the open panel must stay inside the panel (8 mm margin) and every button label inside its
+        // button, with no two labels overlapping. Returns a list of problems (empty when the layout is clean).
+        public System.Collections.Generic.List<string> TestLayoutProblems()
+        {
+            var problems = new System.Collections.Generic.List<string>();
+            if (!panel) { problems.Add("no panel open"); return problems; }
+            var boxes = new System.Collections.Generic.List<(TextMeshPro t, Rect r)>();
+            foreach (var t in panel.GetComponentsInChildren<TextMeshPro>(false))
+            {
+                if (string.IsNullOrWhiteSpace(t.text) || !t.enabled || t.alpha < .05f) continue;
+                t.ForceMeshUpdate();
+                var tb = t.textBounds; if (tb.size.x <= 0) continue;
+                Vector3 a = panel.InverseTransformPoint(t.transform.TransformPoint(tb.min));   // panel space = authored units
+                Vector3 c = panel.InverseTransformPoint(t.transform.TransformPoint(tb.max));
+                var r = Rect.MinMaxRect(Mathf.Min(a.x, c.x), Mathf.Min(a.y, c.y), Mathf.Max(a.x, c.x), Mathf.Max(a.y, c.y));
+                boxes.Add((t, r));
+                const float m = .008f;
+                if (r.xMin < -panelSize.x / 2 + m || r.xMax > panelSize.x / 2 - m || r.yMin < -panelSize.y / 2 + m || r.yMax > panelSize.y / 2 - m)
+                    problems.Add($"{CurrentPanel}: '{Short(t.text)}' outside the panel ({r.xMin:0.000}..{r.xMax:0.000}, {r.yMin:0.000}..{r.yMax:0.000} vs +-{panelSize.x / 2:0.000}, +-{panelSize.y / 2:0.000})");
+                foreach (var btn in buttons)
+                    if (btn.text == t)
+                    {
+                        var br = btn.rect; const float bm = .006f;
+                        if (r.xMin < br.xMin + bm || r.xMax > br.xMax - bm || r.yMin < br.yMin + bm * .5f || r.yMax > br.yMax - bm * .5f)
+                            problems.Add($"{CurrentPanel}: button label '{Short(t.text)}' does not fit its button ({r.width:0.000} x {r.height:0.000} in {br.width:0.000} x {br.height:0.000})");
+                    }
+            }
+            for (int i = 0; i < boxes.Count; i++)
+                for (int j = i + 1; j < boxes.Count; j++)
+                {
+                    var o = boxes[i].r; var q = boxes[j].r;
+                    float ox = Mathf.Min(o.xMax, q.xMax) - Mathf.Max(o.xMin, q.xMin), oy = Mathf.Min(o.yMax, q.yMax) - Mathf.Max(o.yMin, q.yMin);
+                    if (ox > .002f && oy > .002f) problems.Add($"{CurrentPanel}: '{Short(boxes[i].t.text)}' overlaps '{Short(boxes[j].t.text)}'");
+                }
+            return problems;
+        }
+        static string Short(string s) { s = s.Replace("\n", " "); return s.Length > 40 ? s.Substring(0, 40) + "..." : s; }
     }
 }

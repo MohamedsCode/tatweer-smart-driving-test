@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 
@@ -30,6 +31,10 @@ namespace Tatweer
 
         public enum Tier { Critical = 0, Caution = 1, Feedback = 2, Progress = 3 }
         public enum Icon { None, Collision, Pedestrian, Octagon, Caution, Circle, Cross, Tick }
+        // The five standard popups share one layout; the kind only sets the status colour (keyline + icon).
+        public enum PopupKind { Safety, Mistake, Info, Success, Navigation }
+        // safety: red when critical, amber for corrective cautions; mistake (recorded fault): red; success: green; info: neutral
+        public static Color KindColor(PopupKind k, bool critical = true) => k == PopupKind.Safety ? (critical ? UiKit.High : UiKit.Medium) : k == PopupKind.Mistake ? UiKit.High : k == PopupKind.Success ? UiKit.Success : k == PopupKind.Navigation ? UiKit.Text : UiKit.TextDim;
 
         Transform root, alertT, navT;
         MeshRenderer alertBg, alertKey; TextMeshPro alertText;
@@ -84,6 +89,9 @@ namespace Tatweer
             { "stop_violation", new Def("Stop sign missed", Tier.Caution, "stop", Icon.Cross, true) },
             { "stop_good", new Def("Good stop", Tier.Progress, "stop", Icon.Tick) },
             { "tl_green_go", new Def("Go · green light", Tier.Feedback, "greenlight", Icon.Circle) },
+            { "gear_r", new Def("Reverse", Tier.Feedback, "gear") },
+            { "gear_r_hint", new Def("Reverse · right trigger brakes", Tier.Feedback, "gear") },
+            { "gear_d", new Def("Drive", Tier.Feedback, "gear") },
         };
         // shown elsewhere (cluster turns amber, nav chip, the real signs) - never as a chip
         static readonly HashSet<string> Silent = new HashSet<string> { "speed_l1", "tl_ahead", "tl_wait_green", "stop_ahead", "ped_ahead" };
@@ -98,7 +106,7 @@ namespace Tatweer
             Def d;
             if (key == null || !Defs.TryGetValue(key, out d))
                 d = new Def(fallbackText, priority == RoadRules.WarningPriority.High ? Tier.Critical : priority == RoadRules.WarningPriority.Medium ? Tier.Feedback : Tier.Progress, key ?? "misc");
-            Color status = d.tier == Tier.Critical || d.serious ? UiKit.High : d.group == "greenlight" ? UiKit.Success : d.tier == Tier.Progress ? (d.icon == Icon.Tick ? UiKit.Success : UiKit.TextDim) : UiKit.Medium;
+            Color status = KindColor(KindOf(d.tier, d.serious, d.group, d.icon), d.tier == Tier.Critical);
             return Post(new Note { key = key ?? d.text, group = d.group, text = d.text, tier = d.tier, status = status, icon = d.icon });
         }
 
@@ -110,6 +118,16 @@ namespace Tatweer
             if (Time.time - lastSeriousShown < 3f) return;
             string text = reason != null && reason.Contains("time ran out") ? "Step timed out" : "Step missed";
             Post(new Note { key = "step_failed", group = "step", text = text, tier = Tier.Feedback, status = UiKit.Medium, icon = Icon.None });
+        }
+
+        // safety (critical) / mistake (a recorded fault) / success / info (neutral state, e.g. gear) / caution feedback
+        static PopupKind KindOf(Tier tier, bool serious, string group, Icon icon)
+        {
+            if (tier == Tier.Critical) return PopupKind.Safety;
+            if (serious) return PopupKind.Mistake;
+            if (group == "greenlight" || icon == Icon.Tick) return PopupKind.Success;
+            if (group == "gear" || tier == Tier.Progress) return PopupKind.Info;
+            return PopupKind.Safety;       // corrective caution (amber)
         }
 
         bool Post(Note n)
@@ -154,7 +172,7 @@ namespace Tatweer
         public void ShowWarning(string message, HudTone tone, float seconds)
         {
             Tier t = tone == HudTone.High ? Tier.Critical : tone == HudTone.Medium ? Tier.Feedback : Tier.Progress;
-            Color c = tone == HudTone.High ? UiKit.High : tone == HudTone.Medium ? UiKit.Medium : tone == HudTone.Success ? UiKit.Success : UiKit.TextDim;
+            Color c = tone == HudTone.High ? KindColor(PopupKind.Safety) : tone == HudTone.Medium ? KindColor(PopupKind.Safety, false) : tone == HudTone.Success ? KindColor(PopupKind.Success) : KindColor(PopupKind.Info);
             Post(new Note { key = message, group = "legacy:" + message, text = message, tier = t, status = c, icon = tone == HudTone.Success ? Icon.Tick : Icon.None });
         }
         public void ShowInfo(string message, float seconds = 3f) => ShowWarning(message, HudTone.Info, seconds);
@@ -224,7 +242,7 @@ namespace Tatweer
             current = null; queued = null; alertAlpha = 0; SetAlertAlpha(0);
             overspeed = 0; limit = -1; UpdateLimit();
             SignalApproach = -1; SignalShown = null;
-            navDistance.text = ""; navAction.text = ""; navHint.text = ""; navShown = -1; navSmooth = -1; navActive = false; ShowIcon(NavIcon.None);
+            navDistance.text = ""; navAction.text = ""; navHint.text = ""; navLaid[0] = navLaid[1] = navLaid[2] = null; navShown = -1; navSmooth = -1; navActive = false; ShowIcon(NavIcon.None);
             navT.gameObject.SetActive(false); navAlpha = 0;
             SetSegments(-1, new int[0]);
         }
@@ -336,25 +354,28 @@ namespace Tatweer
             }
         }
 
-        // ---- alert layout: [keyline] [icon] text, sized to the text
-        const float PadX = .024f, KeyW = .006f, Gap = .016f, IconBox = .052f;
+        // ---- alert layout (popup standard, UiKit.Pop): [pad][keyline][gap][icon][gap] text [pad], height from the text.
+        // Runs once per message (Show), never per frame.
+        float IconBox => UiKit.Pop(distance).icon;
         void LayoutAlert(Note n)
         {
-            alertText.text = n.text;
-            Vector2 pref = alertText.GetPreferredValues(n.text, 1.2f, 0);
+            var P = UiKit.Pop(distance);
             bool hasIcon = n.icon != Icon.None && alertIcons.ContainsKey(n.icon);
-            float tw = pref.x + .004f, h = .083f;
-            float w = PadX + KeyW + Gap + (hasIcon ? IconBox + Gap : 0) + tw + PadX;
-            alertBg.GetComponent<MeshFilter>().sharedMesh = UiKit.RoundedRect(Snap(w), h, .016f);
+            Vector2 ts = UiKit.FitText(alertText, n.text, P.maxText, UiKit.PopMaxLines, out float ty);
+            float h = Snap(Mathf.Max(ts.y, P.icon) + 2 * P.padY);
+            float w = Snap(P.padX + P.key + P.gap + (hasIcon ? P.icon + P.gap : 0) + ts.x + P.padX);
+            alertBg.GetComponent<MeshFilter>().sharedMesh = UiKit.RoundedRect(w, h, P.radius);
+            alertKey.GetComponent<MeshFilter>().sharedMesh = UiKit.RoundedRect(P.key, h - 2 * P.padY, P.key * .5f);
             float left = -w / 2;
-            alertKey.transform.localPosition = new Vector3(left + PadX + KeyW / 2, 0, -.001f);
+            alertKey.transform.localPosition = new Vector3(left + P.padX + P.key / 2, 0, -.001f);
             foreach (var kv in alertIcons) kv.Value.SetActive(hasIcon && kv.Key == n.icon);
-            float x = left + PadX + KeyW + Gap;
-            if (hasIcon) { alertIcons[n.icon].transform.localPosition = new Vector3(x + IconBox / 2, 0, -.002f); x += IconBox + Gap; }
-            alertText.rectTransform.sizeDelta = new Vector2(tw, h);
-            alertText.rectTransform.localPosition = new Vector3(x + tw / 2, -.002f, -.002f);
+            float x = left + P.padX + P.key + P.gap;
+            if (hasIcon) { alertIcons[n.icon].transform.localPosition = new Vector3(x + P.icon / 2, 0, -.002f); x += P.icon + P.gap; }
+            alertText.rectTransform.localPosition = new Vector3(x + ts.x / 2, ty, -.002f);
+            AlertSize = new Vector2(w, h);
             SetIconColor(n.status);
         }
+        public Vector2 AlertSize { get; private set; }   // tests
 
         static float Snap(float x) => Mathf.Round(x * 250f) / 250f;     // 4 mm steps keep the mesh cache small
 
@@ -468,15 +489,13 @@ namespace Tatweer
             if (navTimer > 0) return;
             navTimer = .2f;
             ShowIcon(nav.icon);
-            if (navAction.text != nav.action) navAction.text = nav.action;
             string hint = LaneHint(nav.hint, nav.rerouting);
-            if (navHint.text != hint) navHint.text = hint;
             navHint.color = nav.rerouting ? UiKit.Medium : UiKit.TextDim;
             navSmooth = navSmooth < 0 || Mathf.Abs(nav.distance - navSmooth) > 60 ? nav.distance : Mathf.Lerp(navSmooth, nav.distance, .6f);
             int shown = nav.showDistance ? RoundDistance(navSmooth) : -1;
-            if (shown != navShown) { navShown = shown; navDistance.text = shown >= 0 ? shown + " m" : ""; }
-            // without a distance the action takes the top line
-            navAction.rectTransform.localPosition = new Vector3(.04f, shown >= 0 ? -.028f : .0f, -.002f);
+            navShown = shown;
+            string dist = shown >= 0 ? shown + " m" : "";
+            if (dist != navLaid[0] || nav.action != navLaid[1] || hint != navLaid[2]) LayoutNav(dist, nav.action, hint);   // only on change
             if (navIcon == NavIcon.TrafficLight && navLightLamps != null)
             {
                 var im = InstructionManager.Instance; int lit = 0;
@@ -489,6 +508,42 @@ namespace Tatweer
                 }
                 for (int k = 0; k < 3; k++) UiKit.SetColor(navLightLamps[k], k == lit ? LampOn[k] : LampOff);
             }
+        }
+
+        // ---- navigation chip layout (popup standard): [pad][icon][gap] distance / action (<= 2 lines) / lane [pad]
+        readonly string[] navLaid = { null, null, null };
+        const float NavIconBox = .074f;
+        public Vector2 NavSize { get; private set; }   // tests
+        void LayoutNav(string dist, string action, string hint)
+        {
+            navLaid[0] = dist; navLaid[1] = action; navLaid[2] = hint;
+            var P = UiKit.Pop(distance);
+            float lineGap = P.padY * .25f;
+            var lines = new[] { (navDistance, dist, 1), (navAction, action, UiKit.PopMaxLines), (navHint, hint, 1) };
+            var sizes = new Vector2[3]; var offs = new float[3]; float colW = 0, colH = 0; int used = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                var (t, s, maxL) = lines[i];
+                bool on = !string.IsNullOrEmpty(s);
+                t.gameObject.SetActive(on);
+                if (!on) { t.text = ""; continue; }
+                sizes[i] = UiKit.FitText(t, s, P.maxText, maxL, out offs[i]);
+                colW = Mathf.Max(colW, sizes[i].x); colH += sizes[i].y + (used++ > 0 ? lineGap : 0);
+            }
+            float h = Snap(Mathf.Max(NavIconBox, colH) + 2 * P.padY);
+            float w = Snap(P.padX + NavIconBox + P.gap + colW + P.padX);
+            navBg.GetComponent<MeshFilter>().sharedMesh = UiKit.RoundedRect(w, h, P.radius);
+            float left = -w / 2, x = left + P.padX + NavIconBox + P.gap;
+            iconRoot.localPosition = new Vector3(left + P.padX + NavIconBox / 2, 0, -.002f);
+            float y = colH / 2;
+            for (int i = 0; i < 3; i++)
+            {
+                if (string.IsNullOrEmpty(lines[i].Item2)) continue;
+                var t = lines[i].Item1;
+                t.rectTransform.localPosition = new Vector3(x + sizes[i].x / 2, y - sizes[i].y / 2 + offs[i], -.002f);
+                y -= sizes[i].y + lineGap;
+            }
+            NavSize = new Vector2(w, h);
         }
 
         static string LaneHint(string hint, bool rerouting)
@@ -573,5 +628,61 @@ namespace Tatweer
             IconPoly(de, "Tip", new[] { new Vector2(-.0135f, .002f), new Vector2(0, -.03f), new Vector2(.0135f, .002f) }, UiKit.Accent, 2);
             UiKit.Shape(de.transform, "Dot", UiKit.Disc(.0065f), new Color(.11f, .13f, .16f), new Vector3(0, .01f, -.001f), 3);
         }
+
+        // ------------------------------------------------------------------ layout verification (editor tests)
+        // Lays out the alert / navigation chip for the given copy and checks the rendered glyph bounds stay inside the
+        // panel padding, clear of the icon, within two lines and without a one-word orphan line. Returns null when fine.
+        public string TestAlertFit(string text, Icon icon)
+        {
+            var n = new Note { key = "layout-test", group = "layout-test", text = text, icon = icon, tier = Tier.Feedback, status = UiKit.Medium };
+            LayoutAlert(n);
+            var P = UiKit.Pop(distance);
+            bool hasIcon = icon != Icon.None && alertIcons.ContainsKey(icon);
+            float minX = -AlertSize.x / 2 + P.padX + P.key + P.gap + (hasIcon ? P.icon + P.gap * .5f : 0);
+            return CheckFit(alertText, AlertSize, P, minX);
+        }
+
+        public string TestNavFit(string dist, string action, string hint)
+        {
+            LayoutNav(dist, action, hint);
+            var P = UiKit.Pop(distance);
+            float minX = -NavSize.x / 2 + P.padX + NavIconBox + P.gap * .5f;
+            string err = null;
+            foreach (var t in new[] { navDistance, navAction, navHint })
+                if (t.gameObject.activeSelf && !string.IsNullOrEmpty(t.text)) err ??= CheckFit(t, NavSize, P, minX);
+            // lines must not overlap each other
+            if (err == null && navAction.gameObject.activeSelf && navDistance.gameObject.activeSelf)
+            {
+                navDistance.ForceMeshUpdate(); navAction.ForceMeshUpdate();
+                float dBottom = navDistance.rectTransform.localPosition.y + navDistance.textBounds.min.y;
+                float aTop = navAction.rectTransform.localPosition.y + navAction.textBounds.max.y;
+                if (aTop > dBottom + .001f) err = $"distance and action lines overlap ({aTop - dBottom:0.0000} m)";
+            }
+            return err;
+        }
+
+        static string CheckFit(TextMeshPro t, Vector2 panel, UiKit.PopMetrics P, float minX)
+        {
+            t.ForceMeshUpdate();
+            var tb = t.textBounds; Vector3 c = t.rectTransform.localPosition + tb.center; Vector3 e = tb.extents;
+            float l = c.x - e.x, r = c.x + e.x, b = c.y - e.y, top = c.y + e.y;
+            float inX = P.padX * .5f, inY = P.padY * .25f;
+            int lines = t.textInfo.lineCount;
+            if (r > panel.x / 2 - inX) return $"'{t.text}': text right edge {r:0.000} beyond panel {panel.x / 2 - inX:0.000}";
+            if (l < minX - .002f) return $"'{t.text}': text starts at {l:0.000}, icon/keyline ends at {minX:0.000}";
+            if (top > panel.y / 2 - inY || b < -panel.y / 2 + inY) return $"'{t.text}': text {b:0.000}..{top:0.000} outside panel height +-{panel.y / 2 - inY:0.000}";
+            if (lines > UiKit.PopMaxLines) return $"'{t.text}': {lines} lines";
+            if (lines == 2)
+            {
+                var li = t.textInfo.lineInfo;
+                string plain = t.GetParsedText();
+                int words = plain.Split(' ').Length;
+                bool orphan = words >= 4 && li[1].firstCharacterIndex < plain.Length && plain.Substring(li[1].firstCharacterIndex).Trim().IndexOf(' ') < 0;
+                if (orphan) return $"'{t.text}': single-word last line";
+            }
+            return null;
+        }
+        public IEnumerable<string> AlertDefTexts => Defs.Values.Select(d => d.text);
+        public IEnumerable<(string, Icon)> AlertDefs => Defs.Select(kv => (kv.Value.text, kv.Value.icon));
     }
 }

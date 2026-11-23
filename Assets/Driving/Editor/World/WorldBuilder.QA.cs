@@ -30,6 +30,10 @@ public static partial class WorldBuilder
 
     static void SaveSceneNow()
     {
+        // automated-test runners (StartTest) live in the edit scene only for the run: never save them into the scene
+        foreach (var go in EditorSceneManager.GetActiveScene().GetRootGameObjects())
+            if (go.name.StartsWith("QA ") && go.GetComponents<MonoBehaviour>().Any(m => m && m.GetType().Namespace != null && m.GetType().Namespace.StartsWith("Tatweer") && m.GetType().Name.EndsWith("Test") || m && m.GetType().Name.EndsWith("Probe")))
+                Object.DestroyImmediate(go);
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         AssetDatabase.SaveAssets();
         EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());

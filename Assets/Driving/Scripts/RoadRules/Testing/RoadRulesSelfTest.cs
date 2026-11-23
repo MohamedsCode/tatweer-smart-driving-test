@@ -233,7 +233,7 @@ namespace Tatweer.RoadRules
             Keys(Key.S);
             yield return new WaitForSeconds(5f);
             Keys();
-            Report("Holding W never exceeds 120 km/h", vmax <= 120.6f && vmax > 115, $"max {vmax:0.0} km/h (limiter {sim.Car.maxSpeedKmh})");
+            Report("Holding W never exceeds 90 km/h", vmax <= 90.4f && vmax > 85, $"max {vmax:0.0} km/h (limiter {sim.Car.maxSpeedKmh})");
             heldKeys = new Key[0]; keyboard = null;
             InputSystem.RemoveDevice(kb);
             vm.ResetAll();

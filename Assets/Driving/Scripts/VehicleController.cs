@@ -30,19 +30,20 @@ namespace Tatweer
         public bool handbrake = true;            // parked / session not running
 
         [Header("Engine")]
-        public float maxSpeedKmh = 120f;         // electronic limiter
+        public float maxSpeedKmh = 90f;          // electronic limiter (vehicle top speed; road limits are separate)
         public float launchAccel = 4.6f;         // m/s^2, traction-limited launch
-        public float powerPerMass = 120f;        // W/kg -> a = P/(m v) once past the traction limit
-        public float limiterOvershootKmh = 8f;   // engine force fades smoothly into the limiter
-        public float reverseMaxKmh = 18f;
-        public float reverseAccel = 2.2f;
+        public float powerPerMass = 80f;         // W/kg at the wheels -> a = P/(m v) above ~60 km/h (compact sedan, ~110 kW)
+        public float limiterOvershootKmh = 3.5f; // drive force reaches zero just above the limiter...
+        public float limiterTaperKmh = 14f;      // ...fading smoothly over this band, so the car eases into the top speed
+        public float reverseMaxKmh = 10f;        // low manoeuvring speed
+        public float reverseAccel = 1.5f;
 
         [Header("Resistance and brakes")]
         public float rollingResistance = .12f;   // m/s^2
         public float aeroDrag = .00055f;         // m/s^2 per (m/s)^2
         public float engineBraking = .45f;       // m/s^2 off-throttle
-        public float maxBrakeDecel = 9.0f;       // m/s^2, gameplay-tuned firm brake
-        public float brakeBuildRate = 7f;        // pressure units per second
+        public float maxBrakeDecel = 9.8f;       // m/s^2 at full pedal (~1 g, within the 1.05 tyre limit; was 9.0)
+        public float brakeBuildRate = 9f;        // pressure units per second (full pressure in 0.11 s; was 0.14 s)
 
         [Header("Steering and grip")]
         public float wheelBase = 2.85f;
@@ -201,8 +202,10 @@ namespace Tatweer
                 float drive = 0;
                 if (Gear == VehicleGear.Drive && accelPedal > 0)
                 {
-                    float vl = (maxSpeedKmh + limiterOvershootKmh) / 3.6f;
-                    float fade = vLong > 0 ? Mathf.Max(0, 1 - Mathf.Pow(vLong / vl, 6)) : 1;
+                    // smooth fade to zero force just above the limiter: acceleration tapers off and the car settles at the
+                    // top speed with no clamp-induced step (the clamp below is only a backstop)
+                    float vZero = (maxSpeedKmh + limiterOvershootKmh) / 3.6f, band = limiterTaperKmh / 3.6f;
+                    float fade = vLong > 0 ? Mathf.SmoothStep(0, 1, Mathf.Clamp01((vZero - vLong) / band)) : 1;
                     drive = accelPedal * Mathf.Min(launchAccel, powerPerMass / Mathf.Max(vLong, .5f)) * fade;
                 }
                 else if (Gear == VehicleGear.Reverse && accelPedal > 0)
@@ -236,7 +239,10 @@ namespace Tatweer
                 float kinYaw = vLong * Mathf.Tan(delta) / wheelBase;
                 // cornering limit: linear (the car goes exactly where the wheels point) up to ~80% of grip, then a short
                 // knee into the tyre limit instead of a hard clamp (the old 4th-power knee bled response from 50% grip)
-                float gripYaw = Mathf.Min(tyreMu * 9.81f, maxLateralAccel) * traction / Mathf.Max(speedAbs, 1f);
+                // grip limit from the car's TOTAL horizontal speed: using only the forward component let a slide (which
+                // lowers the forward speed) raise the allowed yaw rate and feed the slide
+                float vH = Mathf.Sqrt(vLong * vLong + vLat * vLat);
+                float gripYaw = Mathf.Min(tyreMu * 9.81f, maxLateralAccel) * traction / Mathf.Max(vH, 1f);
                 float x = kinYaw / gripYaw, x2 = x * x, x4 = x2 * x2;
                 float targetYaw = gripYaw * x / Mathf.Pow(1 + x4 * x4, .125f);
                 lastTargetYaw = targetYaw;

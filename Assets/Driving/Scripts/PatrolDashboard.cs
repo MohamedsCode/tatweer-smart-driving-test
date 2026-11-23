@@ -35,6 +35,8 @@ namespace Tatweer
         public bool Waking => wakeT >= 0;
         public void Wake() { wakeT = 0f; }
         int shownKmh = -1; string shownGear = "";
+        public int DisplayedKmh => shownKmh;      // digital readout (tests)
+        public string DisplayedGear => shownGear;
         bool lastLit, leftWas, rightWas;
         AudioClip tick, tock;
         static readonly float[] GearTop = { 0, 22, 42, 64, 88, 112, 999 };   // km/h shift points, 6-speed automatic

@@ -8,7 +8,7 @@ namespace Tatweer.RoadRules
     public class RoadRulesConfig : ScriptableObject
     {
         [Header("Vehicle")]
-        public float vehicleMaxSpeedKmh = 70f;
+        public float vehicleMaxSpeedKmh = 90f;
         public float vehicleHalfLength = 2.55f, vehicleHalfWidth = 1.0f;
 
         [Header("Signals (seconds)")]

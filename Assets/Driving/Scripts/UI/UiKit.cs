@@ -331,5 +331,84 @@ namespace Tatweer
         }
 
         public static Color WithAlpha(Color c, float a) { c.a *= a; return c; }
+
+        // ------------------------------------------------------------------ popup layout standard
+        // Every HUD popup (safety warning, mistake, info, success, navigation) uses these tokens, in degrees of visual
+        // angle so they read the same at any panel distance. Panels are sized FROM their content; nothing is fixed-width.
+        public const float PopPadX = .55f, PopPadY = .36f, PopGap = .36f, PopIcon = 1.05f, PopKey = .14f, PopRadius = .34f;
+        public const float PopMaxText = 16f;     // widest text line (~26 characters); longer copy wraps (balanced) instead of growing
+        public const int PopMaxLines = 2;        // beyond this the copy is cut to two lines (callers keep copy short)
+        public struct PopMetrics { public float padX, padY, gap, icon, key, radius, maxText; }
+        public static PopMetrics Pop(float distance) => new PopMetrics
+        {
+            padX = Cap(PopPadX, distance), padY = Cap(PopPadY, distance), gap = Cap(PopGap, distance), icon = Cap(PopIcon, distance),
+            key = Cap(PopKey, distance), radius = Cap(PopRadius, distance), maxText = Cap(PopMaxText, distance)
+        };
+
+        // Lays out a TextMeshPro block for 's' and returns its box (width, height) in the label's local units; the label's
+        // rect is set to that box. One line when it fits within maxWidth; otherwise word-wrapped at the NARROWEST width
+        // that keeps the same line count (balanced lines, no single-word orphan); never more than maxLines.
+        // Call only when the text changes (it forces a few mesh updates).
+        public static Vector2 FitText(TextMeshPro t, string s, float maxWidth, int maxLines) => FitText(t, s, maxWidth, maxLines, out _);
+
+        // yOffset: add to the label's local y so the line box (first ascender .. last descender) is centred on its slot
+        public static Vector2 FitText(TextMeshPro t, string s, float maxWidth, int maxLines, out float yOffset)
+        {
+            // TextMeshPro does not lay out text on an inactive object (line count reads 0), and popups are inactive
+            // while hidden: activate the chain for the measurement (same frame, nothing is rendered) and restore it.
+            var off = new System.Collections.Generic.List<GameObject>();
+            for (var tr = t.transform; tr; tr = tr.parent) if (!tr.gameObject.activeSelf) off.Add(tr.gameObject);
+            foreach (var g in off) g.SetActive(true);
+            try { return FitTextActive(t, s, maxWidth, maxLines, out yOffset); }
+            finally { for (int i = off.Count - 1; i >= 0; i--) off[i].SetActive(false); }
+        }
+
+        static Vector2 FitTextActive(TextMeshPro t, string s, float maxWidth, int maxLines, out float yOffset)
+        {
+            s = s ?? "";
+            t.text = s;
+            t.overflowMode = TextOverflowModes.Overflow; t.maxVisibleLines = 99;
+            t.enableWordWrapping = false;
+            Vector2 one = t.GetPreferredValues(s);
+            float width;
+            if (one.x <= maxWidth) width = one.x * 1.01f + .001f;
+            else
+            {
+                t.enableWordWrapping = true;
+                int Lines(float w) { t.rectTransform.sizeDelta = new Vector2(w, 100f); t.ForceMeshUpdate(); return Mathf.Max(1, t.textInfo.lineCount); }
+                var words = s.Split(' ');
+                // keep the last two words together (no single-word last line)
+                string Glue(string[] w, int count, string tail) => count >= 3
+                    ? string.Join(" ", w, 0, count - 2) + " <nobr>" + w[count - 2] + " " + w[count - 1] + tail + "</nobr>"
+                    : string.Join(" ", w, 0, count) + tail;
+                t.text = Glue(words, words.Length, "");
+                int n = Lines(maxWidth);
+                if (n > maxLines)
+                {
+                    // concise fallback: as many whole words as fit in maxLines lines, then "..."
+                    int lo = 1, hi = words.Length - 1;
+                    while (lo < hi) { int mid = (lo + hi + 1) / 2; t.text = Glue(words, mid, "..."); if (Lines(maxWidth) <= maxLines) lo = mid; else hi = mid - 1; }
+                    t.text = Glue(words, lo, "...");
+                    n = Lines(maxWidth);
+                }
+                float lw = Mathf.Min(maxWidth, one.x / n), hw = maxWidth;
+                for (int i = 0; i < 8; i++) { float mid = (lw + hw) * .5f; if (Lines(mid) <= n) hw = mid; else lw = mid; }
+                width = hw * 1.01f;
+            }
+            // height from the line metrics (ascender of the first line to descender of the last line), so every
+            // one-line popup has the same height whatever its letters
+            t.rectTransform.sizeDelta = new Vector2(width, 100f); t.ForceMeshUpdate();
+            int lines = Mathf.Max(1, t.textInfo.lineCount), shown = Mathf.Min(lines, maxLines);
+            var li = t.textInfo.lineInfo;
+            float h = li[0].ascender - li[shown - 1].descender;
+            if (lines > maxLines) t.maxVisibleLines = maxLines;
+            var size = new Vector2(width, h);
+            t.rectTransform.sizeDelta = size; t.ForceMeshUpdate();
+            li = t.textInfo.lineInfo; shown = Mathf.Clamp(Mathf.Min(t.textInfo.lineCount, maxLines), 1, li.Length);
+            float top = li[0].ascender, bottom = li[shown - 1].descender;
+            yOffset = -(top + bottom) * .5f;
+            size.y = top - bottom;
+            return size;
+        }
     }
 }

@@ -48,12 +48,16 @@ public static partial class WorldBuilder
             places.Add(new SignPlace { kit = "SIGN_Stop", centre = new Vector3(t.transform.position.x, 2.1f + .18f, t.transform.position.z) + travel * .03f, rot = Quaternion.LookRotation(-travel, Vector3.up), pole = true });
             Object.DestroyImmediate(t.gameObject);
         }
-        // speed limit signs
+        // speed limit signs: centred on the real plate / pole (marker objects can sit off the pole); marker realigned
+        var furn0 = rules.transform.Find("Signal poles and sign plates");
+        var fw0 = furn0 ? furn0.GetComponent<MeshFilter>().sharedMesh.vertices.Select(v => furn0.localToWorldMatrix.MultiplyPoint3x4(v)).ToArray() : new Vector3[0];
         foreach (var sl in Object.FindObjectsByType<SpeedLimitSign>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             Vector3 travel = SegmentTangentNear(data, sl.segment, sl.transform.position) * (sl.travelAToB ? 1 : -1);
             string k = "SIGN_Speed_" + sl.speedLimitKmh; if (!kit.ContainsKey(k)) { log.AppendLine("No kit sign for " + k); continue; }
-            places.Add(new SignPlace { kit = k, centre = new Vector3(sl.transform.position.x, 2.3f + .18f, sl.transform.position.z), rot = Quaternion.LookRotation(-travel, Vector3.up), pole = true });
+            var c = new Vector3(sl.transform.position.x, 2.3f + .18f, sl.transform.position.z);
+            if (FindOldPlate(fw0, sl.transform.position, travel, out var plate, out _)) { var d = plate - c; d.y = 0; c += d; sl.transform.position += d; EditorUtility.SetDirty(sl.transform); }
+            places.Add(new SignPlace { kit = k, centre = c, rot = Quaternion.LookRotation(-travel, Vector3.up), pole = true });
         }
         // pedestrian crossing signs (same rule as the road-rules builder)
         if (data && data.crossings != null)

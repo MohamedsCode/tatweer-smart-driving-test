@@ -200,7 +200,7 @@ namespace Tatweer
                     break;
                 case 2:
                     title.text = "Brake";
-                    body.text = "Squeeze the <b>left trigger</b> to brake.";
+                    body.text = "Squeeze the <b>left trigger</b> to brake. Stopped: release, then hold it to reverse.";
                     label.text = "Left trigger";
                     UiKit.SetColor(gaugeFillR, UiKit.High);
                     leftTarget = leftSide;

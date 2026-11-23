@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -49,6 +50,12 @@ namespace Tatweer
         void Awake()
         {
             Instance = this;
+#if UNITY_EDITOR
+            // virtual keyboards added by automated tests can outlive a play session (devices persist without a domain
+            // reload) and every keyboard is read: a stale held key would drive the menus. Start with the real one only.
+            foreach (var d in InputSystem.devices.ToArray())
+                if (d is Keyboard && d.name != "Keyboard") InputSystem.RemoveDevice(d);
+#endif
             rTrig = Act("RightTrigger", "<XRController>{RightHand}/trigger");
             lTrig = Act("LeftTrigger", "<XRController>{LeftHand}/trigger");
             rStick = Act("RightStick", "<XRController>{RightHand}/thumbstick", InputActionType.Value, "Vector2");

@@ -21,7 +21,7 @@ namespace Tatweer
         public TextMesh display, instructions;
         [Tooltip("Route sample points used by editor performance estimates only (navigation lives in InstructionRoute).")]
         public Vector3[] checkpoints;
-        public float maxSpeed = 120, sensitivity = 1;
+        public float maxSpeed = 90, sensitivity = 1;   // vehicle top speed (km/h); road limits are separate
         public string[] routeInstructions;
         public float steeringWheelLockDeg = 200f;
         public float collisionWarningKmh = 6f;
@@ -45,10 +45,19 @@ namespace Tatweer
         int indicator, checkpoint, score = 100, mistakes;
         bool indicatorArmed;
         bool running, paused;
-        float blink, steer, lastCollision = -10, recenterHold, lastRecoveryPrompt = -99, gearHold;
+        float blink, steer, lastCollision = -10, recenterHold, lastRecoveryPrompt = -99, gearHold, reverseHold, forwardHold;
         bool gripBefore, throttleArmed;
         float wheelReleasedAt = -99;
         public const float StickDeadzone = .12f;
+        // Automatic reverse on the brake trigger (no extra button). While stopped, a FRESH, firm left-trigger press held
+        // for reverseHoldSeconds selects R. Holding the brake you stopped with never reverses, so waiting at a red light
+        // is safe; releasing and lightly re-pressing doesn't reverse either.
+        [Header("Reverse on the brake trigger")]
+        public float reverseHoldSeconds = 1.5f;     // sustained firm press while stationary before R engages
+        public float reverseTriggerLevel = .85f;    // "firm" press (normal holding at a light is usually lighter)
+        public float forwardHoldSeconds = .3f;      // right trigger held at a standstill in R before D engages
+        public const float StopDeadband = .25f;     // m/s: |speed| below this counts as stopped (no gear oscillation)
+        public float ReverseArming => reverseHold / Mathf.Max(.01f, reverseHoldSeconds);   // 0..1 progress (HUD / tests)
         public SteeringMode Steering { get; private set; } = SteeringMode.Thumbstick;
         public bool TutorialDone { get; set; }
         public float SteerValue => steer;                 // current steering (-1..1) before the driving gate
@@ -57,7 +66,7 @@ namespace Tatweer
         Vector3 start; Quaternion startRotation;
         Vector3 eyeLocal, seatOffset;
         Transform origin;
-        bool testInputOverride, reverseHintShown;
+        bool testInputOverride, reverseHintShown, reverseReleased, reverseArmHintShown;
 
         void Awake()
         {
@@ -198,7 +207,7 @@ namespace Tatweer
             Car.handbrake = true;
             Car.ResetTo(start, startRotation);
             var body = GetComponent<BodyMotionVisual>(); if (body) body.ResetMotion();
-            indicator = 0; indicatorArmed = false; checkpoint = 0; score = 100; mistakes = 0; steer = 0; blink = 0; gearHold = 0;
+            indicator = 0; indicatorArmed = false; checkpoint = 0; score = 100; mistakes = 0; steer = 0; blink = 0; gearHold = 0; reverseHold = forwardHold = 0; reverseReleased = false;
             lastCollision = -10;
             if (voice) voice.Stop();
             RestartListeners?.Invoke();
@@ -356,23 +365,42 @@ namespace Tatweer
             if (!throttleArmed && rt < .1f && !inp.Suppressed) throttleArmed = true;
             if (!throttleArmed) rt = 0;
 
-            // ---- gear: pull the right stick back (or press V) while stopped for Reverse; push it forward for Drive.
+            // ---- gear: automatic reverse on the brake trigger
+            //  D, moving: left trigger only brakes (never reverses while rolling).
+            //  D, stopped: release the left trigger, then squeeze it firmly and hold -> R (dash shows R, short chime + chip).
+            //  R: left trigger backs up (low speed), right trigger brakes; stopped with the right trigger held -> D.
             if (driving)
             {
-                float sy = inp.RightStick.y;
-                if (sy < -.75f) gearHold = Mathf.Min(gearHold, 0) - Time.deltaTime;
-                else if (sy > .75f) gearHold = Mathf.Max(gearHold, 0) + Time.deltaTime;
-                else gearHold = 0;
-                if (gearHold < -.45f && Car.Gear == VehicleGear.Drive && Car.RequestGear(VehicleGear.Reverse)) GearChanged();
-                if (gearHold > .45f && Car.Gear == VehicleGear.Reverse && Car.RequestGear(VehicleGear.Drive)) GearChanged();
-                if (inp.KeyboardReverseToggle && Car.RequestGear(Car.Gear == VehicleGear.Reverse ? VehicleGear.Drive : VehicleGear.Reverse)) GearChanged();
+                float dt = Time.deltaTime;
+                bool stopped = Mathf.Abs(Car.SignedSpeed) < StopDeadband;
+                if (Car.Gear == VehicleGear.Drive)
+                {
+                    forwardHold = 0;
+                    if (!stopped) { reverseReleased = false; reverseHold = 0; }
+                    else if (lt < .15f) { if (!inp.Suppressed) reverseReleased = true; reverseHold = 0; }
+                    else if (reverseReleased && lt >= reverseTriggerLevel && rt < .1f)
+                    {
+                        reverseHold += dt;
+                        if (reverseHold > .5f && !reverseArmHintShown && VRHud.Instance) { reverseArmHintShown = true; VRHud.Instance.ShowInfo("Keep holding to reverse", 1.2f); }
+                        if (reverseHold >= reverseHoldSeconds && Car.RequestGear(VehicleGear.Reverse)) GearChanged();
+                    }
+                    else reverseHold = 0;                     // light pressure: just holding the brake
+                }
+                else if (Car.Gear == VehicleGear.Reverse)
+                {
+                    reverseHold = 0; reverseReleased = false;
+                    if (stopped && rt > .2f && lt < .1f) { forwardHold += dt; if (forwardHold >= forwardHoldSeconds && Car.RequestGear(VehicleGear.Drive)) GearChanged(); }
+                    else forwardHold = 0;
+                }
+                if (inp.KeyboardReverseToggle && Car.RequestGear(Car.Gear == VehicleGear.Reverse ? VehicleGear.Drive : VehicleGear.Reverse)) GearChanged();   // editor shortcut (V)
             }
 
             if (!testInputOverride)
             {
                 Car.steerInput = driving ? steer : 0;
-                Car.throttle = driving ? rt : 0;
-                Car.brake = driving ? lt : 1;
+                bool rev = Car.Gear == VehicleGear.Reverse;   // in R the triggers swap roles: left backs up, right brakes
+                Car.throttle = driving ? (rev ? lt : rt) : 0;
+                Car.brake = driving ? (rev ? rt : lt) : 1;
             }
             // The real wheel shows the steering input; in the welcome/tutorial state it moves while the car stays parked.
             if (wheel) wheel.localRotation = Quaternion.Euler(0, 0, -(driving ? Car.steerInput : State == SessionState.Welcome ? steer : 0) * steeringWheelLockDeg);
@@ -395,8 +423,10 @@ namespace Tatweer
 
         void GearChanged()
         {
-            gearHold = 0;
-            if (VRHud.Instance && Car.Gear == VehicleGear.Reverse && !reverseHintShown) { reverseHintShown = true; VRHud.Instance.ShowInfo("Right trigger reverses", 2f); }   // the cluster shows R / D
+            gearHold = 0; reverseHold = 0; forwardHold = 0; reverseReleased = false; reverseArmHintShown = false;
+            if (!VRHud.Instance) return;
+            if (Car.Gear == VehicleGear.Reverse) { VRHud.Instance.Notify("gear_r", reverseHintShown ? "Reverse" : "Reverse · right trigger brakes", RoadRules.WarningPriority.Low); reverseHintShown = true; }
+            else VRHud.Instance.Notify("gear_d", "Drive", RoadRules.WarningPriority.Low);
         }
 
         void OnImpact(float kmh, Collision c)

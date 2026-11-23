@@ -38,28 +38,44 @@ namespace Tatweer
             Report("Settles on the raycast suspension (grounded, no drift, no bounce)", car.Grounded && Mathf.Abs(rb.linearVelocity.y) < .05f && Flat(rb.linearVelocity).magnitude < .05f && Mathf.Abs(rb.angularVelocity.y) < .01f,
                 $"grounded={car.Grounded} vy={rb.linearVelocity.y:0.000} y={rb.position.y:0.000} (placed {y0:0.000})");
 
-            // ---- acceleration / top speed / braking profile
+            // ---- acceleration / top speed / braking profile (vehicle top speed 90 km/h)
             yield return Place(new Vector3(25, 0, -5), Vector3.right);
-            float t0 = Time.time, t60 = -1, t100 = -1;
+            float t0 = Time.time, t60 = -1, t90 = -1, prevK = 0, maxStep = 0;
             Drive(1, 0, 0);
-            while (Time.time - t0 < 12 && rb.position.x < 185) { float k = car.SpeedKmh; if (t60 < 0 && k >= 60) t60 = Time.time - t0; if (t100 < 0 && k >= 100) t100 = Time.time - t0; yield return null; }
-            Report("Non-linear acceleration: strong launch, tapering near the top (0-60 < 5 s, 0-100 6-10 s)", t60 > 0 && t60 < 5 && t100 > 5.5f && t100 < 10.5f, $"0-60 {t60:0.0} s, 0-100 {t100:0.0} s");
+            float vTop = 0; while (Time.time - t0 < 14 && rb.position.x < 230) { float k = car.SpeedKmh; vTop = Mathf.Max(vTop, k); if (t60 < 0 && k >= 60) t60 = Time.time - t0; if (t90 < 0 && k >= 88) t90 = Time.time - t0; maxStep = Mathf.Max(maxStep, k - prevK); prevK = k; yield return null; }
+            Report("Smooth, non-linear acceleration: strong launch, tapering into 90 km/h (0-60 < 5 s, 0-88 5.5-10 s, no jumps)", t60 > 0 && t60 < 5 && t90 > 5.5f && t90 < 10f && maxStep < 1.5f, $"0-60 {t60:0.0} s, 0-88 {t90:0.0} s, final {car.SpeedKmh:0.0} km/h, top {vTop:0.0} at x {rb.position.x:0} t {Time.time - t0:0.0} s, largest per-frame speed step {maxStep:0.00} km/h");
+            // stopping distances: before (brake 9.0 m/s^2, 0.14 s build, measured / simulated with the same model) vs now
+            foreach (var (kmh, before) in new[] { (30f, 4.0f), (60f, 15.2f), (90f, 33.2f) })
+            {
+                yield return Place(new Vector3(20, 0, -5), Vector3.right);
+                rb.linearVelocity = Vector3.right * (kmh / 3.6f); car.handbrake = false;
+                yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();
+                Drive(0, 1, 0); float xb = rb.position.x; float tb = Time.time;
+                while (car.SpeedKmh > .5f && Time.time - tb < 8) yield return null;
+                float dist = rb.position.x - xb;
+                Report($"Braking {kmh:0}-0 km/h slightly shorter than before ({before:0.0} m), still progressive", dist < before && dist > before * .82f && Mathf.Abs(rb.angularVelocity.y) < .05f, $"{dist:0.0} m in {Time.time - tb:0.00} s (before {before:0.0} m, {100 * (dist - before) / before:0}%)");
+            }
             yield return Place(new Vector3(20, 0, -5), Vector3.right);
-            rb.linearVelocity = Vector3.right * (100 / 3.6f); car.handbrake = false;
-            yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();
-            Drive(0, 1, 0); float xb = rb.position.x; float tb = Time.time;
-            while (car.SpeedKmh > .5f && Time.time - tb < 8) yield return null;
-            float dist = rb.position.x - xb;
-            Report("Braking 100-0 km/h is firm (< 50 m)", dist < 50 && dist > 30, $"{dist:0.0} m in {Time.time - tb:0.0} s");
-            yield return Place(new Vector3(20, 0, -5), Vector3.right);
-            rb.linearVelocity = Vector3.right * (100 / 3.6f);
-            Drive(0, 0, 0); tb = Time.time; yield return new WaitForSeconds(5f);
+            rb.linearVelocity = Vector3.right * (90 / 3.6f);
+            Drive(0, 0, 0); float imp0 = car.LastImpactKmh; yield return new WaitForSeconds(3f);
             float coast = car.SpeedKmh;
-            Report("Coasting slows gradually (100 km/h -> 70-90 km/h after 5 s)", coast > 65 && coast < 92, $"{coast:0} km/h after 5 s off-throttle");
+            Report("Coasting slows gradually (90 km/h -> 72-87 km/h after 3 s)", coast > 72 && coast < 87, $"{coast:0} km/h after 3 s off-throttle{(car.LastImpactKmh != imp0 ? $" (impact {car.LastImpactKmh:0} km/h on the way)" : "")}");
             yield return Place(new Vector3(40, 0, -5), Vector3.right);
-            rb.linearVelocity = Vector3.right * (118 / 3.6f);
-            Drive(1, 0, 0); float vmax = 0; for (float t = 0; t < 4; t += Time.deltaTime) { vmax = Mathf.Max(vmax, car.SpeedKmh); yield return null; }
-            Report("Top speed limited to 120 km/h", vmax <= 120.5f && vmax > 115, $"max {vmax:0.0} km/h");
+            rb.linearVelocity = Vector3.right * (86 / 3.6f);
+            Drive(1, 0, 0); float vmax = 0; for (float t = 0; t < 6; t += Time.deltaTime) { vmax = Mathf.Max(vmax, car.SpeedKmh); yield return null; }
+            float vEnd = car.SpeedKmh;
+            Report("Top speed limited to 90 km/h (eases in, never exceeded)", vmax <= 90.3f && vEnd > 88.5f, $"max {vmax:0.0} km/h, after 6 s full throttle {vEnd:0.0} km/h");
+            // speedometer = real motion: displacement over 1 s vs physics speed vs the cluster readout
+            yield return Place(new Vector3(30, 0, -5), Vector3.right);
+            rb.linearVelocity = Vector3.right * (60 / 3.6f); Drive(.35f, 0, 0);
+            yield return new WaitForSeconds(1.5f);
+            yield return new WaitForFixedUpdate();
+            Vector3 pA = rb.position; float sumK = 0; int nK = 0;
+            for (int i = 0; i < 50; i++) { yield return new WaitForFixedUpdate(); sumK += car.SpeedKmh; nK++; }   // exactly 50 physics steps
+            float measured = Vector3.Distance(Flat(rb.position), Flat(pA)) / (nK * Time.fixedDeltaTime) * 3.6f, avgK = sumK / Mathf.Max(1, nK);
+            var dash = FindFirstObjectByType<PatrolDashboard>();
+            int shownKmh = dash ? dash.DisplayedKmh : -1;
+            Report("Speedometer matches the car's real motion (displacement / time)", Mathf.Abs(avgK - measured) < 1f && (shownKmh < 0 || Mathf.Abs(shownKmh - car.SpeedKmh) < 2f), $"moved at {measured:0.0} km/h, physics average {avgK:0.0} km/h over the same second, cluster {shownKmh} km/h (physics now {car.SpeedKmh:0.0})");
 
             // ---- 1. low-speed wall collision (head-on)
             var wall = Prop("Test wall", new Vector3(120, 1.5f, -6), new Vector3(1, 3, 14), 0);
@@ -102,11 +118,13 @@ namespace Tatweer
             {
                 yield return Place(new Vector3(25, 0, -5.5f), Vector3.right);
                 rb.linearVelocity = Vector3.right * (kmh / 3.6f);
-                maxYaw = 0; float maxLat = 0;
-                Drive(kmh / 120f * .9f + .1f, 0, 1);
+                maxYaw = 0; float maxLat = 0; var trace = new System.Text.StringBuilder(); float nextT = 0;
+                Drive(kmh / 120f * .9f + .1f, 0, 1);   // same pedal as the original scenario (keeps clear of the roadside obstacle)
                 for (float t = 0; t < 1.6f; t += Time.deltaTime)
                 {
                     Track();
+                    if (kmh == 60 && Mathf.Abs(rb.angularVelocity.y) > .9f && trace.Length < 600) trace.Append($" SPIKE t{t:0.000}:v{Vector3.Dot(rb.linearVelocity, rb.transform.forward) * 3.6f:0}/yaw{rb.angularVelocity.y:0.00}/g{car.Grounded}/pos{rb.position.x:0.0},{rb.position.z:0.0}/imp{car.LastImpactKmh:0}");
+                    if (kmh == 60 && t >= nextT) { nextT += .2f; trace.Append($" t{t:0.0}:v{car.SignedSpeed * 3.6f:0}/lat{Vector3.Dot(rb.linearVelocity, rb.transform.right):0.0}/yaw{rb.angularVelocity.y:0.00}"); }
                     maxLat = Mathf.Max(maxLat, Mathf.Abs(Vector3.Dot(rb.linearVelocity, rb.transform.right)));
                     yield return null;
                 }
@@ -115,7 +133,7 @@ namespace Tatweer
                 float v = Mathf.Max(car.SpeedKmh / 3.6f, 1);
                 float gripLimit = car.tyreMu * 9.81f / Mathf.Max(kmh / 3.6f * .7f, 1) + .3f;
                 Report($"Full steering lock at {kmh:0} km/h: bounded yaw, no spin-out, recovers when released", maxYaw <= Mathf.Min(2.2f, gripLimit) + .05f && maxLat < 4f && Mathf.Abs(rb.angularVelocity.y) < .12f && !nan,
-                    $"max yaw {maxYaw:0.00} rad/s (limit {Mathf.Min(2.2f, gripLimit):0.00}), max side slip {maxLat:0.0} m/s, yaw after release {rb.angularVelocity.y:0.000}");
+                    $"max yaw {maxYaw:0.00} rad/s (limit {Mathf.Min(2.2f, gripLimit):0.00}), max side slip {maxLat:0.0} m/s, yaw after release {rb.angularVelocity.y:0.000}{trace}");
             }
 
             // ---- 8. repeated collisions

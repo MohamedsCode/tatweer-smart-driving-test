@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Linq;
 using System.IO;
 using System.Text;
 using UnityEngine;
@@ -19,6 +20,7 @@ namespace Tatweer
         DrivingSimulator sim; ControllerTutorial tut; VehicleController car;
 
         void Keys(params Key[] k) { held = k; }
+        void OnDestroy() { if (kb != null && kb.added) InputSystem.RemoveDevice(kb); kb = null; }
         void LateUpdate() { if (kb != null) { kb.MakeCurrent(); InputSystem.QueueStateEvent(kb, new KeyboardState(held)); } }
 
         // Waits in game time but never hang if the game is paused (time scale 0).
@@ -31,13 +33,16 @@ namespace Tatweer
             if (Tatweer.IntroSequence.Instance) Tatweer.IntroSequence.Instance.SkipNow();   // tests start from the welcome state
             yield return null;
             sim = FindFirstObjectByType<DrivingSimulator>(); tut = ControllerTutorial.Instance; car = sim.Car;
+            // virtual keyboards left by earlier test runs survive play-mode exits (and are OR'ed by DriverInput): remove them
+            foreach (var d in InputSystem.devices.ToArray()) if (d is Keyboard && d.name != "Keyboard") InputSystem.RemoveDevice(d);
             kb = InputSystem.AddDevice<Keyboard>("ControlsTestKeyboard");
             foreach (var pc in FindObjectsByType<RoadRules.PedestrianCrossingController>(FindObjectsSortMode.None)) pc.TestHoldAll(99999);
 
             // ---------------- tutorial
-            VRMenu.Instance.TestPress("Start Driving");
+            string pre = $"panel '{VRMenu.Instance.CurrentPanel}', intro playing {(IntroSequence.Instance ? IntroSequence.Instance.Playing : false)}, state {sim.State}";
+            bool pressed = VRMenu.Instance.TestPress("Start Driving");
             yield return Wait(.3f);
-            Report("First Start Driving opens the controller tutorial (car parked)", tut.Active && tut.Step == 0 && sim.State == SessionState.Welcome && car.handbrake, $"active {tut.Active}, step {tut.Step}, state {sim.State}");
+            Report("First Start Driving opens the controller tutorial (car parked)", tut.Active && tut.Step == 0 && sim.State == SessionState.Welcome && car.handbrake, $"active {tut.Active}, step {tut.Step}, state {sim.State}; before press: {pre}, pressed {pressed}");
             var thumb = FindBone("Right controller", "b_thumbstick"); Quaternion thumbRest = thumb ? thumb.localRotation : Quaternion.identity;
             Keys(Key.A); yield return Wait(.5f);
             Transform wheelT = FindChild("Wheel");
@@ -84,12 +89,39 @@ namespace Tatweer
             Keys(); yield return Wait(.3f);
             int i0 = sim.Indicator; yield return Tap(Key.Q); int i1 = sim.Indicator; yield return Tap(Key.E); int i2 = sim.Indicator; yield return Tap(Key.E); int i3 = sim.Indicator;
             Report("X / Y indicators work (left, right, off)", i0 == 0 && i1 == -1 && i2 == 1 && i3 == 0, $"{i0} -> {i1} -> {i2} -> {i3}");
-            yield return Tap(Key.V);
-            bool rev = car.Gear == VehicleGear.Reverse;
-            Keys(Key.W); yield return Wait(2f); float back = car.SignedSpeed * 3.6f;
-            Keys(Key.S); yield return Wait(2f); float backStop = car.SpeedKmh;
-            Keys(); yield return Tap(Key.V);
-            Report("Reverse (selected deliberately): right trigger backs up, left trigger brakes", rev && back < -3 && backStop < .3f && car.Gear == VehicleGear.Drive, $"gear R {rev}, {back:0.0} km/h, then {backStop:0.0} km/h, gear now {car.Gear}");
+            // ---------------- reverse on the brake trigger (left trigger = S), from the clean start pose
+            Keys(); var revPose = InstructionManager.Instance.route.steps[0];
+            car.ResetTo(revPose.resumePosition, Quaternion.LookRotation(revPose.resumeForward, Vector3.up)); car.handbrake = false;
+            yield return Wait(.5f);
+            Keys(Key.W); yield return Wait(2f); float vIn = car.SpeedKmh;
+            Keys(Key.S); yield return Wait(5f);                         // brake to a stop and keep holding (waiting at a light)
+            Report("Waiting at a light: holding the brake you stopped with never reverses", vIn > 10 && car.Gear == VehicleGear.Drive && car.SpeedKmh < .3f, $"from {vIn:0} km/h: gear {car.Gear}, {car.SpeedKmh:0.0} km/h after 5 s held");
+            Keys(); yield return Wait(.4f);
+            Keys(Key.S); yield return Wait(.9f);                        // fresh firm press, shorter than the hold threshold
+            bool stillD = car.Gear == VehicleGear.Drive;
+            Keys(); yield return Wait(.3f);
+            Report("A brief re-press at a standstill does not reverse", stillD && car.Gear == VehicleGear.Drive && car.SpeedKmh < .3f, $"gear {car.Gear} after a 0.9 s press");
+            Keys(Key.S); float tr = Time.time;
+            while (car.Gear != VehicleGear.Reverse && Time.time - tr < 3f) yield return null;
+            float engagedAfter = Time.time - tr; bool dashR = FindFirstObjectByType<PatrolDashboard>() is var dsh && dsh && dsh.DisplayedGear == "R";
+            yield return Wait(2.5f); float back = car.SignedSpeed * 3.6f;
+            yield return Wait(2.5f); float backMax = car.SignedSpeed * 3.6f;
+            Report("Sustained left-trigger hold at a standstill selects R (cluster shows R); holding it backs up slowly", car.Gear == VehicleGear.Reverse && engagedAfter > 1.3f && engagedAfter < 1.9f && back < -2f && backMax >= -10.6f,
+                $"R after {engagedAfter:0.00} s, dash R {dashR}, {back:0.0} km/h after 2.5 s, {backMax:0.0} km/h after 5 s (limit -10)");
+            Keys(Key.S, Key.D); yield return Wait(1.2f);
+            Report("Steering works while reversing", Mathf.Abs(car.steerInput) > .5f && car.SignedSpeed < -.5f, $"steer {car.steerInput:0.00}, {car.SignedSpeed * 3.6f:0.0} km/h");
+            Keys(Key.S, Key.W); yield return Wait(.8f); float both = car.SignedSpeed * 3.6f;
+            Report("Both triggers in R: braking wins", both > back * .6f || Mathf.Abs(both) < 1f, $"{both:0.0} km/h after 0.8 s with both pressed");
+            Keys(Key.W); float tFwd = Time.time; float minRev = 0; bool sawD = false; float speedAtD = 99;
+            while (Time.time - tFwd < 4f) { if (car.Gear == VehicleGear.Drive && !sawD) { sawD = true; speedAtD = car.SignedSpeed; } minRev = Mathf.Min(minRev, car.SignedSpeed); yield return null; }
+            float fwd = car.SignedSpeed * 3.6f;
+            Report("Right trigger in R brakes to a stop first, then selects D and drives forward (no sudden direction change)", sawD && Mathf.Abs(speedAtD) < .3f && fwd > 5f, $"D at {speedAtD * 3.6f:0.0} km/h, then {fwd:0.0} km/h forward; gear {car.Gear}, car throttle {car.throttle:0.00} brake {car.brake:0.00} handbrake {car.handbrake}, state {sim.State}, paused {sim.Paused}, impact {car.LastImpactKmh:0}, recovery {car.NeedsRecovery}, timeScale {Time.timeScale}");
+            Keys(Key.S); yield return Wait(3f); Keys(); yield return Wait(.4f);
+            Keys(Key.S); yield return Wait(2.2f);
+            bool revAgain = car.Gear == VehicleGear.Reverse;
+            yield return Tap(Key.R); yield return Wait(.6f);
+            Report("Restart while reversing: car back at the start, stopped, not in R", revAgain && car.Gear != VehicleGear.Reverse && car.SpeedKmh < .3f, $"was R {revAgain}, now {car.Gear}, {car.SpeedKmh:0.0} km/h");
+            Keys(); yield return Wait(.3f);
 
             // ---------------- restart / new user / skip
             yield return Tap(Key.R); yield return Wait(.5f);
