@@ -205,4 +205,34 @@ public static partial class WorldBuilder
         SaveSceneNow();
         return log.ToString();
     }
+
+    // op qa-gltf-report: glTFast import report for the car model (errors are only shown in the inspector otherwise)
+    static string QaGltfReport()
+    {
+        var imp = AssetImporter.GetAtPath("Assets/Driving/ThirdParty/volkswagen_jetta_gli_2025/scene.gltf");
+        if (!imp) return "no importer";
+        var sb = new StringBuilder("importer " + imp.GetType().FullName + "\n");
+        foreach (var f in imp.GetType().GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public))
+        {
+            if (!f.Name.ToLower().Contains("report")) continue;
+            var v = f.GetValue(imp) as System.Collections.IEnumerable; if (v == null) continue;
+            foreach (var item in v)
+            {
+                var t = item.GetType(); string line = "";
+                foreach (var ff in t.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
+                {
+                    var val = ff.GetValue(item);
+                    line += ff.Name + "=" + (val is System.Array arr ? string.Join("|", arr.Cast<object>()) : val) + " ";
+                }
+                sb.AppendLine(line);
+            }
+        }
+        var sim = Object.FindFirstObjectByType<DrivingSimulator>(FindObjectsInactive.Include);
+        if (sim && sim.wheel)
+            foreach (var mf in sim.wheel.GetComponentsInChildren<MeshFilter>(true))
+                if (mf.sharedMesh) sb.AppendLine($"  wheel part {mf.name} mesh '{mf.sharedMesh.name}' tris {mf.sharedMesh.triangles.Length / 3} from {AssetDatabase.GetAssetPath(mf.sharedMesh)} active {mf.gameObject.activeInHierarchy}");
+        var go = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Driving/ThirdParty/volkswagen_jetta_gli_2025/scene.gltf");
+        sb.AppendLine("main asset: " + (go ? go.name + " renderers " + go.GetComponentsInChildren<Renderer>(true).Length : "NONE"));
+        return sb.ToString();
+    }
 }
