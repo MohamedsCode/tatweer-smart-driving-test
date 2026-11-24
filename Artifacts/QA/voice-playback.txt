@@ -1,7 +1,0 @@
-Voice playback test: 5 passed, 0 failed
-
-[PASS] Welcome prompt plays on launch  (welcome)
-[PASS] Mistakes and outcomes are popups only (no voice for warnings, success or failure)  (warning voice playing False)
-[PASS] Every expected clip was started, in order  (played [welcome, intro, instr1, instr2, instr3, instr4, instr5, results_pass])
-[PASS] Session result is Success (4/5) and the pass clip started  (results shown True; realtime 56 s vs game time 21 s)
-[PASS] No two voices audible at the same time  (0 overlapping frames)

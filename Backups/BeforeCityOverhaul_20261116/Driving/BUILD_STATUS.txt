@@ -1,3 +1,0 @@
-Android ARM64 development build FAILED on 2026-11-16.
-Unity Collections 2.7.1 NativeList.cs lines 850 and 864: CS7036 missing required safety parameter for NativeArray<T>.ReadOnly constructor. Re-resolving Collections selected the same version and did not resolve compatibility.
-No APK produced. No physical Quest test performed. Editor smoke test passed before Android build.
