@@ -424,6 +424,7 @@ namespace Tatweer
         }
 
         XRNode hoverNode = XRNode.RightHand;
+        public bool RightLaserOnButton => hover >= 0 && hoverNode == XRNode.RightHand && panel;   // right trigger would click it
         float panelOpenedAt = -9f;
 
         void MoveFocus(int d) { if (buttons.Count == 0) return; focus = (focus + d + buttons.Count) % buttons.Count; hover = -1; UiKit.PlayUiSound(false); Refresh(); }

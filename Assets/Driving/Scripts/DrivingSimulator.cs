@@ -45,7 +45,7 @@ namespace Tatweer
         int indicator, checkpoint, score = 100, mistakes;
         bool indicatorArmed;
         bool running, paused;
-        float blink, steer, lastCollision = -10, recenterHold, lastRecoveryPrompt = -99, gearHold, reverseHold, forwardHold;
+        float nextPedalLog, blink, steer, lastCollision = -10, recenterHold, lastRecoveryPrompt = -99, gearHold, reverseHold, forwardHold;
         bool gripBefore, throttleArmed;
         float wheelReleasedAt = -99;
         public const float StickDeadzone = .12f;
@@ -66,6 +66,7 @@ namespace Tatweer
         Vector3 start; Quaternion startRotation;
         Vector3 eyeLocal, seatOffset;
         Transform origin;
+        bool resumeTriggerWas; float pausedAt;
         bool testInputOverride, reverseHintShown, reverseReleased, reverseArmHintShown;
 
         void Awake()
@@ -157,7 +158,7 @@ namespace Tatweer
         {
             if (State != SessionState.Driving) return;
             State = SessionState.Paused;
-            SetPaused(true);
+            SetPaused(true); pausedAt = Time.unscaledTime;
             if (VRMenu.Instance) VRMenu.Instance.ShowPause();
         }
 
@@ -316,6 +317,15 @@ namespace Tatweer
                 if (State == SessionState.Driving) PauseSession();
                 else if (State == SessionState.Paused) ResumeSession();
             }
+            // The accelerator also resumes a paused drive (the pause card may be out of view): a fresh right-trigger press,
+            // unless the right laser is on a pause-menu button (then the trigger clicks that button). As with Resume, the
+            // throttle stays disarmed until the trigger is released, so the car never lurches off.
+            bool rtDown = inp.RightTrigger > .6f;
+            if (State == SessionState.Paused && rtDown && !resumeTriggerWas && Time.unscaledTime - pausedAt > .4f
+                && !(VRMenu.Instance && VRMenu.Instance.CurrentPanel == "Pause" && VRMenu.Instance.RightLaserOnButton)
+                && (!VRMenu.Instance || VRMenu.Instance.CurrentPanel == "Pause" || VRMenu.Instance.CurrentPanel == ""))
+                ResumeSession();
+            resumeTriggerWas = rtDown;
             if (kRestart && State != SessionState.Welcome) RestartSession();
             if (kNewUser) NewUser();
             recenterHold = inp.RightStickClick ? recenterHold + Time.unscaledDeltaTime : 0;
@@ -401,6 +411,12 @@ namespace Tatweer
                 bool rev = Car.Gear == VehicleGear.Reverse;   // in R the triggers swap roles: left backs up, right brakes
                 Car.throttle = driving ? (rev ? lt : rt) : 0;
                 Car.brake = driving ? (rev ? rt : lt) : 1;
+            }
+            // pedal diagnostics (logcat "[Pedals]"): twice a second while either trigger is pressed or the gear is R
+            if ((lt > .05f || rt > .05f || inp.RawLeftXR > .05f || inp.RawLeftAction > .05f || Car.Gear == VehicleGear.Reverse) && Time.unscaledTime >= nextPedalLog)
+            {
+                nextPedalLog = Time.unscaledTime + .5f;
+                Debug.Log($"[Pedals] state {State} driving {driving} gear {Car.Gear} speed {Car.SignedSpeed * 3.6f:0.0} | LT {lt:0.00} (xr {inp.RawLeftXR:0.00}, action {inp.RawLeftAction:0.00}) RT {rt:0.00} armed {throttleArmed} | car brake {Car.brake:0.00} throttle {Car.throttle:0.00} override {testInputOverride} handbrake {Car.handbrake}");
             }
             // The real wheel shows the steering input; in the welcome/tutorial state it moves while the car stays parked.
             if (wheel) wheel.localRotation = Quaternion.Euler(0, 0, -(driving ? Car.steerInput : State == SessionState.Welcome ? steer : 0) * steeringWheelLockDeg);

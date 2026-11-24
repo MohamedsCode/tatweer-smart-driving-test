@@ -33,3 +33,7 @@ Assets/Driving/Vehicle/Processed/Jetta_*
 
 # local edits of licensed third-party models (never committed)
 ThirdPartyWork/
+
+# editor / tooling temp
+.utmp/
+__pycache__/

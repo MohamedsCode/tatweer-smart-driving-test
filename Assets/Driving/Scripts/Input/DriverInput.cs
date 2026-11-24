@@ -18,6 +18,8 @@ namespace Tatweer
 
         public float RightTrigger { get; private set; }
         public float LeftTrigger { get; private set; }
+        public float RawLeftXR { get; private set; }
+        public float RawLeftAction { get; private set; }
         public Vector2 RightStick { get; private set; }
         public Vector2 LeftStick { get; private set; }
         public bool A { get; private set; }
@@ -107,6 +109,7 @@ namespace Tatweer
             bool haveRot = right.TryGetFeatureValue(CommonUsages.deviceRotation, out Quaternion rot);
 
             rt = Mathf.Max(rt, rTrig.ReadValue<float>());
+            RawLeftXR = lt; RawLeftAction = lTrig.ReadValue<float>();   // diagnostics
             lt = Mathf.Max(lt, lTrig.ReadValue<float>());
             rs = Stronger(rs, rStick.ReadValue<Vector2>());
             ls = Stronger(ls, lStick.ReadValue<Vector2>());
