@@ -2,7 +2,7 @@
 import bpy, math
 from mathutils import Vector, Euler
 
-OUT = "C:/Users/MOHAME~1/AppData/Local/Temp/claude/afd773e032fc23a9/531421c1-c759-481d-9248-fff2956d7a9c/scratchpad/"
+OUT = __import__("tempfile").gettempdir().replace(chr(92), "/") + "/tatweer-preview/"
 sc = bpy.data.scenes["DriverArms"]
 arm = bpy.data.objects["DriverArmsRig"]
 POSES = [("elbow_open", {"Forearm.L": (-45, 0, 0)}), ("elbow_close", {"Forearm.L": (40, 0, 0)}),

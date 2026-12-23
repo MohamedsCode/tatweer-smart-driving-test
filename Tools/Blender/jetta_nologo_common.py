@@ -4,7 +4,7 @@ from mathutils import Vector
 
 SRC = r"C:\UnityProjects\VRRR\Assets\Driving\ThirdParty\volkswagen_jetta_gli_2025\scene.gltf"
 DST_DIR = r"C:\UnityProjects\VRRR\ThirdPartyWork\jetta_nologo"
-SCR = r"C:\Users\MOHAME~1\AppData\Local\Temp\claude\afd773e032fc23a9\531421c1-c759-481d-9248-fff2956d7a9c\scratchpad\jnl"
+SCR = os.path.join(__import__("tempfile").gettempdir(), "tatweer-preview", "jnl")
 os.makedirs(SCR, exist_ok=True)
 
 HUB_C = Vector((-0.350, 0.355, 0.918))   # logo centre (world, Blender Z-up)

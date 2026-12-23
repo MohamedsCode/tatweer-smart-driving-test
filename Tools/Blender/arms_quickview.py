@@ -2,7 +2,7 @@
 import bpy, math, os
 from mathutils import Vector
 
-OUT = os.environ.get("TEMP", "c:/temp").replace("\\", "/") + "/claude/afd773e032fc23a9/531421c1-c759-481d-9248-fff2956d7a9c/scratchpad/"
+OUT = __import__("tempfile").gettempdir().replace(chr(92), "/") + "/tatweer-preview/"
 sc = bpy.data.scenes["DriverArms"]
 C0 = Vector((0.0, -0.50, -0.20))
 SHOTS = globals().get("QV_SHOTS", [

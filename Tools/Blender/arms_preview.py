@@ -2,7 +2,7 @@
 import bpy, math, os
 from mathutils import Vector
 
-OUT = globals().get("PREVIEW_OUT", "C:/Users/MOHAME~1/AppData/Local/Temp/claude/afd773e032fc23a9/531421c1-c759-481d-9248-fff2956d7a9c/scratchpad/")
+OUT = globals().get("PREVIEW_OUT", __import__("tempfile").gettempdir().replace(chr(92), "/") + "/tatweer-preview/")
 sc = bpy.data.scenes["DriverArms"]
 wheel = bpy.data.objects["HELPER_RefWheel"]
 C0 = sum((wheel.matrix_world @ v.co for v in wheel.data.vertices), Vector()) / len(wheel.data.vertices)

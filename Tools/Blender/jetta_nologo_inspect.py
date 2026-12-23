@@ -3,7 +3,7 @@ import bpy, bmesh, sys, os
 from mathutils import Vector
 
 SRC = r"C:\UnityProjects\VRRR\Assets\Driving\ThirdParty\volkswagen_jetta_gli_2025\scene.gltf"
-OUT = os.environ.get("JNL_OUT", r"C:\Users\MOHAME~1\AppData\Local\Temp\claude\afd773e032fc23a9\531421c1-c759-481d-9248-fff2956d7a9c\scratchpad\jnl")
+OUT = os.environ.get("JNL_OUT", os.path.join(__import__("tempfile").gettempdir(), "tatweer-preview", "jnl"))
 os.makedirs(OUT, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
